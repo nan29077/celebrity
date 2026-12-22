@@ -66,9 +66,11 @@ export function NewVideoForm({ categories }: { categories: Cat[] }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="미리보기(워터마크) URL">
             <Input name="preview_video_url" placeholder="https://.../preview.mp4" />
+            <FieldError state={state} name="preview_video_url" />
           </Field>
           <Field label="썸네일 URL">
             <Input name="thumbnail_url" placeholder="https://.../thumb.jpg" />
+            <FieldError state={state} name="thumbnail_url" />
           </Field>
         </div>
         <label className="flex items-start gap-2 text-sm text-gray-700">

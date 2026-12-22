@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb, tx } from "@/lib/db";
 import { displayName } from "@/lib/schema";
 import { giftCardBrandLabel, GIFT_CARD_BRANDS } from "@/lib/service-payment/catalog";
@@ -23,7 +23,7 @@ function kst(iso: string | null | undefined): string | null {
 }
 
 export default async function CreatorServicePaymentPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
 
   // 입금 기한이 지난 본인 주문은 조회 시점에 만료 처리
   let db = getDb();

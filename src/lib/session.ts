@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { createHmac, timingSafeEqual } from "crypto";
 
 import { localSecret } from "./db";
+import type { Profile } from "./schema";
 
 const COOKIE_NAME = process.env.NODE_ENV === "production" ? "celebrity_session" : "celebrity_preview_3070";
 
@@ -9,36 +10,22 @@ function getSecret(): string {
   return process.env.CELEBRITY_SESSION_SECRET?.trim() || localSecret("session");
 }
 
-function sign(userId: string): string {
-  const sig = createHmac("sha256", getSecret()).update(userId).digest("hex");
-  return `${userId}.${sig}`;
+const MAX_AGE = 60 * 60 * 24 * 7;
+
+// 만료 시각과 비밀번호 해시를 함께 서명한다. 비밀번호를 바꾸면 이전에 발급한 로그인은 모두 끊긴다.
+function signature(user: Pick<Profile, "id" | "password_hash">, expires: number): string {
+  return createHmac("sha256", getSecret()).update(`${user.id}.${expires}.${user.password_hash}`).digest("hex");
 }
 
-function verify(token: string | undefined): string | null {
-  if (!token) return null;
-  const idx = token.lastIndexOf(".");
-  if (idx < 0) return null;
-  const userId = token.slice(0, idx);
-  const sig = token.slice(idx + 1);
-  const expected = createHmac("sha256", getSecret()).update(userId).digest("hex");
-  try {
-    const a = Buffer.from(sig, "hex");
-    const b = Buffer.from(expected, "hex");
-    if (a.length !== b.length) return null;
-    return timingSafeEqual(a, b) ? userId : null;
-  } catch {
-    return null;
-  }
-}
-
-export async function setSession(userId: string): Promise<void> {
-  (await cookies()).set(COOKIE_NAME, sign(userId), {
+export async function setSession(user: Pick<Profile, "id" | "password_hash">): Promise<void> {
+  const expires = Date.now() + MAX_AGE * 1000;
+  (await cookies()).set(COOKIE_NAME, `${user.id}.${expires}.${signature(user, expires)}`, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     // 운영 주소가 HTTPS면 암호화된 연결에서만 쿠키를 보낸다.
     secure: (process.env.NEXT_PUBLIC_CELEBRITY_URL ?? "").startsWith("https://"),
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: MAX_AGE,
   });
 }
 
@@ -46,7 +33,17 @@ export async function clearSession(): Promise<void> {
   (await cookies()).delete(COOKIE_NAME);
 }
 
-export async function getSessionUserId(): Promise<string | null> {
-  const token = (await cookies()).get(COOKIE_NAME)?.value;
-  return verify(token);
+/** 쿠키의 회원 ID를 꺼낸다. 서명은 회원 정보가 있어야 확인할 수 있으므로 matches로 반드시 검사한다. */
+export async function readSession() {
+  const [userId, expiry, sig, rest] = (await cookies()).get(COOKIE_NAME)?.value.split(".") ?? [];
+  const expires = Number(expiry);
+  if (!userId || !sig || rest !== undefined || !Number.isSafeInteger(expires) || expires < Date.now()) return null;
+  return {
+    userId,
+    matches(user: Pick<Profile, "id" | "password_hash">) {
+      const actual = Buffer.from(sig, "hex");
+      const expected = Buffer.from(signature(user, expires), "hex");
+      return user.id === userId && actual.length === expected.length && timingSafeEqual(actual, expected);
+    },
+  };
 }

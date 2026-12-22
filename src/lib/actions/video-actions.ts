@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
-import { requireRole } from "../auth";
+import { requirePartner } from "../auth";
 import { genId } from "../crypto";
-import { audit, createPayment } from "../services";
+import { isLink } from "../input";
+import { audit, createPayment, reusePayment } from "../services";
 import type { Platform, Video, VideoPurchase } from "../schema";
 import type { ActionState } from "@/components/form";
 
@@ -14,16 +15,16 @@ const now = () => new Date().toISOString();
 
 // === CREATOR: 판매용 영상 등록 (5.2) ===================================
 const videoSchema = z.object({
-  title: z.string().min(1, "제목을 입력하세요."),
+  title: z.string().trim().min(1, "제목을 입력하세요.").max(100, "제목은 100자 이하로 입력하세요."),
   description: z.string().default(""),
   platform: z.enum(["youtube", "instagram", "tiktok"]),
   category_id: z.string().optional(),
   tags: z.string().optional(),
-  duration_seconds: z.coerce.number().int().min(1, "영상 길이를 입력하세요."),
-  price: z.coerce.number().int().min(0, "가격을 입력하세요."),
-  thumbnail_url: z.string().optional(),
-  original_video_url: z.string().min(1, "영상 파일(URL)을 입력하세요."),
-  preview_video_url: z.string().optional(),
+  duration_seconds: z.coerce.number().int().min(1, "영상 길이를 입력하세요.").max(36_000, "영상 길이를 확인하세요."),
+  price: z.coerce.number().int().min(0, "가격을 입력하세요.").max(100_000_000, "가격은 1억 원 이하로 입력하세요."),
+  thumbnail_url: z.string().trim().refine(isLink, "http 또는 https로 시작하는 주소를 입력하세요.").optional(),
+  original_video_url: z.string().trim().min(1, "영상 파일(URL)을 입력하세요.").refine(isLink, "http 또는 https로 시작하는 주소를 입력하세요."),
+  preview_video_url: z.string().trim().refine(isLink, "http 또는 https로 시작하는 주소를 입력하세요.").optional(),
   copyright_confirmed: z.literal("on", {
     error: "저작권 보유 확인에 체크해야 합니다.",
   }),
@@ -33,7 +34,7 @@ export async function createVideoAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
 
   const parsed = videoSchema.safeParse({
     title: fd.get("title"),
@@ -103,7 +104,7 @@ export async function createVideoAction(
 
 // === BUYER: 영상 구매 (5.2) -> Mock 결제로 이동 ========================
 export async function purchaseVideoAction(fd: FormData): Promise<void> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const videoId = String(fd.get("video_id") || "");
 
   let redirectTo = "/creator/videos";
@@ -114,7 +115,7 @@ export async function purchaseVideoAction(fd: FormData): Promise<void> {
       return;
     }
     // 1회 판매 제한 + 중복 구매 방지
-    if (video.status !== "available") {
+    if (video.status !== "available" || video.creator_id === user.id) {
       redirectTo = `/creator/videos?error=sold`;
       return;
     }
@@ -153,7 +154,7 @@ export async function purchaseVideoAction(fd: FormData): Promise<void> {
 
 // === BUYER: 구매한 영상 다운로드 (signed URL 모사) ====================
 export async function downloadVideoAction(fd: FormData): Promise<void> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const videoId = String(fd.get("video_id") || "");
   tx((db) => {
     const purchase = db.video_purchases.find(
@@ -169,7 +170,7 @@ export async function downloadVideoAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 셀러 스튜디오 판매 신청 / 취소 ================================
 export async function toggleStudioAction(fd: FormData): Promise<void> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const videoId = String(fd.get("video_id") || "");
   const enable = fd.get("enable") === "1";
 
@@ -197,16 +198,17 @@ export async function toggleStudioAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 구독료 결제 시작 ========================================
 export async function startSubscriptionAction(): Promise<void> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   let pid = "";
   tx((db) => {
-    const amount = db.settings.fees.creator.subscription_amount;
-    const payment = createPayment(db, {
+    const { subscription_enabled, subscription_amount: amount } = db.settings.fees.creator;
+    if (!subscription_enabled || amount <= 0) return;
+    const payment = reusePayment(db, {
       userId: user.id,
       paymentType: "subscription",
       amount,
     });
     pid = payment.id;
   });
-  redirect(`/payment/${pid}?next=/creator`);
+  redirect(pid ? `/payment/${pid}?next=/creator` : "/creator");
 }

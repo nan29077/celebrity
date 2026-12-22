@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminCafe24Page() {
   await requireRole("admin");
   const db = getDb();
-  const settings = db.settings.cafe24 ?? defaultCafe24Settings();
+  const { client_secret, access_token, refresh_token, ...settings } = db.settings.cafe24 ?? defaultCafe24Settings();
   const defaultCommission = db.settings.shorts_commerce_default_commission_rate ?? 10;
 
   return (
@@ -25,7 +25,7 @@ export default async function AdminCafe24Page() {
           (필요 권한 스코프: <code>mall.write_product</code>) 키가 없으면 미리보기로 안전하게 동작합니다.
         </p>
       </Card>
-      <Cafe24SettingsForm settings={settings} defaultCommission={defaultCommission} />
+      <Cafe24SettingsForm settings={settings} saved={{ client_secret: !!client_secret, access_token: !!access_token, refresh_token: !!refresh_token }} defaultCommission={defaultCommission} />
     </div>
   );
 }

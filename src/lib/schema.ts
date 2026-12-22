@@ -395,7 +395,7 @@ export interface StudioRequest {
 }
 
 // 6.12 video_purchases ----------------------------------------------------
-export type VideoPurchaseStatus = "pending" | "paid" | "completed" | "refunded";
+export type VideoPurchaseStatus = "pending" | "paid" | "completed" | "refunded" | "cancelled";
 export interface VideoPurchase {
   id: string;
   buyer_id: string;
@@ -653,7 +653,7 @@ export interface PayoutRequest {
   bank_name: string;
   bank_account_number: string;
   account_holder: string;
-  resident_id_number?: string | null; // 원천징수 3.3% 처리 후 즉시 폐기
+  resident_id_number?: string | null; // 암호화해 저장하고 원천징수 신고 후 폐기 (lib/private-data.ts)
   status: PayoutStatus;
   admin_memo: string | null;
   requested_at: string;

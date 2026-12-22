@@ -5,6 +5,7 @@ import {
 } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
+import { mergeRewards } from "@/lib/queries";
 import {
   payReferralRewardAction,
   cancelReferralRewardAction,
@@ -64,7 +65,7 @@ export default async function AdminReferralsPage() {
       referrer: (typeof db.profiles)[0];
       referees: Array<{
         profile: (typeof db.profiles)[0] | undefined;
-        reward: (typeof db.referral_rewards)[0] | undefined;
+        reward: ReturnType<typeof mergeRewards>;
         joinedAt: string;
       }>;
       totalReward: number;
@@ -83,11 +84,11 @@ export default async function AdminReferralsPage() {
     }
     const entry = creatorMap.get(rel.referrer_id)!;
     const referee = getProfile(rel.referee_id);
-    const reward = db.referral_rewards.find(
+    const reward = mergeRewards(db.referral_rewards.filter(
       (rw) => rw.referrer_id === rel.referrer_id && rw.referee_id === rel.referee_id
-    );
+    ));
     entry.referees.push({ profile: referee, reward, joinedAt: rel.created_at });
-    if (reward) entry.totalReward += reward.amount;
+    if (reward && reward.status !== "CANCELLED") entry.totalReward += reward.amount;
   }
 
   const creatorTree = [...creatorMap.values()].sort(

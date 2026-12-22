@@ -85,15 +85,16 @@ export function addWalletTx(
 }
 
 /** pending -> available 전환 (작업 최종 승인 시) */
-export function makeWalletTxAvailable(db: Database, txId: string): void {
+export function makeWalletTxAvailable(db: Database, txId: string): boolean {
   const txn = db.wallet_transactions.find((t) => t.id === txId);
-  if (!txn || txn.status !== "pending") return;
+  if (!txn || txn.status !== "pending") return false;
   const w = ensureWallet(db, txn.user_id);
   w.pending_balance -= txn.amount;
   w.available_balance += txn.amount;
   w.updated_at = now();
   txn.status = "available";
   txn.updated_at = now();
+  return true;
 }
 
 // --- 포인트 지갑 ---------------------------------------------------------
@@ -193,6 +194,13 @@ export function addBuyerPointTx(
   return txn;
 }
 
+/** 같은 용도로 결제를 기다리는 건이 있으면 이어서 쓰고, 없으면 새로 만든다. */
+export function reusePayment(db: Database, params: Parameters<typeof createPayment>[1]): Payment {
+  return db.payments.find((p) =>
+    p.user_id === params.userId && p.payment_type === params.paymentType && p.amount === params.amount && p.status === "pending"
+  ) ?? createPayment(db, params);
+}
+
 // --- 결제 레코드 생성 ----------------------------------------------------
 export function createPayment(
   db: Database,
@@ -268,30 +276,14 @@ export function createAdvertiserCommission(
 }
 
 // --- 추천 수당: 가입비 결제 완료 후 생성 ---------------------------------
-export function createSignupReferralReward(
-  db: Database,
-  refereeId: string,
-  signupFeeAmount: number
-): void {
+export function createSignupReferralReward(db: Database, refereeId: string): void {
   const referee = db.profiles.find((p) => p.id === refereeId);
-  if (!referee || !referee.referred_by_user_id) return;
-  if (signupFeeAmount <= 0) return;
-  const referrer = db.profiles.find((p) => p.id === referee.referred_by_user_id);
-  if (!referrer) return;
-  const reward = db.settings.fees[referee.role]?.referral_reward_amount ?? 0;
-  if (reward <= 0) return;
-  // 추천 수당은 pending으로 생성 (관리자 확인/정책 충족 후 available)
-  addWalletTx(db, {
-    userId: referrer.id,
-    type: "signup_referral",
-    amount: reward,
-    status: "pending",
-    relatedTable: "profiles",
-    relatedId: referee.id,
-    memo: `${referee.name} 가입 추천 수당 ${reward}원`,
-  });
+  const referrer = db.profiles.find((p) => p.id === referee?.referred_by_user_id);
+  if (!referee || !referrer) return;
+  // 예전에는 가입할 때도 수당을 만들었다. 이미 있으면 다시 만들지 않는다.
+  if (db.wallet_transactions.some((t) => t.type === "signup_referral" && t.related_id === refereeId)) return;
+  createReferralRewardRecord(db, referrer.id, refereeId, db.settings.fees[referee.role]?.referral_reward_amount ?? 0);
 }
-
 
 // --- 추천 수당 레코드 생성 (ReferralReward) + WalletTx -----------------
 /**
@@ -304,7 +296,8 @@ export function createReferralRewardRecord(
   db: Database,
   referrerId: string,
   refereeId: string,
-  amount: number
+  amount: number,
+  memo = `신규 회원 추천 수당 ${amount.toLocaleString()}원`
 ): ReferralReward | null {
   if (amount <= 0) return null;
   const wtx = addWalletTx(db, {
@@ -314,7 +307,7 @@ export function createReferralRewardRecord(
     status: "pending",
     relatedTable: "profiles",
     relatedId: refereeId,
-    memo: `신규 회원 추천 수당 ${amount.toLocaleString()}원`,
+    memo,
   });
   const reward: ReferralReward = {
     id: genId(),

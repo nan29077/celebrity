@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge, Field, Input, Textarea } from "@/components/ui";
@@ -44,7 +44,7 @@ const PARTICIPATION_STATUS_MESSAGES: Record<string, string> = {
 export default async function CreatorCampaignDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const params = await props.params;
   const { error } = await props.searchParams;
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const campaign = db.ad_campaigns.find((c) => c.id === params.id);

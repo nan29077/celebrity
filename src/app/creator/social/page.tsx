@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Field, Input, Select, Table, Th, Td, StatusBadge, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -9,7 +9,7 @@ import { addYoutubeChannelAction, deleteYoutubeChannelAction } from "@/lib/actio
 export const dynamic = "force-dynamic";
 
 export default async function CreatorSocialPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const accounts = db.social_accounts.filter((s) => s.creator_id === user.id);
   const channels = db.creator_youtube_channels.filter((c) => c.creator_id === user.id);
@@ -40,7 +40,7 @@ export default async function CreatorSocialPage() {
             <Input name="account_name" placeholder="@channel" required />
           </Field>
           <Field label="채널 URL">
-            <Input name="channel_url" placeholder="https://..." required />
+            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" placeholder="https://..." required />
           </Field>
           <Field label="팔로워 수">
             <Input type="number" name="follower_count" min={0} defaultValue={0} />
@@ -106,7 +106,7 @@ export default async function CreatorSocialPage() {
             <Input name="channel_name" placeholder="예: 영구의 꿀템방" required />
           </Field>
           <Field label="채널 URL">
-            <Input name="channel_url" placeholder="https://youtube.com/@..." required />
+            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" placeholder="https://youtube.com/@..." required />
           </Field>
           <Field label="핸들(@)">
             <Input name="channel_handle" placeholder="@honeytem" />

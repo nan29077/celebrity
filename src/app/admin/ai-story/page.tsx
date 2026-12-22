@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 export default async function AdminAiStoryPage() {
   await requireRole("admin");
   const db = getDb();
-  const settings = db.settings.ai_story ?? defaultAiStorySettings();
+  const { api_key, webhook_secret, ...settings } = db.settings.ai_story ?? defaultAiStorySettings();
   const stories = db.ad_campaigns.filter((c) => c.campaign_type === "story_creation");
   const inProgress = stories.filter((c) => ["recruiting", "in_progress", "submitted", "published"].includes(c.status)).length;
   const completed = stories.filter((c) => c.status === "completed").length;
-  const configured = Boolean(settings.enabled && settings.api_base && settings.api_key);
+  const configured = Boolean(settings.enabled && settings.api_base && api_key);
 
   return (
     <div className="space-y-6">
@@ -56,7 +56,7 @@ export default async function AdminAiStoryPage() {
       </div>
 
       {/* 연동 설정 */}
-      <AiStorySettingsForm settings={settings} />
+      <AiStorySettingsForm settings={settings} saved={{ api_key: !!api_key, webhook_secret: !!webhook_secret }} />
 
       {/* 동화 제작 의뢰 목록 */}
       <div>

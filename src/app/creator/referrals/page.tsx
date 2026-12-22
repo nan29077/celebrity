@@ -1,7 +1,8 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, StatCard, Badge, Table, Th, Td, EmptyState } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
+import { mergeRewards } from "@/lib/queries";
 import { IconUsers, IconZap, IconClock } from "@/components/icons";
 import { ROLE_LABELS } from "@/lib/schema";
 
@@ -28,7 +29,7 @@ function formatDate(iso: string) {
 }
 
 export default async function CreatorReferralsPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const referralEnabled = db.settings.referral_system_enabled;
@@ -38,26 +39,20 @@ export default async function CreatorReferralsPage() {
     (r) => r.referrer_id === user.id && r.referral_type === "signup"
   );
 
-  const myRewardMap = new Map(
-    db.referral_rewards
-      .filter((r) => r.referrer_id === user.id)
-      .map((r) => [r.referee_id, r])
-  );
+  const myRewards = db.referral_rewards.filter((r) => r.referrer_id === user.id);
+  const sum = (...statuses: string[]) =>
+    myRewards.filter((r) => statuses.includes(r.status)).reduce((total, r) => total + r.amount, 0);
 
   const totalCount = myRelations.length;
-  const totalEarned = [...myRewardMap.values()].reduce((s, r) => s + r.amount, 0);
-  const pendingAmount = [...myRewardMap.values()]
-    .filter((r) => r.status === "PENDING")
-    .reduce((s, r) => s + r.amount, 0);
-  const paidAmount = [...myRewardMap.values()]
-    .filter((r) => r.status === "PAID")
-    .reduce((s, r) => s + r.amount, 0);
+  const totalEarned = sum("PENDING", "PAID");
+  const pendingAmount = sum("PENDING");
+  const paidAmount = sum("PAID");
 
   // 테이블 행: referral_relations 기준으로 피추천인 정보 조인
   const rows = myRelations
     .map((rel) => {
       const referee = db.profiles.find((p) => p.id === rel.referee_id);
-      const reward = myRewardMap.get(rel.referee_id);
+      const reward = mergeRewards(myRewards.filter((r) => r.referee_id === rel.referee_id));
       return { rel, referee, reward };
     })
     .sort(

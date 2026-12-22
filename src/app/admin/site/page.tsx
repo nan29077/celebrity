@@ -208,7 +208,9 @@ export default async function SiteManagementPage() {
                     />
                   </Field>
                   <Field label="대상">
+                    {/* 저장하면 React가 폼을 처음 값으로 되돌린다. key를 바꿔 저장한 값으로 다시 그린다. */}
                     <select
+                      key={b.role}
                       name={`blocks[${i}][role]`}
                       defaultValue={b.role}
                       className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"

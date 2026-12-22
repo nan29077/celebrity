@@ -26,6 +26,10 @@ export async function POST(req: Request) {
 
   const result = tx((db) => {
     ensureServicePaymentCollections(db);
+    // PG가 같은 입금을 다시 알리면 같은 금액의 다음 주문이 결제되지 않도록 한 번만 반영한다.
+    const done = n.providerTxId && db.service_orders.find((o) => o.status === "paid" && o.provider_tx_id === n.providerTxId);
+    if (done) return { ok: true, matched: true, order_no: done.order_no, message: "이미 처리한 입금입니다." };
+
     // 1순위: 주문번호 매칭 / 2순위: 회원 고정 가상계좌 + 금액 일치하는 가장 오래된 입금대기 주문
     let order = n.orderNo ? db.service_orders.find((o) => o.order_no === n.orderNo) : undefined;
     if (!order && n.accountNo) {

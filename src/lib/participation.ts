@@ -1,8 +1,9 @@
 import { nanoid } from "nanoid";
 import { allocateVideoForParticipation, hasVideoPool, isDistributionUnlocked } from "./distribution";
+import { isWebUrl } from "./input";
 import { audit } from "./services";
 import { canSubmitWork, typeOf } from "./participation-rules";
-import type { AdCampaign, CampaignParticipation, CampaignVideo, Database, ParticipationType, Profile } from "./schema";
+import type { AdCampaign, CampaignParticipation, CampaignVideo, Database, ParticipationType, Profile, StoryBrief } from "./schema";
 
 // ===========================================================================
 // 캠페인 참여 규칙. 서버 액션과 API가 같은 검사를 거치도록 한곳에 둔다.
@@ -80,15 +81,8 @@ export function joinCampaign(
   return { ok: true, participation, video };
 }
 
-/** 외부 링크는 http(s)만 받는다. */
-export function isWebUrl(value: unknown): value is string {
-  if (typeof value !== "string" || value.length > 2000) return false;
-  try {
-    return ["http:", "https:"].includes(new URL(value).protocol);
-  } catch {
-    return false;
-  }
-}
+// 첨부는 DB에 함께 저장된다. 10MB 파일을 base64로 바꾼 길이
+const MAX_ATTACHMENT = 14_000_000;
 
 export interface WorkInput {
   link: unknown;
@@ -113,9 +107,10 @@ export function submitWork(
     p.deploy_note = note;
     p.status = "deploy_submitted";
   } else {
+    const { data, name, type } = input.file ?? {};
+    if (typeof data === "string" && data.length > MAX_ATTACHMENT) return fail(413, "첨부 영상은 10MB 이하만 보낼 수 있습니다. 더 큰 영상은 링크로 제출해 주세요.");
     p.video_url = input.link;
     p.video_note = note;
-    const { data, name, type } = input.file ?? {};
     if (typeof data === "string" && data.startsWith("data:video/")) {
       p.video_file_data = data;
       p.video_file_name = typeof name === "string" ? name : null;
@@ -127,4 +122,9 @@ export function submitWork(
   p.updated_at = now();
   audit(db, { actorId: creator.id, action: "submit_work", targetTable: "campaign_participations", targetId: p.id });
   return { ok: true, participation: p };
+}
+
+/** 의뢰한 가족의 이름, 사진, 목소리는 제작을 맡은 크리에이터에게만 보인다. */
+export function hidePersonal<T extends StoryBrief>(brief: T): T {
+  return { ...brief, requester_name: null, child_photo_url: null, voice_file_url: null, voice_file_name: null, reference_image_urls: [] };
 }

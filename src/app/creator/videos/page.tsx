@@ -1,5 +1,5 @@
 import { MediaImage } from "@/components/media-image";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, Badge, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -34,7 +34,7 @@ const toneCls: Record<string, string> = {
 };
 
 export default async function CreatorVideosPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const tiers = db.settings.member_video_sale_price_tiers ?? [];
   const videos = db.videos

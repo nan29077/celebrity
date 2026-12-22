@@ -6,7 +6,11 @@ import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/comp
 import { saveAiStorySettingsAction } from "@/lib/actions/commerce-actions";
 import type { AiStorySettings } from "@/lib/schema";
 
-export function AiStorySettingsForm({ settings }: { settings: AiStorySettings }) {
+export function AiStorySettingsForm({ settings, saved }: {
+  settings: Omit<AiStorySettings, "api_key" | "webhook_secret">;
+  /** 키 값 대신 저장 여부만 받는다. */
+  saved: { api_key: boolean; webhook_secret: boolean };
+}) {
   const [state, action] = useActionState(saveAiStorySettingsAction, initialActionState);
   return (
     <form action={action} ref={keepInput} className="space-y-6">
@@ -24,10 +28,10 @@ export function AiStorySettingsForm({ settings }: { settings: AiStorySettings })
             <Input name="api_base" defaultValue={settings.api_base} placeholder="https://api.ai-story.example.com" />
           </Field>
           <Field label="API Key">
-            <Input name="api_key" type="password" defaultValue={settings.api_key} placeholder="AI스토리 API Key" />
+            <Input name="api_key" type="password" autoComplete="new-password" placeholder={saved.api_key ? "저장됨 (바꿀 때만 입력)" : "AI스토리 API Key"} />
           </Field>
           <Field label="Webhook 시크릿" hint="동화 의뢰 수신 서명 검증용">
-            <Input name="webhook_secret" type="password" defaultValue={settings.webhook_secret} placeholder="Webhook Secret" />
+            <Input name="webhook_secret" type="password" autoComplete="new-password" placeholder={saved.webhook_secret ? "저장됨 (바꿀 때만 입력)" : "Webhook Secret"} />
           </Field>
         </div>
         <label className="mt-4 flex items-center gap-2 text-sm text-gray-700">

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { isSellable } from "@/lib/commerce";
 import { youtubeId } from "@/lib/youtube";
 import LiveRoomClient from "./LiveRoomClient";
 
@@ -21,7 +22,10 @@ export default async function LiveBroadcastPage(
   const broadcast = db.live_broadcasts?.find((b) => b.id === params.broadcastId);
   if (!broadcast) notFound();
 
-  const products = (db.products ?? []).filter((p) => broadcast.products.includes(p.id));
+  // 누구나 보는 화면이므로 공급가와 수수료율은 보내지 않는다.
+  const products = db.products
+    .filter((p) => broadcast.products.includes(p.id) && isSellable(p))
+    .map((p) => ({ ...p, supply_price: 0, commission_rate: 0, created_by: "" }));
   const currentUser = await getCurrentUser();
   const isLoggedIn = !!currentUser;
 

@@ -4,6 +4,7 @@ import { themes, floors } from "@/app/tower-data";
 import { revalidatePath } from "next/cache";
 import { tx } from "../db";
 import { requireAdmin } from "../auth";
+import { isLink } from "../input";
 import type { SiteBanner, SiteHowtoBlock, SiteRevenueStat } from "../schema";
 
 const now = () => new Date().toISOString();
@@ -13,7 +14,7 @@ const uid = () => `banner-${Date.now()}-${++_id}`;
 // === 공지사항 업데이트 ====================================================
 export async function updateAnnouncementAction(fd: FormData): Promise<void> {
   await requireAdmin();
-  const text = String(fd.get("announcement") ?? "").trim();
+  const text = String(fd.get("announcement") ?? "").trim().slice(0, 300);
   tx((db) => {
     db.settings.site_announcement = text || null;
     db.settings.updated_at = now();
@@ -34,7 +35,7 @@ export async function addBannerAction(fd: FormData): Promise<void> {
     gradient:  String(fd.get("gradient") ?? "linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)"),
     is_active: fd.get("is_active") === "on",
   };
-  if (!banner.title) return;
+  if (!banner.title || (banner.cta_href && !isLink(banner.cta_href))) return;
   tx((db) => {
     db.settings.site_banners = [...(db.settings.site_banners ?? []), banner];
     db.settings.updated_at = now();

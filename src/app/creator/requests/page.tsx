@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { CreatorRequestsUI } from "@/components/requests/creator-requests-ui";
@@ -6,7 +6,7 @@ import { CreatorRequestsUI } from "@/components/requests/creator-requests-ui";
 export const dynamic = "force-dynamic";
 
 export default async function CreatorRequestsPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const openRequests = db.custom_video_requests.filter(

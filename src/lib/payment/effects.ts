@@ -1,4 +1,4 @@
-import type { Database, Payment } from "../schema";
+import { displayName, type Database, type Payment } from "../schema";
 import { netAfterFee } from "../money";
 import {
   addBuyerPointTx,
@@ -6,6 +6,7 @@ import {
   addWalletTx,
   audit,
   createAgencyPointCommission,
+  createReferralRewardRecord,
   createSignupReferralReward,
 } from "../services";
 
@@ -16,6 +17,24 @@ import {
 
 const now = () => new Date().toISOString();
 
+/** 결제하면 안 되는 상태면 그 이유를 돌려준다. 중복 결제나 이미 팔린 영상의 결제를 막는다. */
+export function paymentBlocked(db: Database, payment: Payment): string | null {
+  const user = db.profiles.find((p) => p.id === payment.user_id);
+  if (!user) return "회원 정보를 찾을 수 없습니다.";
+  switch (payment.payment_type) {
+    case "signup_fee":
+      return user.status === "pending" ? null : "이미 가입이 완료되었습니다.";
+    case "partner_fee":
+      return user.is_partner ? "이미 파트너 멤버십을 이용 중입니다." : null;
+    case "video_purchase": {
+      const video = db.videos.find((v) => v.id === payment.metadata_json.video_id);
+      return video?.status === "available" ? null : "이미 판매되었거나 판매가 중지된 영상입니다.";
+    }
+    default:
+      return null;
+  }
+}
+
 export function applyPaymentEffects(db: Database, payment: Payment): void {
   switch (payment.payment_type) {
     case "signup_fee": {
@@ -24,7 +43,7 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
       if (user) {
         user.status = "active";
         user.updated_at = now();
-        createSignupReferralReward(db, user.id, payment.amount);
+        createSignupReferralReward(db, user.id);
         audit(db, {
           actorId: user.id,
           action: "signup_fee_paid",
@@ -127,15 +146,7 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
         if (user.referred_by_user_id) {
           const referrer = db.profiles.find((p) => p.id === user.referred_by_user_id);
           if (referrer) {
-            addWalletTx(db, {
-              userId: referrer.id,
-              type: "signup_referral",
-              amount: 2000000,
-              status: "pending",
-              relatedTable: "profiles",
-              relatedId: user.id,
-              memo: `${user.name} 셀러브리티 파트너 가입 추천 수당 2,000,000원`,
-            });
+            createReferralRewardRecord(db, referrer.id, user.id, 2_000_000, `${displayName(user)} 셀러브리티 파트너 가입 추천 수당 2,000,000원`);
           }
         }
         audit(db, {

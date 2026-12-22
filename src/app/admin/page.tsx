@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { Users, Video, ShoppingBag, Clapperboard, Megaphone, Wallet, Landmark, FileText, ChevronRight } from "lucide-react";
 import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
@@ -17,7 +18,8 @@ const toneClass: Record<string, string> = {
   purple: "bg-purple-50 text-purple-700",
 };
 
-export default function AdminDashboard() {
+export default async function AdminDashboard() {
+  await requireAdmin();
   const s = adminStats();
   const db = getDb();
 

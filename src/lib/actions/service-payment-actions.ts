@@ -60,7 +60,7 @@ function revalidateAll() {
 
 async function currentPayer(): Promise<Profile | null> {
   const u = await getCurrentUser();
-  if (!u || !ALLOWED_ROLES.includes(u.role) || u.status !== "active") return null;
+  if (!u || !ALLOWED_ROLES.includes(u.role) || u.status !== "active" || !u.is_partner) return null;
   return u;
 }
 
@@ -634,6 +634,7 @@ export async function cancelMyServiceOrderAction(orderId: string): Promise<Servi
 export async function adminConfirmDepositAction(orderId: string, amount?: number): Promise<ServicePaymentResult> {
   const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
+  if (amount !== undefined && (!Number.isSafeInteger(amount) || amount <= 0)) return { ok: false, message: "입금액을 확인하세요." };
   const r = tx((db) => {
     ensureServicePaymentCollections(db);
     const o = db.service_orders.find((x) => x.id === orderId);

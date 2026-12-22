@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { tx, getDb } from "../db";
 import { genId, genReferralCode, hashPassword, verifyPassword } from "../crypto";
+import { loginFailed, loginSucceeded, loginWait } from "../login-limit";
 import { setSession, clearSession } from "../session";
 import { audit, createReferralRewardRecord } from "../services";
 import type { Payment, Profile } from "../schema";
@@ -15,10 +16,10 @@ const now = () => new Date().toISOString();
 
 // --- 회원가입 -----------------------------------------------------------
 const signupSchema = z.object({
-  email: z.string().email("올바른 이메일을 입력하세요."),
-  password: z.string().min(8, "비밀번호는 8자 이상이어야 합니다."),
-  name: z.string().min(1, "이름을 입력하세요."),
-  phone: z.string().optional(),
+  email: z.string().trim().toLowerCase().max(254).email("올바른 이메일을 입력하세요."),
+  password: z.string().min(8, "비밀번호는 8자 이상이어야 합니다.").max(100, "비밀번호는 100자 이하로 입력하세요."),
+  name: z.string().trim().min(1, "이름을 입력하세요.").max(40, "이름은 40자 이하로 입력하세요."),
+  phone: z.string().max(20, "전화번호를 확인하세요.").optional(),
   role: z.enum(["creator", "buyer"]),
   referral_code: z.string().optional(),
 });
@@ -33,7 +34,7 @@ export async function signupAction(
     name: formData.get("name"),
     phone: (formData.get("phone") as string)?.trim() || undefined,
     role: formData.get("role"),
-    referral_code: (formData.get("referral_code") as string)?.trim() || undefined,
+    referral_code: (formData.get("referral_code") as string)?.trim().toUpperCase() || undefined,
   });
 
   if (!parsed.success) {
@@ -57,9 +58,9 @@ export async function signupAction(
   }
 
   let redirectTo: string | null = null;
-  let newUserId: string | null = null;
+  let created: Profile | null = null;
   const result = tx<ActionState>((db) => {
-    if (db.profiles.some((p) => p.email === data.email)) {
+    if (db.profiles.some((p) => p.email.toLowerCase() === data.email)) {
       return { ok: false, message: "이미 가입된 이메일입니다." };
     }
 
@@ -67,7 +68,7 @@ export async function signupAction(
     let referredBy: Profile | null = null;
     if (data.referral_code && db.settings.referral_system_enabled) {
       referredBy =
-        db.profiles.find((p) => p.role !== "advertiser" && p.referral_code === data.referral_code) ?? null;
+        db.profiles.find((p) => p.role !== "advertiser" && p.status === "active" && p.referral_code === data.referral_code) ?? null;
       if (!referredBy) {
         return {
           ok: false,
@@ -116,9 +117,9 @@ export async function signupAction(
 
     // 추천 관계 저장 및 수당 생성
     if (referredBy) {
-      // 역할별 고정 추천 수당 생성
+      // 역할별 고정 추천 수당 생성. 가입비가 있으면 결제를 마친 뒤 만든다 (payment/effects.ts).
       const rewardAmount = db.settings.fees[role]?.referral_reward_amount ?? 0;
-      if (rewardAmount > 0) {
+      if (rewardAmount > 0 && !needsSignupFee) {
         createReferralRewardRecord(db, referredBy.id, user.id, rewardAmount);
       }
       db.referral_relations.push({
@@ -155,30 +156,41 @@ export async function signupAction(
       after: { role },
     });
 
-    newUserId = user.id;
+    created = user;
     redirectTo = needsSignupFee ? "/payment/activate" : roleHome(role);
     return { ok: true };
   });
 
-  if (result.ok && newUserId) await setSession(newUserId);
+  if (result.ok && created) await setSession(created);
   if (result.ok && redirectTo) redirect(redirectTo);
   return result;
 }
+
+// 어떤 비밀번호와도 맞지 않는 해시. 비밀번호가 없는 계정의 로그인도 이 값으로 막는다.
+const NO_PASSWORD = `scrypt:none:${"0".repeat(128)}`;
 
 // --- 로그인 -------------------------------------------------------------
 export async function loginAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const email = String(formData.get("email") || "");
+  const email = String(formData.get("email") || "").trim();
   const password = String(formData.get("password") || "");
   if (!email || !password) {
     return { ok: false, message: "이메일과 비밀번호를 입력하세요." };
   }
 
-  const db = getDb();
-  const user = db.profiles.find((p) => p.email === email);
-  if (!user || user.role === "advertiser" || !verifyPassword(password, user.password_hash)) {
+  const key = email.toLowerCase();
+  const wait = loginWait(key);
+  if (wait) return { ok: false, message: `로그인 시도가 많아 잠시 멈췄습니다. ${wait}분 뒤에 다시 시도해 주세요.` };
+
+  const { profiles } = getDb();
+  // 이전에 대소문자가 섞인 채 저장된 이메일도 찾는다.
+  const user = profiles.find((p) => p.email === email) ?? profiles.find((p) => p.email.toLowerCase() === key);
+  // 없는 계정도 같은 시간이 걸리게 해 가입 여부를 추측할 수 없게 한다.
+  const valid = password.length <= 100 && verifyPassword(password, user?.password_hash || NO_PASSWORD);
+  if (!user || user.role === "advertiser" || !valid) {
+    loginFailed(key);
     return { ok: false, message: "이메일 또는 비밀번호가 올바르지 않습니다." };
   }
   if (user.status === "suspended") return { ok: false, message: "정지된 계정입니다." };
@@ -186,7 +198,8 @@ export async function loginAction(
     return { ok: false, message: "탈퇴한 계정입니다." };
   }
 
-  await setSession(user.id);
+  loginSucceeded(key);
+  await setSession(user);
   if (user.status === "pending") redirect("/payment/activate");
   redirect(roleHome(user.role));
 }
@@ -207,6 +220,6 @@ export async function demoLoginAction(form: FormData) {
       && p.advertiser_type === selected.type && p.status === "active" && !p.password_hash
   );
   if (!user) redirect("/login?error=demo");
-  await setSession(user.id);
+  await setSession(user);
   redirect(roleHome(user.role));
 }

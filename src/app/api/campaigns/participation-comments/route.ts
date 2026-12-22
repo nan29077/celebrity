@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, saveDb } from "@/lib/db";
 import { requireApiRole, canAccessParticipation, forbidden } from "@/lib/api-auth";
-import type { ParticipationComment } from "@/lib/schema";
+import { cleanText } from "@/lib/input";
+import { displayName, type ParticipationComment } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
 
@@ -37,12 +38,13 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
   const db = getDb();
-  const { participation_id, content } = body as { participation_id?: string; content?: string };
+  const participation_id = body?.participation_id;
+  const content = cleanText(body?.content);
 
-  if (!participation_id || !content?.trim()) {
-    return NextResponse.json({ error: "participation_id, content 필요" }, { status: 400 });
+  if (!participation_id || !content) {
+    return NextResponse.json({ error: "댓글은 1자 이상 2,000자 이하로 입력해 주세요." }, { status: 400 });
   }
 
   const participation = (db.campaign_participations ?? []).find(
@@ -58,9 +60,9 @@ export async function POST(req: NextRequest) {
     participation_id,
     campaign_id: participation.campaign_id,
     author_id: user.id,
-    author_name: user.name,
+    author_name: displayName(user),
     author_role: user.role as "creator" | "admin",
-    content: content.trim(),
+    content,
     created_at: new Date().toISOString(),
   };
 

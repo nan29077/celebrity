@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { getDb, tx } from "../db";
 import { getCurrentUser } from "../auth";
 import { getPaymentProvider } from "../payment/provider";
-import { applyPaymentEffects } from "../payment/effects";
+import { applyPaymentEffects, paymentBlocked } from "../payment/effects";
 import { audit } from "../services";
+import type { Database } from "../schema";
 
 const now = () => new Date().toISOString();
 
@@ -28,6 +29,12 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   if (payment0.user_id !== user.id && user.role !== "admin") return;
   if (payment0.status !== "pending") return;
 
+  if (paymentBlocked(db0, payment0)) {
+    tx((db) => closeBlocked(db, paymentId, user.id));
+    revalidatePath("/payment/" + paymentId);
+    return;
+  }
+
   // 프로바이더 승인 시도 (Mock)
   const provider = getPaymentProvider();
   const result = await provider.confirm(
@@ -38,6 +45,8 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   tx((db) => {
     const payment = db.payments.find((p) => p.id === paymentId);
     if (!payment || payment.status !== "pending") return; // 멱등성 보장
+    // 승인을 기다리는 사이 다른 사람이 먼저 결제했을 수 있다.
+    if (result.success && closeBlocked(db, paymentId, user.id)) return;
 
     payment.provider_payment_id = result.providerPaymentId;
     if (!result.success) {
@@ -65,6 +74,18 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/", "layout");
+}
+
+function closeBlocked(db: Database, paymentId: string, actorId: string): boolean {
+  const payment = db.payments.find((p) => p.id === paymentId && p.status === "pending");
+  const reason = payment && paymentBlocked(db, payment);
+  if (!payment || !reason) return false;
+  payment.status = "cancelled";
+  payment.metadata_json = { ...payment.metadata_json, cancel_reason: reason };
+  const purchase = db.video_purchases.find((p) => p.payment_id === paymentId && p.status === "pending");
+  if (purchase) purchase.status = "cancelled";
+  audit(db, { actorId, action: "payment_cancelled", targetTable: "payments", targetId: paymentId, after: { reason } });
+  return true;
 }
 
 /** 실패한 결제를 다시 결제 대기로 되돌린다. */

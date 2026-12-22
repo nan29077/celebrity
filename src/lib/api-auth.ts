@@ -9,7 +9,7 @@ import type { CampaignParticipation, Database, Profile, Role } from "./schema";
 // 리다이렉트가 아니라 401/403 JSON 을 돌려줘야 하므로 별도 헬퍼를 둔다.
 //
 // 사용 패턴:
-//   const auth = requireApiRole("creator");
+//   const auth = await requireApiRole("creator");
 //   if (!auth.ok) return auth.res;
 //   const user = auth.user;   // 세션에서 확인된 사용자
 //
@@ -42,6 +42,13 @@ export async function requireApiRole(...roles: Role[]): Promise<ApiAuthResult> {
     return { ok: false, res: forbidden() };
   }
   return { ok: true, user };
+}
+
+/** 파트너 멤버십을 결제한 크리에이터만 통과 */
+export async function requireApiPartner(): Promise<ApiAuthResult> {
+  const auth = await requireApiRole("creator");
+  if (auth.ok && !auth.user.is_partner) return { ok: false, res: forbidden("파트너 멤버십이 필요합니다.") };
+  return auth;
 }
 
 /** 로그인만 확인 (역할 무관) */

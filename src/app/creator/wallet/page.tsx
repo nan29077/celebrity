@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, StatCard, Table, Th, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
@@ -14,7 +14,7 @@ export default async function CreatorWalletPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const w = db.wallets.find((x) => x.user_id === user.id) ?? {
     pending_balance: 0,

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import EditBroadcastForm from "./EditBroadcastForm";
 
@@ -10,7 +10,7 @@ export default async function EditBroadcastPage(
   }
 ) {
   const params = await props.params;
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const broadcast = db.live_broadcasts?.find(
     (b) => b.id === params.broadcastId && b.creator_id === user.id

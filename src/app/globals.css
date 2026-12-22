@@ -21,6 +21,12 @@ table {
   font-variant-numeric: tabular-nums;
 }
 
+/* 좁은 화면에서 설명 글에 밀려 체크 상자가 작아지지 않게 한다. */
+input[type="checkbox"],
+input[type="radio"] {
+  flex-shrink: 0;
+}
+
 /* ─── 커스텀 스크롤바 (셀러브리티) ──────────────────────────────────────── */
 .custom-scrollbar::-webkit-scrollbar {
   width: 3px;

@@ -62,6 +62,18 @@ export default async function CheckoutPage(
         </Card>
       )}
 
+      {(payment.status === "cancelled" || payment.status === "refunded") && (
+        <Card className="text-center">
+          <h2 className="text-lg font-bold">{payment.status === "refunded" ? "환불된 결제입니다." : "취소된 결제입니다."}</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            {String(payment.metadata_json?.cancel_reason ?? "이 결제는 더 진행할 수 없습니다.")}
+          </p>
+          <div className="mt-5">
+            <LinkButton href={next} className="w-full">돌아가기</LinkButton>
+          </div>
+        </Card>
+      )}
+
       {payment.status === "failed" && (
         <Card className="text-center">
           <IconXCircle size={48} className="text-red-500 mx-auto" strokeWidth={1.5} />

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Field, Input, Select, Label } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -12,7 +13,8 @@ import {
 } from "@/lib/actions/admin-actions";
 import { IconUsers, IconZap, IconCheckCircle } from "@/components/icons";
 
-export default function AdminSettingsPage() {
+export default async function AdminSettingsPage() {
+  await requireAdmin();
   const db = getDb();
   const s = db.settings;
   const roles: Role[] = ["creator"];
@@ -34,12 +36,12 @@ export default function AdminSettingsPage() {
             </p>
           </div>
           {s.referral_system_enabled ? (
-            <span className="ml-auto flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+            <span className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
               <IconCheckCircle size={12} />
               사용 중
             </span>
           ) : (
-            <span className="ml-auto rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+            <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
               비활성
             </span>
           )}

@@ -1,10 +1,12 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Field, Input, Select, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS, type Platform } from "@/lib/schema";
 import { addCategoryAction, toggleCategoryAction } from "@/lib/actions/admin-actions";
 
-export default function AdminCategoriesPage() {
+export default async function AdminCategoriesPage() {
+  await requireAdmin();
   const db = getDb();
   const platforms: Platform[] = ["youtube", "instagram", "tiktok"];
 

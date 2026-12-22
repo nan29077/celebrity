@@ -1,5 +1,5 @@
 import { getDb } from "./db";
-import type { Database, Platform, SocialPlatform } from "./schema";
+import type { Database, Platform, ReferralReward, SocialPlatform } from "./schema";
 
 // ===========================================================================
 // 읽기 전용 조회 헬퍼 (서버 컴포넌트에서 사용)
@@ -135,4 +135,15 @@ export function priceForDuration(db: Database, seconds: number): number {
     if (seconds <= (t.max_seconds as number)) return t.amount;
   }
   return tiers[tiers.length - 1]?.amount ?? 0;
+}
+
+/** 한 회원의 가입 수당과 멤버십 수당을 합쳐 보여 준다. 취소한 수당은 다른 수당이 없을 때만 남긴다. */
+export function mergeRewards(rewards: ReferralReward[]): Pick<ReferralReward, "amount" | "status"> | undefined {
+  const valid = rewards.filter((r) => r.status !== "CANCELLED");
+  const shown = valid.length ? valid : rewards;
+  if (!shown.length) return undefined;
+  return {
+    amount: shown.reduce((sum, r) => sum + r.amount, 0),
+    status: shown.find((r) => r.status === "PENDING")?.status ?? shown[0].status,
+  };
 }

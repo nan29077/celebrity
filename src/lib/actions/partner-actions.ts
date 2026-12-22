@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { tx } from "../db";
 import { requireRole } from "../auth";
-import { createPayment } from "../services";
+import { reusePayment } from "../services";
 
 /**
  * 셀러브리티 파트너 요금제 결제 시작.
@@ -19,7 +19,7 @@ export async function startPartnerPaymentAction(): Promise<void> {
 
   let pid = "";
   tx((db) => {
-    const payment = createPayment(db, {
+    const payment = reusePayment(db, {
       userId: user.id,
       paymentType: "partner_fee",
       amount: 3000000,

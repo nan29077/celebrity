@@ -4,16 +4,18 @@ import { revalidatePath } from "next/cache";
 import { tx } from "../db";
 import { requireAdmin } from "../auth";
 import { genId } from "../crypto";
+import { wholeNumber } from "../input";
+import { openPrivate } from "../private-data";
 import { audit, makeWalletTxAvailable } from "../services";
 import type { CommissionBasis, Platform, Role, UserStatus } from "../schema";
 
 const now = () => new Date().toISOString();
-const num = (fd: FormData, k: string) => Math.max(0, Math.floor(Number(fd.get(k) || 0)));
+const num = (fd: FormData, k: string) => wholeNumber(fd.get(k));
 const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "1";
 
 // === 4.1/4.2 구독료·추천수당 설정 (광고주 가입비 제외) ==================
 export async function updateFeesAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const roles: Role[] = ["creator"];
   tx((db) => {
     for (const role of roles) {
@@ -28,14 +30,14 @@ export async function updateFeesAction(fd: FormData): Promise<void> {
       f.referral_reward_amount = num(fd, `${role}_referral_amount`);
     }
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_fees", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_fees", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 4.3 영상 제작 단가 ================================================
 export async function updateVideoPricingAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.video_pricing_tiers = db.settings.video_pricing_tiers.map((t) => ({
       ...t,
@@ -43,26 +45,26 @@ export async function updateVideoPricingAction(fd: FormData): Promise<void> {
       advertiser_charge: num(fd, `tier_${t.key}_charge`),
     }));
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_video_pricing", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_video_pricing", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 4.4 영상 판매 수수료 ==============================================
 export async function updateVideoSaleAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.video_sale_platform_fee_rate = Math.min(100, num(fd, "platform_fee_rate"));
     db.settings.video_auto_approve = bool(fd, "video_auto_approve");
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_video_sale", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_video_sale", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 4.5 배포 단가 ====================================================
 export async function updateDistributionAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.distribution_rates = db.settings.distribution_rates.map((r) => ({
       ...r,
@@ -72,31 +74,31 @@ export async function updateDistributionAction(fd: FormData): Promise<void> {
     db.settings.extra_creation_creator_payout = num(fd, "extra_creation_creator_payout");
     db.settings.extra_creation_advertiser_charge = num(fd, "extra_creation_advertiser_charge");
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_distribution", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_distribution", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 4.6 광고주 수직 수수료 ===========================================
 export async function updateAdvertiserCommissionAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
-    db.settings.advertiser_commission_rate = num(fd, "commission_rate");
+    db.settings.advertiser_commission_rate = Math.min(100, num(fd, "commission_rate"));
     db.settings.advertiser_commission_basis = String(
       fd.get("commission_basis") || "agency_spend"
     ) as CommissionBasis;
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_advertiser_commission", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_advertiser_commission", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 카테고리 관리 ====================================================
 export async function addCategoryAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const platform = String(fd.get("platform") || "youtube") as Platform;
   const name = String(fd.get("name") || "").trim();
-  if (!name) return;
+  if (!name || !["youtube", "instagram", "tiktok"].includes(platform)) return;
   tx((db) => {
     db.categories.push({
       id: genId(),
@@ -107,24 +109,26 @@ export async function addCategoryAction(fd: FormData): Promise<void> {
       sort_order: db.categories.filter((c) => c.platform === platform).length,
       is_active: true,
     });
-    audit(db, { actorId: null, action: "add_category", targetTable: "categories" });
+    audit(db, { actorId: admin.id, action: "add_category", targetTable: "categories" });
   });
   revalidatePath("/admin/categories");
 }
 
 export async function toggleCategoryAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const c = db.categories.find((x) => x.id === id);
-    if (c) c.is_active = !c.is_active;
+    if (!c) return;
+    c.is_active = !c.is_active;
+    audit(db, { actorId: admin.id, action: "toggle_category", targetTable: "categories", targetId: id, after: { is_active: c.is_active } });
   });
   revalidatePath("/admin/categories");
 }
 
 // === 회원 상태 변경 ===================================================
 export async function setMemberStatusAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   const status = String(fd.get("status") || "active") as UserStatus;
   if (!["active", "pending", "suspended", "withdrawn"].includes(status)) return;
@@ -135,7 +139,7 @@ export async function setMemberStatusAction(fd: FormData): Promise<void> {
     u.status = status;
     u.updated_at = now();
     audit(db, {
-      actorId: null,
+      actorId: admin.id,
       action: "set_member_status",
       targetTable: "profiles",
       targetId: id,
@@ -148,7 +152,7 @@ export async function setMemberStatusAction(fd: FormData): Promise<void> {
 
 // === 영상 판매 승인/반려 ==============================================
 export async function approveVideoAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   const approve = fd.get("approve") === "1";
   tx((db) => {
@@ -157,7 +161,7 @@ export async function approveVideoAction(fd: FormData): Promise<void> {
     v.status = approve ? "available" : "rejected";
     v.updated_at = now();
     audit(db, {
-      actorId: null,
+      actorId: admin.id,
       action: approve ? "approve_video" : "reject_video",
       targetTable: "videos",
       targetId: id,
@@ -168,18 +172,24 @@ export async function approveVideoAction(fd: FormData): Promise<void> {
 
 // === 추천 수당 지급가능 처리 (pending -> available) ===================
 export async function releaseWalletTxAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
-    makeWalletTxAvailable(db, id);
-    audit(db, { actorId: null, action: "release_wallet_tx", targetTable: "wallet_transactions", targetId: id });
+    if (!makeWalletTxAvailable(db, id)) return;
+    // 추천인 관리 화면에도 같은 수당이 있으면 지급 완료로 맞춘다.
+    const reward = db.referral_rewards.find((r) => r.wallet_tx_id === id && r.status === "PENDING");
+    if (reward) {
+      reward.status = "PAID";
+      reward.paid_at = now();
+    }
+    audit(db, { actorId: admin.id, action: "release_wallet_tx", targetTable: "wallet_transactions", targetId: id });
   });
   revalidatePath("/admin/payouts");
 }
 
 // === 출금 신청 처리 ===================================================
 export async function processPayoutAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   const decision = String(fd.get("decision") || ""); // approve | reject | paid
   tx((db) => {
@@ -191,7 +201,12 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
       pr.status = "rejected";
       // 반려 시 묶었던 금액을 available 로 환원
       const w = db.wallets.find((x) => x.user_id === pr.user_id);
-      if (w) w.available_balance += pr.amount;
+      if (w) {
+        w.available_balance += pr.amount;
+        w.updated_at = now();
+      }
+      pr.processed_at = now();
+      pr.resident_id_number = null; // 지급하지 않으므로 보관할 이유가 없다.
       // 관련 출금 거래 취소
       db.wallet_transactions
         .filter((t) => t.related_id === pr.id && t.type === "payout")
@@ -200,42 +215,69 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
       pr.status = "paid";
       pr.processed_at = now();
       const w = db.wallets.find((x) => x.user_id === pr.user_id);
-      if (w) w.paid_balance += pr.amount;
+      if (w) {
+        w.paid_balance += pr.amount;
+        w.updated_at = now();
+      }
       db.wallet_transactions
         .filter((t) => t.related_id === pr.id && t.type === "payout")
         .forEach((t) => (t.status = "paid"));
-    }
+    } else return; // 이미 처리된 신청
     audit(db, {
-      actorId: null,
+      actorId: admin.id,
       action: `payout_${decision}`,
       targetTable: "payout_requests",
       targetId: id,
     });
   });
   revalidatePath("/admin/payouts");
+  revalidatePath("/creator/wallet");
+}
+
+// === 원천징수용 주민등록번호 확인 (열람 기록을 남긴다) ==================
+export async function revealResidentIdAction(id: string): Promise<string | null> {
+  const admin = await requireAdmin();
+  return tx((db) => {
+    const pr = db.payout_requests.find((x) => x.id === id);
+    if (!pr?.resident_id_number) return null;
+    audit(db, { actorId: admin.id, action: "view_resident_id", targetTable: "payout_requests", targetId: id });
+    return openPrivate(pr.resident_id_number);
+  });
+}
+
+// === 원천징수 신고를 마친 주민등록번호 폐기 =============================
+export async function discardResidentIdAction(id: string): Promise<void> {
+  const admin = await requireAdmin();
+  tx((db) => {
+    const pr = db.payout_requests.find((x) => x.id === id);
+    if (!pr?.resident_id_number) return;
+    pr.resident_id_number = null;
+    audit(db, { actorId: admin.id, action: "discard_resident_id", targetTable: "payout_requests", targetId: id });
+  });
+  revalidatePath("/admin/payouts");
 }
 
 // === 추천인 제도 ON/OFF + 유료 부업 ======================================
 export async function updateReferralSystemAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.referral_system_enabled = bool(fd, "referral_system_enabled");
     db.settings.is_paid_model = bool(fd, "is_paid_model");
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_referral_system", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_referral_system", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
 
 // === 유료 부업 정책 설정 ================================================
 export async function updatePolicyAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.is_paid_model = bool(fd, "is_paid_model");
     db.settings.referral_bonus = num(fd, "referral_bonus");
     db.settings.referral_system_enabled = bool(fd, "referral_system_enabled");
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_policy", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_policy", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
   revalidatePath("/admin/referrals");
@@ -243,7 +285,7 @@ export async function updatePolicyAction(fd: FormData): Promise<void> {
 
 // === 추천인 수당 지급 처리 (PENDING → PAID) ============================
 export async function payReferralRewardAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const reward = db.referral_rewards.find((r) => r.id === id);
@@ -255,7 +297,7 @@ export async function payReferralRewardAction(fd: FormData): Promise<void> {
       makeWalletTxAvailable(db, reward.wallet_tx_id);
     }
     audit(db, {
-      actorId: null,
+      actorId: admin.id,
       action: "pay_referral_reward",
       targetTable: "referral_rewards",
       targetId: id,
@@ -266,7 +308,7 @@ export async function payReferralRewardAction(fd: FormData): Promise<void> {
 
 // === 추천인 수당 취소 (PENDING → CANCELLED) ============================
 export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const reward = db.referral_rewards.find((r) => r.id === id);
@@ -283,7 +325,7 @@ export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
       }
     }
     audit(db, {
-      actorId: null,
+      actorId: admin.id,
       action: "cancel_referral_reward",
       targetTable: "settings",
       targetId: id,
@@ -296,15 +338,15 @@ export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
 
 // === 회원 영상판매 가격 구간 설정 (셀러 스튜디오) ===========================
 export async function updateMemberVideoSalePriceTiersAction(fd: FormData): Promise<void> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   tx((db) => {
     db.settings.member_video_sale_price_tiers = db.settings.member_video_sale_price_tiers.map((t) => ({
       ...t,
-      price: Math.max(0, Math.floor(Number(fd.get(`tier_${t.key}_price`) || t.price))),
-      creator_payout: Math.max(0, Math.floor(Number(fd.get(`tier_${t.key}_creator`) ?? t.creator_payout ?? 0))),
+      price: wholeNumber(fd.get(`tier_${t.key}_price`) || t.price),
+      creator_payout: wholeNumber(fd.get(`tier_${t.key}_creator`) ?? t.creator_payout),
     }));
     db.settings.updated_at = now();
-    audit(db, { actorId: null, action: "update_settings", targetTable: "settings", targetId: "member_video_sale_price_tiers" });
+    audit(db, { actorId: admin.id, action: "update_settings", targetTable: "settings", targetId: "member_video_sale_price_tiers" });
   });
   revalidatePath("/admin/settings");
 }

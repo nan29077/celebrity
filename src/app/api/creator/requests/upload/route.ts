@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { nanoid } from "nanoid";
-import { requireApiRole } from "@/lib/api-auth";
+import { requireApiPartner } from "@/lib/api-auth";
 import { MAX_UPLOAD_MB, uploadError } from "@/lib/uploads";
 
 export async function POST(req: NextRequest) {
   // 파일 업로드는 로그인한 크리에이터만 (미인증 임의 파일 쓰기 방지)
-  const auth = await requireApiRole("creator");
+  const auth = await requireApiPartner();
   if (!auth.ok) return auth.res;
   // 본문을 읽기 전에 너무 큰 요청을 거른다. 폼 데이터 여유분 1MB를 더한다.
   if (Number(req.headers.get("content-length")) > (MAX_UPLOAD_MB + 1) * 1024 * 1024) {

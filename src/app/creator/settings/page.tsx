@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { PageHeader } from "@/components/ui";
 import { ROLE_LABELS } from "@/lib/schema";
@@ -7,7 +7,7 @@ import { CreatorSettingsForms } from "@/components/creator-settings-forms";
 export const dynamic = "force-dynamic";
 
 export default async function CreatorSettingsPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   return (
     <div className="space-y-6">
       <PageHeader title="설정" description="닉네임, 비밀번호 등 계정 설정을 관리합니다." />

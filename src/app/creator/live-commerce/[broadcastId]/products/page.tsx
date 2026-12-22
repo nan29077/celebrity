@@ -1,7 +1,7 @@
 import { MediaImage } from "@/components/media-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { addProductToBroadcastAction, removeProductFromBroadcastAction } from "@/lib/actions/live-actions";
 
@@ -11,7 +11,7 @@ export default async function BroadcastProductsPage(
   }
 ) {
   const params = await props.params;
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const broadcast = db.live_broadcasts?.find(

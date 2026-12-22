@@ -1,8 +1,10 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Table, Th, Td, EmptyState } from "@/components/ui";
 import { nameOf } from "@/lib/queries";
 
-export default function AdminLogsPage() {
+export default async function AdminLogsPage() {
+  await requireAdmin();
   const db = getDb();
   const logs = [...db.audit_logs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 200);
   return (

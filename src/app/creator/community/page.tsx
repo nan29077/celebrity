@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import Link from "next/link";
@@ -176,7 +176,7 @@ export default async function CreatorCommunityPage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const me = await requireRole("creator");
+  const me = await requirePartner();
   const db = getDb();
 
   // 30일 이내 가입 = 신규

@@ -30,7 +30,6 @@ interface Props {
   participationCounts: Record<string, number>;
   userId: string;
   userName: string;
-  profileMap?: Record<string, string>;
   /** 캠페인별 건당 예상 수익 (정책설정의 크리에이터 지급액 기준) */
   expectedRewards?: Record<string, { deploy: number; video: number }>;
   /** 캠페인별 배포 영상 풀 정보 (순차 게이트 + 분배/소진) */
@@ -231,7 +230,6 @@ export function CreatorCampaignsUI({
   participationCounts,
   userId,
   userName,
-  profileMap = {},
   expectedRewards = {},
   distributionInfo = {},
   myAssignedVideos = {},
@@ -649,6 +647,9 @@ export function CreatorCampaignsUI({
                       브라우저가 오디오를 지원하지 않습니다.
                     </audio>
                   )}
+                  {!c.story_brief.requester_name && (
+                    <p className="text-xs text-gray-600">의뢰자 이름과 아이 사진, 목소리 파일은 개인정보라서 제작자로 선발된 뒤에 볼 수 있습니다.</p>
+                  )}
                   <div className="mt-1 text-[11px] text-pink-600/80">※ 위 동화 제작 프롬프트(스타일·내용·목소리 파일 등)를 참고하여 참여 및 제작을 진행하세요. (AI스토리 연동 예정)</div>
                 </div>
               </div>
@@ -796,13 +797,19 @@ export function CreatorCampaignsUI({
                   className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
                 />
                 <div>
-                  <label className="text-xs font-medium text-accent-700 mb-1 block">영상 원본 파일 첨부 (선택)</label>
+                  <label className="text-xs font-medium text-accent-700 mb-1 block">영상 원본 파일 첨부 (선택, 10MB 이하)</label>
                   <input
                     type="file"
                     accept="video/*"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (!file) return;
+                      if (file.size > 10 * 1024 * 1024) {
+                        e.target.value = "";
+                        setVideoFile(null);
+                        showToast("첨부 영상은 10MB 이하만 보낼 수 있습니다. 더 큰 영상은 링크로 제출해 주세요.");
+                        return;
+                      }
                       const reader = new FileReader();
                       reader.onload = () => {
                         setVideoFile({ data: reader.result as string, name: file.name, type: file.type });

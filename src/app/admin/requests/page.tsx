@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -42,7 +43,8 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
   return <span className="text-xs text-gray-500">{end.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 마감</span>;
 }
 
-export default function AdminRequestsPage() {
+export default async function AdminRequestsPage() {
+  await requireAdmin();
   const db = getDb();
   const requests = [...db.custom_video_requests].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
 

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb, saveDb } from "@/lib/db";
 import { nanoid } from "nanoid";
 import { requireApiRole, canAccessParticipation, forbidden } from "@/lib/api-auth";
-import type { CampaignDirectMessage } from "@/lib/schema";
+import { cleanText } from "@/lib/input";
+import { displayName, type CampaignDirectMessage } from "@/lib/schema";
 
 // GET /api/campaigns/direct-messages?participation_id=...
 export async function GET(req: NextRequest) {
@@ -45,13 +46,14 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
   const db = getDb();
 
-  const { participation_id, content } = body;
+  const participation_id = body?.participation_id;
+  const content = cleanText(body?.content);
 
   if (!participation_id || !content) {
-    return NextResponse.json({ error: "필수 필드 누락" }, { status: 400 });
+    return NextResponse.json({ error: "메시지는 1자 이상 2,000자 이하로 입력해 주세요." }, { status: 400 });
   }
 
   // 스레드의 campaign_id / creator_id 는 body 대신 참여 기록에서 확정한다.
@@ -69,7 +71,7 @@ export async function POST(req: NextRequest) {
     participation_id,
     creator_id: participation.creator_id,
     from_role,
-    from_name: user.name,
+    from_name: displayName(user),
     content,
     created_at: new Date().toISOString(),
     read: false,
@@ -97,9 +99,9 @@ export async function PATCH(req: NextRequest) {
   if (!auth.ok) return auth.res;
   const reader_role = auth.user.role;
 
-  const body = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => null);
   const db = getDb();
-  const { participation_id } = body;
+  const participation_id = body?.participation_id;
 
   if (!participation_id) {
     return NextResponse.json({ error: "필수 필드 누락" }, { status: 400 });

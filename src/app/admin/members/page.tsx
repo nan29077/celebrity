@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
@@ -34,6 +35,7 @@ export default async function AdminMembersPage(
     searchParams: Promise<{ tab?: string }>;
   }
 ) {
+  await requireAdmin();
   const searchParams = await props.searchParams;
   const db = getDb();
   const tab = (searchParams.tab ?? "all") as Tab;

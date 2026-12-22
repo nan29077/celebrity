@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { LIVE_BROADCAST_STATUS_LABELS } from "@/lib/schema";
 import { updateLiveBroadcastStatusAction } from "@/lib/actions/live-actions";
@@ -43,7 +43,7 @@ export default async function LiveCommercePage(
   }
 ) {
   const searchParams = await props.searchParams;
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const broadcasts = (db.live_broadcasts ?? [])
     .filter((b) => b.creator_id === user.id)

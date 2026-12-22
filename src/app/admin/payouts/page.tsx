@@ -1,12 +1,15 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Table, Th, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
+import { ResidentId } from "./_resident-id";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { processPayoutAction, releaseWalletTxAction } from "@/lib/actions/admin-actions";
 
-export default function AdminPayoutsPage() {
+export default async function AdminPayoutsPage() {
+  await requireAdmin();
   const db = getDb();
   const payouts = [...db.payout_requests].sort((a, b) => (a.requested_at < b.requested_at ? 1 : -1));
   // 지급가능 처리 대기 중인 pending 수익(추천수당/캠페인 등)
@@ -59,7 +62,9 @@ export default function AdminPayoutsPage() {
                 <tr key={p.id}>
                   <Td>{nameOf(db, p.user_id)}</Td>
                   <Td>{formatKRW(p.amount)}</Td>
-                  <Td className="text-xs text-gray-500">{p.bank_name} {p.bank_account_number} ({p.account_holder})</Td>
+                  <Td className="text-xs text-gray-500">{p.bank_name} {p.bank_account_number} ({p.account_holder})
+                    {p.resident_id_number && <ResidentId payoutId={p.id} />}
+                  </Td>
                   <Td><StatusBadge status={p.status} /></Td>
                   <Td>
                     <div className="flex gap-1">

@@ -1,21 +1,26 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { CreatorCampaignsUI } from "@/components/campaigns/creator-campaigns-ui";
 import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
 import { displayName } from "@/lib/schema";
+import { hidePersonal } from "@/lib/participation";
+import { canSubmitWork } from "@/lib/participation-rules";
 import { hasVideoPool, isDistributionUnlocked, poolStats, campaignPoolVideos } from "@/lib/distribution";
 
 export const dynamic = "force-dynamic";
 
 export default async function CreatorCampaignsPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   // 노출할 캠페인 (recruiting/published/in_progress/submitted)
-  const campaigns = db.ad_campaigns.filter((c) =>
-    ["recruiting", "published", "in_progress", "submitted", "completed"].includes(c.status)
-  );
+  const selected = new Set((db.campaign_participations ?? [])
+    .filter((p) => p.creator_id === user.id && (["video_submitted", "video_approved", "deploy_submitted", "completed"].includes(p.status) || canSubmitWork(p)))
+    .map((p) => p.campaign_id));
+  const campaigns = db.ad_campaigns
+    .filter((c) => ["recruiting", "published", "in_progress", "submitted", "completed"].includes(c.status))
+    .map((c) => (c.story_brief && !selected.has(c.id) ? { ...c, story_brief: hidePersonal(c.story_brief) } : c));
 
   // 내 참여 기록
   const myParticipations = (db.campaign_participations ?? []).filter(
@@ -49,12 +54,6 @@ export default async function CreatorCampaignsPage() {
   const participationCounts: Record<string, number> = {};
   for (const p of (db.campaign_participations ?? [])) {
     participationCounts[p.campaign_id] = (participationCounts[p.campaign_id] ?? 0) + 1;
-  }
-
-  // 댓글 작성자 이름 조회용 프로필 맵
-  const profileMap: Record<string, string> = {};
-  for (const p of db.profiles) {
-    profileMap[p.id] = displayName(p);
   }
 
   // 캠페인별 건당 예상 수익 (최고관리자 정책설정의 크리에이터 지급액 기준)
@@ -114,7 +113,6 @@ export default async function CreatorCampaignsPage() {
         participationCounts={participationCounts}
         userId={user.id}
         userName={displayName(user)}
-        profileMap={profileMap}
         expectedRewards={expectedRewards}
         distributionInfo={distributionInfo}
         myAssignedVideos={myAssignedVideos}

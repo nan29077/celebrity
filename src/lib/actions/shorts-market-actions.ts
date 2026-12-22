@@ -6,7 +6,7 @@ import { z } from "zod";
 import { tx } from "../db";
 import { genId } from "../crypto";
 import { youtubeId } from "../youtube";
-import { requireRole, requireAdmin, getCurrentUser } from "../auth";
+import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
 import {
   addBuyerPointTx,
   addPointTx,
@@ -16,6 +16,7 @@ import {
   ensurePointWallet,
   ensureWallet,
 } from "../services";
+import { displayName } from "../schema";
 import type {
   ShortsMarketItem,
   ShortsMarketCategory,
@@ -38,14 +39,14 @@ const submitSchema = z.object({
     "반려동물", "자연/아웃도어",
   ] as [ShortsMarketCategory, ...ShortsMarketCategory[]]),
   tags: z.string().optional(), // "#태그1 #태그2" 형식
-  price: z.coerce.number().min(1000, "최소 1,000원 이상이어야 합니다.").max(500000),
+  price: z.coerce.number().int("가격은 원 단위로 입력하세요.").min(1000, "최소 1,000원 이상이어야 합니다.").max(500000),
 });
 
 export async function submitShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
 
   const parsed = submitSchema.safeParse({
     title: formData.get("title"),
@@ -77,7 +78,7 @@ export async function submitShortsMarketAction(
   const item: ShortsMarketItem = {
     id: genId(),
     creator_id: user.id,
-    creator_name: user.name,
+    creator_name: displayName(user),
     title: d.title,
     description: d.description,
     detail_description: d.detail_description ?? "",
@@ -110,7 +111,7 @@ export async function approveShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const id = formData.get("id") as string;
   if (!id) return { ok: false, message: "ID가 없습니다." };
 
@@ -122,6 +123,7 @@ export async function approveShortsMarketAction(
       item.rejected_at = null;
       item.reject_reason = null;
       item.updated_at = now();
+      audit(db, { actorId: admin.id, action: "approve_shorts_market", targetTable: "shorts_market_items", targetId: item.id });
     }
   });
 
@@ -138,7 +140,7 @@ export async function rejectShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  await requireAdmin();
+  const admin = await requireAdmin();
 
   const parsed = rejectSchema.safeParse({
     id: formData.get("id"),
@@ -157,6 +159,7 @@ export async function rejectShortsMarketAction(
       item.rejected_at = now();
       item.approved_at = null;
       item.updated_at = now();
+      audit(db, { actorId: admin.id, action: "reject_shorts_market", targetTable: "shorts_market_items", targetId: item.id });
     }
   });
 

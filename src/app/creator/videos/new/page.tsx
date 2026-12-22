@@ -1,10 +1,10 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { NewVideoForm } from "@/components/forms/new-video-form";
 
 export default async function NewVideoPage() {
-  await requireRole("creator");
+  await requirePartner();
   const db = getDb();
   const categories = db.categories
     .filter((c) => c.is_active)

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/date";
 import { PageHeader, Card, Badge, EmptyState } from "@/components/ui";
@@ -24,7 +25,8 @@ function formatDuration(sec: number) {
   return m > 0 ? `${m}분 ${s}초` : `${s}초`;
 }
 
-export default function AdminVideosPage() {
+export default async function AdminVideosPage() {
+  await requireAdmin();
   const db = getDb();
   const pending = db.videos.filter((v) => v.status === "pending_review");
   const others  = db.videos.filter((v) => v.status !== "pending_review")

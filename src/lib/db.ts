@@ -32,7 +32,7 @@ function store(): DatabaseSync {
       syncAllCampaignVideos(initial);
       sql.prepare("INSERT OR IGNORE INTO app_state(id, payload) VALUES (1, ?)").run(JSON.stringify(initial));
     }
-    for (const key of ["session", "pin"]) {
+    for (const key of ["session", "pin", "personal"]) {
       sql.prepare("INSERT OR IGNORE INTO local_keys(name, value) VALUES (?, ?)").run(key, randomBytes(32).toString("hex"));
     }
     connection = sql;
@@ -43,7 +43,7 @@ function store(): DatabaseSync {
   }
 }
 
-export function localSecret(name: "session" | "pin"): string {
+export function localSecret(name: "session" | "pin" | "personal"): string {
   const row = store().prepare("SELECT value FROM local_keys WHERE name = ?").get(name);
   if (typeof row?.value !== "string") throw new Error("로컬 키를 읽을 수 없습니다.");
   return row.value;

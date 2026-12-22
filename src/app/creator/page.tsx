@@ -1,6 +1,6 @@
 import { Wallet, CircleDollarSign, Clock3, Clapperboard } from "lucide-react";
 import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -21,7 +21,7 @@ const toneClass: Record<string, string> = {
 };
 
 export default async function CreatorDashboard() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const w = db.wallets.find((x) => x.user_id === user.id) ?? {

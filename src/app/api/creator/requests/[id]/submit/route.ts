@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { tx } from "@/lib/db";
 import { deliverRequest } from "@/lib/custom-requests";
-import { isWebUrl } from "@/lib/participation";
-import { requireApiRole } from "@/lib/api-auth";
+import { isWebUrl } from "@/lib/input";
+import { requireApiPartner } from "@/lib/api-auth";
 import { UPLOAD_PATH } from "@/lib/uploads";
 
 const ERRORS = {
@@ -13,7 +13,7 @@ const ERRORS = {
 
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   // 납품 제출은 크리에이터 본인만. 행위자는 세션에서 읽는다.
-  const auth = await requireApiRole("creator");
+  const auth = await requireApiPartner();
   if (!auth.ok) return auth.res;
   const { id } = await props.params;
   const { video_url, message } = await req.json().catch(() => ({}));

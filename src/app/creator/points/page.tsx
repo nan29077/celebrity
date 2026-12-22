@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, StatCard, Table, Th, Td, EmptyState, Badge } from "@/components/ui";
@@ -8,7 +8,7 @@ import { PayoutForm } from "@/components/forms/payout-form";
 export const dynamic = "force-dynamic";
 
 export default async function CreatorPointsPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   // 지갑 잔액

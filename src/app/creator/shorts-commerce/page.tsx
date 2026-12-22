@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { isSellable, creatorCommission } from "@/lib/commerce";
@@ -9,7 +9,7 @@ import { IconInfo } from "@/components/icons";
 export const dynamic = "force-dynamic";
 
 export default async function CreatorShortsCommercePage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
 
   const products = db.products.filter(isSellable);

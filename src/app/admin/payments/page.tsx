@@ -1,10 +1,12 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Table, Th, Td, StatusBadge, EmptyState } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels";
 
-export default function AdminPaymentsPage() {
+export default async function AdminPaymentsPage() {
+  await requireAdmin();
   const db = getDb();
   const payments = [...db.payments].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   return (

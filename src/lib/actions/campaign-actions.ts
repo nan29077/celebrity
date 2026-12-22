@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
-import { requireRole, requireAdmin } from "../auth";
+import { requirePartner, requireRole, requireAdmin } from "../auth";
 import { genId } from "../crypto";
 import {
   addPointTx,
@@ -387,7 +387,7 @@ export async function rejectCampaignAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 참여 신청 (participation_type 포함) =======================
 export async function joinParticipationAction(fd: FormData): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const result = tx((db) => joinCampaign(db, user, String(fd.get("campaign_id") || ""), fd.get("participation_type") ?? "deploy"));
   revalidatePath("/creator/campaigns", "layout");
   return result.ok ? { ok: true, message: "참여 신청이 완료되었습니다." } : { ok: false, message: result.message };
@@ -406,7 +406,7 @@ export async function reviewParticipationAction(fd: FormData): Promise<void> {
 }
 
 export async function submitParticipationWorkAction(fd: FormData): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const id = String(fd.get("participation_id") || "");
   const result = tx((db) => submitWork(db, user, (p) => p.id === id, {
     link: fd.get("deploy_link") || fd.get("video_url"),

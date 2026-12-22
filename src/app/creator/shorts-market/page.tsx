@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import type { ShortsMarketStatus } from "@/lib/schema";
 
@@ -26,7 +26,7 @@ function PlusIcon() {
 }
 
 export default async function CreatorShortsMarketPage() {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const db = getDb();
   const myItems = (db.shorts_market_items ?? [])
     .filter((i) => i.creator_id === user.id)

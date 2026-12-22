@@ -1,10 +1,12 @@
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Table, Th, Td, EmptyState, Badge } from "@/components/ui";
 import { formatPoint } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { POINT_TX_TYPE_LABELS } from "@/lib/labels";
 
-export default function AdminPointsPage() {
+export default async function AdminPointsPage() {
+  await requireAdmin();
   const db = getDb();
   const txs = [...db.point_transactions].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const previous = db.profiles.filter(p => p.role === "advertiser");

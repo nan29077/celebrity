@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/date";
 import Link from "next/link";
@@ -29,6 +30,7 @@ export default async function MemberDetailPage(
     params: Promise<{ id: string }>;
   }
 ) {
+  await requireAdmin();
   const params = await props.params;
   const db = getDb();
   const member = db.profiles.find((p) => p.id === params.id && p.role !== "admin");

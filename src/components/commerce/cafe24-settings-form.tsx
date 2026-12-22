@@ -8,9 +8,12 @@ import type { Cafe24Settings } from "@/lib/schema";
 
 export function Cafe24SettingsForm({
   settings,
+  saved,
   defaultCommission,
 }: {
-  settings: Cafe24Settings;
+  settings: Omit<Cafe24Settings, "client_secret" | "access_token" | "refresh_token">;
+  /** 키 값 대신 저장 여부만 받는다. */
+  saved: { client_secret: boolean; access_token: boolean; refresh_token: boolean };
   defaultCommission: number;
 }) {
   const [state, action] = useActionState(saveCafe24SettingsAction, initialActionState);
@@ -41,13 +44,13 @@ export function Cafe24SettingsForm({
             <Input name="client_id" defaultValue={settings.client_id} placeholder="앱 Client ID" />
           </Field>
           <Field label="Client Secret">
-            <Input name="client_secret" type="password" defaultValue={settings.client_secret} placeholder="앱 Client Secret" />
+            <Input name="client_secret" type="password" autoComplete="new-password" placeholder={saved.client_secret ? "저장됨 (바꿀 때만 입력)" : "앱 Client Secret"} />
           </Field>
           <Field label="Access Token">
-            <Input name="access_token" type="password" defaultValue={settings.access_token} placeholder="OAuth Access Token" />
+            <Input name="access_token" type="password" autoComplete="new-password" placeholder={saved.access_token ? "저장됨 (바꿀 때만 입력)" : "OAuth Access Token"} />
           </Field>
           <Field label="Refresh Token">
-            <Input name="refresh_token" type="password" defaultValue={settings.refresh_token} placeholder="OAuth Refresh Token" />
+            <Input name="refresh_token" type="password" autoComplete="new-password" placeholder={saved.refresh_token ? "저장됨 (바꿀 때만 입력)" : "OAuth Refresh Token"} />
           </Field>
           <Field label="쇼핑몰 번호 (shop_no)">
             <Input type="number" name="shop_no" min={1} defaultValue={settings.shop_no || 1} />

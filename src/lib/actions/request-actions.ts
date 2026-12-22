@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
-import { requireRole } from "../auth";
+import { requirePartner, requireRole } from "../auth";
 import { reviewDelivery, selectCreator } from "../custom-requests";
 import { genId } from "../crypto";
 import { audit, createPayment } from "../services";
@@ -31,7 +31,7 @@ export async function createRequestAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const parsed = reqSchema.safeParse({
     title: fd.get("title"),
     requirements: fd.get("requirements"),
@@ -89,7 +89,7 @@ export async function createRequestAction(
 
 // === CREATOR: 의뢰 참여 신청 ==========================================
 export async function applyRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const user = await requireRole("creator");
+  const user = await requirePartner();
   const requestId = String(fd.get("request_id") || "");
   const message = String(fd.get("proposal_message") || "").trim().slice(0, 1000);
   const price = Number(fd.get("proposed_price"));
