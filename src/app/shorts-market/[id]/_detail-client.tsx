@@ -40,7 +40,7 @@ function DownloadIcon() {
 }
 function CheckCircleIcon() {
   return (
-    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-green-400">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-green-700">
       <circle cx="12" cy="12" r="10"/>
       <polyline points="9 12 11 14 15 10"/>
     </svg>
@@ -83,23 +83,23 @@ function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#1a1a2e] p-6 shadow-2xl">
-        <button onClick={onClose} className="absolute right-4 top-4 text-gray-400 hover:text-white">
+      <div className="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+        <button onClick={onClose} className="absolute right-4 top-4 text-gray-600 hover:text-accent-700">
           <XIcon />
         </button>
 
         {purchased ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <CheckCircleIcon />
-            <h2 className="text-xl font-bold text-white">구매 완료!</h2>
-            <p className="text-sm text-gray-400">
+            <h2 className="text-xl font-bold text-gray-900">구매 완료!</h2>
+            <p className="text-sm text-gray-500">
               결제가 완료되었습니다. 아래 버튼으로 영상을 다운로드하세요.
             </p>
             <a
               href={item.youtube_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-brand-purple to-brand-pink px-6 py-3 font-semibold text-white"
+              className="mt-2 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-6 py-3 font-semibold text-white"
             >
               <DownloadIcon />
               영상 다운로드
@@ -107,29 +107,29 @@ function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () 
           </div>
         ) : (
           <>
-            <h2 className="text-lg font-bold text-white">구매하기</h2>
-            <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-sm font-semibold text-white">{item.title}</p>
-              <p className="mt-1 text-xs text-gray-400">{item.description}</p>
+            <h2 className="text-lg font-bold text-gray-900">구매하기</h2>
+            <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
+              <p className="text-sm font-semibold text-gray-900">{item.title}</p>
+              <p className="mt-1 text-xs text-gray-500">{item.description}</p>
             </div>
             <div className="mt-4 flex items-center justify-between">
-              <span className="text-sm text-gray-400">결제 금액</span>
-              <span className="text-2xl font-extrabold text-brand-yellow">
+              <span className="text-sm text-gray-500">결제 금액</span>
+              <span className="text-2xl font-extrabold text-accent-700">
                 {formatPrice(item.price)}
               </span>
             </div>
-            {error && <p className="mt-2 text-sm text-red-400">{error}</p>}
+            {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
             <div className="mt-6 flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 rounded-xl border border-white/20 py-2.5 text-sm font-medium text-gray-400 hover:text-white"
+                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-600 hover:text-accent-700"
               >
                 취소
               </button>
               <button
                 onClick={handlePurchase}
                 disabled={pending}
-                className="flex-1 rounded-xl bg-gradient-to-r from-brand-purple to-brand-pink py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
               >
                 {pending ? "처리 중..." : "결제하기"}
               </button>
@@ -146,12 +146,12 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
   const [showModal, setShowModal] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#14121a] pb-20">
+    <div className="min-h-screen bg-[#f9f8fb] pb-20">
       {/* 상단 네비 */}
-      <div className="border-b border-white/10 px-4 py-4">
+      <div className="border-b border-gray-200 px-4 py-4">
         <Link
           href="/shorts-market"
-          className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white"
+          className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-accent-700"
         >
           <ArrowLeftIcon />
           숏폼마켓으로 돌아가기
@@ -175,49 +175,49 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
 
           {/* 정보 패널 */}
           <div className="flex flex-col gap-4">
-            <span className="inline-block w-fit rounded-full bg-brand-purple/20 px-3 py-1 text-xs font-medium text-brand-purple">
+            <span className="inline-block w-fit rounded-full bg-accent-600/20 px-3 py-1 text-xs font-medium text-accent-600">
               {item.category}
             </span>
 
-            <h1 className="text-2xl font-bold leading-snug text-white">{item.title}</h1>
-            <p className="text-sm text-gray-400">{item.description}</p>
+            <h1 className="text-2xl font-bold leading-snug text-gray-900">{item.title}</h1>
+            <p className="text-sm text-gray-500">{item.description}</p>
 
-            <div className="flex items-center gap-2 text-sm text-gray-400">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
               <EyeIcon />
               <span>{formatViews(item.views)} 조회</span>
             </div>
 
             <div className="flex flex-wrap gap-2">
               {item.tags.map((tag) => (
-                <span key={tag} className="flex items-center gap-1 rounded-full bg-brand-purple/10 px-2.5 py-1 text-xs text-brand-purple">
+                <span key={tag} className="flex items-center gap-1 rounded-full bg-accent-600/10 px-2.5 py-1 text-xs text-accent-600">
                   <TagIcon />{tag}
                 </span>
               ))}
             </div>
 
-            <hr className="border-white/10" />
+            <hr className="border-gray-200" />
 
             {item.detail_description && (
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-300">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-500">
                 {item.detail_description}
               </p>
             )}
 
-            <div className="flex items-center gap-2 text-sm text-gray-400">
+            <div className="flex items-center gap-2 text-sm text-gray-500">
               <span>판매자:</span>
-              <span className="font-medium text-white">{item.creator_name}</span>
+              <span className="font-medium text-gray-900">{item.creator_name}</span>
             </div>
 
-            <div className="mt-auto rounded-2xl border border-white/10 bg-white/5 p-5">
+            <div className="mt-auto rounded-2xl border border-gray-200 bg-white p-5">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-400">판매가</span>
-                <span className="text-3xl font-extrabold text-brand-yellow">
+                <span className="text-sm text-gray-500">판매가</span>
+                <span className="text-3xl font-extrabold text-accent-700">
                   {formatPrice(item.price)}
                 </span>
               </div>
               <button
                 onClick={() => setShowModal(true)}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-brand-purple to-brand-pink py-3 font-semibold text-white transition hover:opacity-90"
+                className="mt-4 w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 font-semibold text-white transition hover:opacity-90"
               >
                 구매하기
               </button>

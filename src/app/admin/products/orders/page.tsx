@@ -1,3 +1,4 @@
+import { MediaImage } from "@/components/media-image";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, StatCard, Table, Th, Td, Badge, EmptyState, LinkButton, Input, Select } from "@/components/ui";
@@ -54,7 +55,7 @@ export default function AdminOrdersPage() {
                   <div className="flex items-center gap-2">
                     {o.product_image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={o.product_image} alt="" className="h-9 w-9 rounded object-cover" />
+                      <MediaImage product src={o.product_image} alt="" className="h-9 w-9 rounded object-cover" />
                     ) : <div className="h-9 w-9 rounded bg-gray-100" />}
                     <span className="max-w-[160px] truncate font-medium text-gray-900">{o.product_name}</span>
                   </div>
@@ -64,11 +65,11 @@ export default function AdminOrdersPage() {
                 <Td className="text-gray-600">{o.creator_name}</Td>
                 <Td>
                   <div className="text-gray-900">{o.buyer_name}</div>
-                  <div className="max-w-[180px] truncate text-xs text-gray-400">{o.address}</div>
+                  <div className="max-w-[180px] truncate text-xs text-gray-500">{o.address}</div>
                 </Td>
                 <Td>
                   <Badge tone={tone[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Badge>
-                  {o.tracking_no && <div className="mt-0.5 text-[10px] text-gray-400">{o.courier} {o.tracking_no}</div>}
+                  {o.tracking_no && <div className="mt-0.5 text-[10px] text-gray-500">{o.courier} {o.tracking_no}</div>}
                 </Td>
                 <Td>
                   {o.status === "shipped" || o.status === "delivered" ? (
@@ -78,7 +79,7 @@ export default function AdminOrdersPage() {
                       {o.status === "shipped" ? <SubmitButton size="sm" variant="outline">배송완료 처리</SubmitButton> : <span className="text-xs text-green-600">완료</span>}
                     </form>
                   ) : o.status === "cancelled" ? (
-                    <span className="text-xs text-gray-400">취소됨</span>
+                    <span className="text-xs text-gray-500">취소됨</span>
                   ) : (
                     <form action={updateOrderShippingAction} className="flex flex-wrap items-end gap-1">
                       <input type="hidden" name="order_id" value={o.id} />

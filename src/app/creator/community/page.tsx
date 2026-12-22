@@ -116,7 +116,7 @@ function CreatorCard({
     >
       {isNew && (
         <div className="absolute -top-2.5 left-4">
-          <span className="rounded-full px-2.5 py-0.5 text-xs font-black text-black" style={{ background: "#ff638e" }}>
+          <span className="rounded-full px-2.5 py-0.5 text-xs font-black text-white" style={{ background: "#dc265c" }}>
             NEW
           </span>
         </div>
@@ -136,14 +136,14 @@ function CreatorCard({
           {initials}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-bold text-white">{creatorDisplay}</p>
-          <p className="text-xs text-white/50">{joinedDate} 가입</p>
+          <p className="truncate font-bold text-gray-900">{creatorDisplay}</p>
+          <p className="text-xs text-gray-500">{joinedDate} 가입</p>
         </div>
       </div>
 
       {/* SNS 계정들 */}
       {accounts.length === 0 ? (
-        <p className="text-xs text-gray-400 italic">등록된 SNS 채널 없음</p>
+        <p className="text-xs text-gray-500 italic">등록된 SNS 채널 없음</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {accounts.map((acc) => (
@@ -154,9 +154,9 @@ function CreatorCard({
 
       {/* 팔로워 합계 */}
       {accounts.length > 0 && (
-        <p className="mt-3 text-xs text-white/50">
+        <p className="mt-3 text-xs text-gray-500">
           채널 {accounts.length}개 · 총 팔로워{" "}
-          <span className="font-bold text-white/80">
+          <span className="font-bold text-gray-800">
             {accounts.reduce((s, a) => s + a.follower_count, 0).toLocaleString("ko-KR")}
           </span>
           명
@@ -264,7 +264,7 @@ export default function CreatorCommunityPage({
         <TabLink href="?tab=new" active={activeTab === "new"}>
           🆕 신규 가입 ({newCount}명)
         </TabLink>
-        <span className="text-gray-300">|</span>
+        <span className="text-gray-500">|</span>
         {ALL_SOCIAL_PLATFORMS.map((p) => {
           const { color, bg } = SOCIAL_PLATFORM_COLORS[p];
           const isActive = activePlatform === p;
@@ -291,12 +291,12 @@ export default function CreatorCommunityPage({
         <section>
           <div className="mb-3 flex items-center gap-2">
             <span
-              className="rounded-full px-2.5 py-0.5 text-xs font-black text-black"
-              style={{ background: "#ff638e" }}
+              className="rounded-full px-2.5 py-0.5 text-xs font-black text-white"
+              style={{ background: "#dc265c" }}
             >
               NEW
             </span>
-            <h2 className="text-sm font-bold text-white/80">
+            <h2 className="text-sm font-bold text-gray-800">
               신규 가입 크리에이터 — 먼저 구독해 주세요!
             </h2>
           </div>
@@ -318,7 +318,7 @@ export default function CreatorCommunityPage({
 
       {/* 전체 목록 */}
       <section>
-        <h2 className="mb-3 text-sm font-bold text-white/60">
+        <h2 className="mb-3 text-sm font-bold text-gray-600">
           {activeTab === "new"
             ? `신규 크리에이터 ${filtered.length}명`
             : activePlatform
@@ -344,11 +344,11 @@ export default function CreatorCommunityPage({
 
       {/* 내 채널 등록 CTA */}
       <Card className="text-center">
-        <p className="font-bold text-white/80">내 채널을 등록하면 다른 크리에이터가 구독할 수 있어요!</p>
+        <p className="font-bold text-gray-800">내 채널을 등록하면 다른 크리에이터가 구독할 수 있어요!</p>
         <Link
           href="/creator/social"
-          className="mt-3 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-black transition hover:opacity-80"
-          style={{ background: "#ff638e" }}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white transition hover:opacity-80"
+          style={{ background: "#dc265c" }}
         >
           내 SNS 계정 관리 →
         </Link>
@@ -372,8 +372,8 @@ function TabLink({
       href={href}
       className={`px-4 py-2 text-sm font-semibold rounded-full transition ${
         active
-          ? "bg-yellow-400 text-black"
-          : "text-white/60 hover:text-white hover:bg-white/10"
+          ? "bg-accent-600 text-white"
+          : "text-gray-600 hover:text-accent-700 hover:bg-accent-50"
       }`}
     >
       {children}

@@ -56,15 +56,15 @@ export default function CreatorShortsCommercePage() {
         <StatCard label="연동 상품 판매 시 예상 수익" value={formatKRW(potential)} accent="yellow" />
       </div>
 
-      <Card className="border-brand-purple/20 bg-gradient-to-br from-brand-purple/5 to-brand-pink/5">
-        <h2 className="text-base font-bold text-white">어떻게 수익이 나나요?</h2>
-        <ol className="mt-2 space-y-1.5 text-sm text-white/70">
+      <Card className="border-accent-600/20 bg-gradient-to-br from-accent-600/5 to-brand-pink/5">
+        <h2 className="text-base font-bold text-gray-900">어떻게 수익이 나나요?</h2>
+        <ol className="mt-2 space-y-1.5 text-sm text-gray-600">
           <li>1. 운영용 유튜브 채널을 등록하고 숏폼(쇼츠) 영상을 제작하거나 셀러 스튜디오에서 구매한 영상을 활용합니다.</li>
           <li>2. 업로드한 쇼츠 링크를 입력하면 영상 내용과 어울리는 상품을 추천해 드립니다.</li>
           <li>3. 추천 상품을 선택해 쇼츠에 연동합니다. (상품은 카페24와 연동되어 판매됩니다)</li>
           <li>4. 시청자가 연동 상품을 구매하면 <b>판매가 × 수수료율</b> 만큼 수익이 적립됩니다.</li>
         </ol>
-        <p className="mt-3 flex items-start gap-1.5 text-xs text-white/50">
+        <p className="mt-3 flex items-start gap-1.5 text-xs text-gray-500">
           <IconInfo size={14} className="mt-0.5 shrink-0" />
           <span>영상을 직접 제작하기 어렵다면 <b>셀러 스튜디오</b>에서 영상을 구매해 운영할 수 있습니다. (할인가 구매는 셀러 스튜디오 앱에서 진행)</span>
         </p>

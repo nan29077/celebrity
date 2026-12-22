@@ -19,7 +19,7 @@ export default function CreatorSocialPage() {
       <PageHeader title="SNS 계정 관리" description="배포용 SNS 계정과 숏폼 커머스 운영용 YouTube 채널을 등록하세요." />
 
       <Card className="border-brand-yellow/40 bg-brand-yellow/5">
-        <p className="text-sm text-white/80">
+        <p className="text-sm text-gray-800">
           🔒 보안을 위해 <b>SNS 비밀번호는 절대 수집하지 않습니다.</b> 채널 URL, 계정명, 플랫폼, 인증 상태만 저장됩니다.
         </p>
       </Card>
@@ -27,7 +27,7 @@ export default function CreatorSocialPage() {
       {/* ── 배포용 SNS 계정 ───────────────────────────────────────────── */}
       <Card>
         <h2 className="mb-1 text-base font-bold">배포용 SNS 계정</h2>
-        <p className="mb-3 text-sm text-white/60">캠페인 영상을 배포하는 계정입니다. (YouTube · Instagram · TikTok · Facebook)</p>
+        <p className="mb-3 text-sm text-gray-600">캠페인 영상을 배포하는 계정입니다. (YouTube · Instagram · TikTok · Facebook)</p>
         <form action={addSocialAction} className="grid items-end gap-3 sm:grid-cols-4">
           <Field label="플랫폼">
             <Select name="platform" defaultValue="youtube">
@@ -71,7 +71,7 @@ export default function CreatorSocialPage() {
                   </span>
                 </Td>
                 <Td>{s.account_name}</Td>
-                <Td><a href={s.channel_url} target="_blank" rel="noreferrer" className="text-brand-purple underline">바로가기</a></Td>
+                <Td><a href={s.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
                 <Td>{s.follower_count.toLocaleString("ko-KR")}</Td>
                 <Td><StatusBadge status={s.verified_status} /></Td>
                 <Td>
@@ -87,7 +87,7 @@ export default function CreatorSocialPage() {
       )}
 
       {/* ── 숏폼 커머스 운영용 YouTube ─────────────────────────────────── */}
-      <Card className="border-brand-purple/30 bg-gradient-to-br from-brand-purple/5 to-brand-pink/5">
+      <Card className="border-accent-600/30 bg-gradient-to-br from-accent-600/5 to-brand-pink/5">
         <div className="mb-1 flex items-center gap-2">
           <span
             className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold"
@@ -97,9 +97,9 @@ export default function CreatorSocialPage() {
           </span>
           <h2 className="text-base font-bold">숏폼 운영 채널 (쇼츠 커머스용)</h2>
         </div>
-        <p className="mb-3 text-sm text-white/70">
+        <p className="mb-3 text-sm text-gray-600">
           위 배포용 계정과 <b>별개</b>로, 본인이 직접 운영하며 <b>쇼츠 커머스</b>를 진행할 YouTube 채널을 등록합니다.
-          여기 등록한 채널은 <a href="/creator/shorts-commerce" className="font-semibold text-brand-purple underline">쇼츠 커머스</a>에서 사용됩니다.
+          여기 등록한 채널은 <a href="/creator/shorts-commerce" className="font-semibold text-accent-600 underline">쇼츠 커머스</a>에서 사용됩니다.
         </p>
         <form action={addYoutubeChannelAction} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="채널명">
@@ -131,11 +131,11 @@ export default function CreatorSocialPage() {
           <tbody>
             {channels.map((c) => (
               <tr key={c.id}>
-                <Td className="font-semibold text-white">{c.channel_name}</Td>
-                <Td className="text-white/50">{c.channel_handle ?? "-"}</Td>
-                <Td><a href={c.channel_url} target="_blank" rel="noreferrer" className="text-brand-purple underline">바로가기</a></Td>
+                <Td className="font-semibold text-gray-900">{c.channel_name}</Td>
+                <Td className="text-gray-500">{c.channel_handle ?? "-"}</Td>
+                <Td><a href={c.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
                 <Td>{c.subscriber_count.toLocaleString("ko-KR")}</Td>
-                <Td className="max-w-[200px] truncate text-white/50">{c.description ?? "-"}</Td>
+                <Td className="max-w-[200px] truncate text-gray-500">{c.description ?? "-"}</Td>
                 <Td><StatusBadge status={c.verified_status} /></Td>
                 <Td>
                   <form action={deleteYoutubeChannelAction}>

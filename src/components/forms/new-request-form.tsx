@@ -70,7 +70,7 @@ export function NewRequestForm({
           </Field>
         </div>
         <FormMessage state={state} />
-        <p className="text-xs text-gray-400">제출 후 예산 결제(Mock)가 진행되며, 결제 완료 시 의뢰가 공개됩니다.</p>
+        <p className="text-xs text-gray-500">제출 후 예산 결제(Mock)가 진행되며, 결제 완료 시 의뢰가 공개됩니다.</p>
         <SubmitButton>의뢰 등록 후 결제</SubmitButton>
       </form>
     </Card>

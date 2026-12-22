@@ -36,17 +36,17 @@ export default function CreatorShortsNewPage() {
   const [state, action] = useFormState(submitShortsMarketAction, initialActionState);
 
   return (
-    <div className="min-h-screen bg-[#14121a] px-4 py-8">
+    <div>
       <div className="mx-auto max-w-xl">
         <div className="mb-6">
           <Link
             href="/creator/shorts-market"
-            className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white"
+            className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-accent-700"
           >
             <ArrowLeftIcon />내 숏폼 목록으로
           </Link>
-          <h1 className="mt-4 text-2xl font-bold text-white">숏폼 등록 신청</h1>
-          <p className="mt-1 text-sm text-gray-400">
+          <h1 className="mt-4 text-2xl font-bold text-gray-900">숏폼 등록 신청</h1>
+          <p className="mt-1 text-sm text-gray-500">
             관리자 심사 후 숏폼마켓에 노출됩니다.
           </p>
         </div>
@@ -125,12 +125,12 @@ export default function CreatorShortsNewPage() {
 
           {/* 에러 / 성공 메시지 */}
           {state.message && !state.ok && (
-            <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-400">
+            <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
               {state.message}
             </div>
           )}
           {state.ok && (
-            <div className="rounded-xl bg-green-500/10 px-4 py-3 text-sm text-green-400">
+            <div className="rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">
               {state.message ?? "등록 신청이 완료되었습니다!"}
             </div>
           )}

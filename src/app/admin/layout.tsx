@@ -1,3 +1,4 @@
+import { getDb } from "@/lib/db";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { navForRole } from "@/lib/nav";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = requireAdmin();
   return (
-    <AppShell nav={navForRole("admin")} userName={displayName(user)} roleLabel={ROLE_LABELS.admin}>
+    <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("admin")} userName={displayName(user)} roleLabel={ROLE_LABELS.admin}>
       {children}
     </AppShell>
   );

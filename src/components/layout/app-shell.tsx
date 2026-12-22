@@ -1,185 +1,129 @@
 "use client";
-import { Brand } from "@/components/brand";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useMemo } from "react";
-import { cn } from "@/lib/cn";
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight, Heart, House, LogOut, Menu, MessageSquare, Search, X } from "lucide-react";
+import { BuildingTheme } from "./building-theme";
+import { Brand } from "@/components/brand";
+import { NavIcon } from "@/components/icons";
 import type { NavItem } from "@/lib/nav";
 import { logoutAction } from "@/lib/actions/auth-actions";
-import { NavIcon, IconMenu, IconX, IconLogOut, IconUser } from "@/components/icons";
+import "./workspace.css";
 
-export function AppShell({
-  nav,
-  userName,
-  roleLabel,
-  children,
-}: {
+const tabs: Record<string, string> = {
+  "/creator/videos": "영상", "/creator/campaigns": "캠페인", "/creator/wallet": "수익",
+  "/admin/videos": "영상 승인", "/admin/campaigns": "캠페인", "/admin/members": "회원",
+  "/advertiser/campaigns": "캠페인", "/advertiser/points": "포인트", "/advertiser/settings": "내 계정",
+  "/buyer/purchases": "구매 내역", "/buyer/custom-requests": "제작 의뢰", "/buyer/wishlist": "찜",
+};
+
+function MenuIcon({ name }: { name: string }) {
+  if (name === "IconHeart") return <Heart size={19} />;
+  if (name === "IconMessageSquare") return <MessageSquare size={19} />;
+  return <NavIcon name={name} size={19} />;
+}
+
+export function AppShell({ theme, nav, userName, roleLabel, children }: {
+  theme?: string;
   nav: NavItem[];
   userName: string;
   roleLabel: string;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const finder = useRef<HTMLDialogElement>(null);
+  const [query, setQuery] = useState("");
+  const current = nav.filter(({ href }) => pathname === href || pathname.startsWith(href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const results = nav.filter(item => item.label.replaceAll(" ", "").toLowerCase().includes(query.replaceAll(" ", "").toLowerCase()));
 
-  const activeHref = useMemo(() => {
-    let best = "";
-    for (const item of nav) {
-      if (pathname === item.href) return item.href;
-      if (pathname.startsWith(item.href + "/") && item.href.length > best.length) {
-        best = item.href;
+  function close() {
+    drawer.current?.close();
+    finder.current?.close();
+  }
+  useEffect(close, [pathname]);
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        drawer.current?.close();
+        finder.current?.showModal();
       }
     }
-    return best;
-  }, [nav, pathname]);
+    document.addEventListener("keydown", shortcut);
+    return () => document.removeEventListener("keydown", shortcut);
+  }, []);
 
-  const isActive = (href: string) => href !== "" && href === activeHref;
-
-  const bottomItems = nav.slice(0, 5);
-
-  const Logo = (
-    <Link href="/" className="flex items-center gap-1 text-2xl font-black tracking-tight">
-      <Brand light />
-    </Link>
-  );
-
-  const SidebarNav = ({ onClose }: { onClose?: () => void }) => {
-    let lastGroup: string | undefined = undefined;
-
-    return (
-      <nav className="space-y-0.5">
-        {nav.map((item) => {
-          const active = isActive(item.href);
-          const showGroupHeader = item.group && item.group !== lastGroup;
-          if (showGroupHeader) lastGroup = item.group;
-
-          return (
-            <div key={item.href}>
-              {showGroupHeader && (
-                <div className="mt-5 mb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-white/40">
-                  {item.group}
-                </div>
-              )}
-              <Link
-                href={item.href}
-                onClick={onClose}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition",
-                  active
-                    ? "bg-accent-400/10 text-accent-500"
-                    : "text-white/60 hover:bg-white/10 hover:text-white"
-                )}
-              >
-                <NavIcon
-                  name={item.icon}
-                  size={16}
-                  className={active ? "text-accent-500" : "text-white/40"}
-                />
-                {item.label}
-              </Link>
-            </div>
-          );
-        })}
-      </nav>
-    );
-  };
-
-  const ProfileSection = () => (
-    <div className="border-t border-white/10 pt-4 mt-2">
-      <div className="flex items-center gap-3 px-3 py-2 mb-1">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-400/20">
-          <IconUser size={14} className="text-accent-500" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-white">{userName}</div>
-          <div className="text-xs text-white/50">{roleLabel}</div>
-        </div>
+  function sidebar(mobile: boolean) {
+    return <>
+      <div className="ws-logo">
+        <Link href="/" onClick={close} aria-label="셀러브리티 홈"><Brand /></Link>
+        {mobile && <button onClick={close} aria-label="메뉴 닫기"><X /></button>}
       </div>
-      <form action={logoutAction}>
-        <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/50 hover:bg-white/10 hover:text-white transition">
-          <IconLogOut size={15} className="text-white/40" />
-          로그아웃
-        </button>
+      {mobile && <div className="ws-person"><b>{userName.slice(0, 1)}</b><span>{userName}<small>{roleLabel}</small></span></div>}
+      <nav aria-label="계정 메뉴" className="ws-links custom-scrollbar">
+        {nav.map((item, index) => (
+          <div key={item.href}>
+            {!!index && item.group && item.group !== nav[index - 1]?.group && <p>{item.group}</p>}
+            <Link href={item.href} aria-current={item === current ? "page" : undefined} onClick={close}>
+              <MenuIcon name={item.icon} />{item.label}
+            </Link>
+          </div>
+        ))}
+      </nav>
+      <form action={logoutAction} className="ws-exit">
+        <button><LogOut size={18} />로그아웃</button>
       </form>
-    </div>
-  );
+    </>;
+  }
 
   return (
-    <div className="min-h-screen lg:flex bg-[#14121a]">
-      {/* 데스크탑 사이드바 */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#1d1924] p-4 lg:flex h-screen sticky top-0 overflow-hidden">
-        <div className="px-2 py-3">{Logo}</div>
-        <div className="mt-4 flex-1 overflow-y-auto scrollbar-hide custom-scrollbar">
-          <SidebarNav />
-        </div>
-        {/* 하단 고정 프로필/로그아웃 */}
-        <div className="shrink-0">
-          <ProfileSection />
-        </div>
-      </aside>
-
-      {/* 모바일 상단바 */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#1d1924]/95 px-4 py-3 backdrop-blur lg:hidden">
-          {Logo}
-          <button
-            onClick={() => setOpen(true)}
-            className="rounded-lg p-2 text-white/60 hover:bg-white/10"
-            aria-label="메뉴 열기"
-          >
-            <IconMenu size={20} />
+    <BuildingTheme theme={theme} className="workspace">
+      <aside className="ws-side">{sidebar(false)}</aside>
+      <div className="min-w-0 flex-1">
+        <header className="ws-head">
+          <div className="ws-crumb"><Link href={nav[0].href}>{roleLabel}</Link><ChevronRight size={14} />{current?.label}</div>
+          <Link href="/" className="ws-mobile-logo"><Brand /></Link>
+          <button onClick={() => finder.current?.showModal()} className="ws-find" aria-label="메뉴 검색">
+            <Search size={18} /><span>메뉴 검색</span><kbd>Ctrl K</kbd>
           </button>
+          <Link href="/" className="ws-home" aria-label="메인으로" title="메인으로"><House size={20} /></Link>
+          <div className="ws-person"><b>{userName.slice(0, 1)}</b><span>{userName}</span></div>
+          <button className="ws-open" onClick={() => drawer.current?.showModal()} aria-label="메뉴 열기"><Menu /></button>
         </header>
-
-        {/* 모바일 드로어 */}
-        {open && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-            <div className="absolute right-0 top-0 flex h-full w-72 flex-col bg-[#1d1924] shadow-2xl">
-              <div className="flex items-center justify-between px-4 py-4 border-b border-white/10">
-                {Logo}
-                <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-white/40 hover:bg-white/10">
-                  <IconX size={20} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
-                <SidebarNav onClose={() => setOpen(false)} />
-              </div>
-              <div className="shrink-0 px-4 pb-6">
-                <ProfileSection />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 메인 콘텐츠 */}
-        <main className="flex-1 overflow-y-auto p-4 lg:p-6 bg-[#14121a] custom-scrollbar">{children}</main>
-
-        {/* 모바일 하단탭 */}
-        <nav className="sticky bottom-0 z-20 flex border-t border-white/10 bg-[#1d1924] lg:hidden">
-          {bottomItems.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition",
-                  active ? "text-accent-500" : "text-white/40"
-                )}
-              >
-                <NavIcon
-                  name={item.icon}
-                  size={20}
-                  className={active ? "text-accent-500" : "text-white/40"}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <main className="ws-content">{children}</main>
       </div>
-    </div>
+      <nav className="ws-tabs" aria-label="빠른 메뉴">
+        {nav.filter((item, i) => !i || tabs[item.href]).map(item =>
+          <Link key={item.href} href={item.href} aria-current={item === current ? "page" : undefined}>
+            <MenuIcon name={item.icon} />{tabs[item.href] ?? "대시보드"}
+          </Link>
+        )}
+        <button onClick={() => drawer.current?.showModal()}><Menu size={20} />전체 메뉴</button>
+      </nav>
+      <dialog className="ws-drawer" aria-label="전체 메뉴" ref={drawer} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        <div>{sidebar(true)}</div>
+      </dialog>
+      <dialog className="ws-dialog" aria-label="메뉴 검색" ref={finder} onClose={() => setQuery("")}
+        onClick={e => { if (e.target === e.currentTarget) close(); }}>
+        <div>
+          <div className="ws-input">
+            <Search size={20} />
+            <input placeholder="찾을 메뉴를 입력하세요" aria-label="메뉴 이름" value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) finder.current?.querySelector("a")?.click();
+              }} />
+            <button onClick={close} aria-label="검색 닫기"><X size={20} /></button>
+          </div>
+          <nav className="ws-links custom-scrollbar">
+            {results.map(item => <Link href={item.href} key={item.href} onClick={close}><MenuIcon name={item.icon} />{item.label}</Link>)}
+            {!results.length && <div className="py-8 text-center text-sm text-gray-500">일치하는 메뉴가 없습니다.</div>}
+          </nav>
+        </div>
+      </dialog>
+    </BuildingTheme>
   );
 }

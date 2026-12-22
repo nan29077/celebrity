@@ -70,12 +70,12 @@ export function ShortsMarketFooter({ settings }: Props) {
   } = settings;
 
   return (
-    <footer className="border-t border-white/10 bg-[#050508] py-10 mt-4">
+    <footer className="border-t border-gray-200 bg-white py-10 mt-4">
       <div className="mx-auto max-w-[1600px] px-4">
         {/* 상단: 로고 + 소셜 링크 */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <span className="text-lg font-black tracking-tight select-none">
-            <Brand light />
+            <Brand />
           </span>
           {social_links.length > 0 && (
             <div className="flex items-center gap-3">
@@ -86,7 +86,7 @@ export function ShortsMarketFooter({ settings }: Props) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={link.label}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 text-white/50 transition hover:border-accent-400/40 hover:text-accent-400"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-accent-400/40 hover:text-accent-700"
                 >
                   <SocialIcon platform={link.platform} />
                 </a>
@@ -96,7 +96,7 @@ export function ShortsMarketFooter({ settings }: Props) {
         </div>
 
         {/* 회사 정보 */}
-        {business_number && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/35 mb-5">
+        {business_number && <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 mb-5">
           <span>
             <svg className="inline mr-1" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -104,11 +104,11 @@ export function ShortsMarketFooter({ settings }: Props) {
             </svg>
             {company_name}
           </span>
-          <span className="hidden sm:inline text-white/15">|</span>
+          <span className="hidden sm:inline text-gray-500">|</span>
           <span>사업자번호 {business_number}</span>
-          <span className="hidden sm:inline text-white/15">|</span>
+          <span className="hidden sm:inline text-gray-500">|</span>
           <span>대표 {representative}</span>
-          <span className="hidden sm:inline text-white/15">|</span>
+          <span className="hidden sm:inline text-gray-500">|</span>
           <span>
             <svg className="inline mr-1" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
@@ -116,22 +116,22 @@ export function ShortsMarketFooter({ settings }: Props) {
             </svg>
             {address}
           </span>
-          <span className="hidden sm:inline text-white/15">|</span>
+          <span className="hidden sm:inline text-gray-500">|</span>
           <span>
             <svg className="inline mr-1" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 11.9a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.56 1h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.54a16 16 0 0 0 6.55 6.55l.91-.9a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
             </svg>
-            문의전화 <a href={`tel:${contact.replace(/[^0-9+]/g, "")}`} className="transition hover:text-accent-400">{contact}</a>
+            문의전화 <a href={`tel:${contact.replace(/[^0-9+]/g, "")}`} className="transition hover:text-accent-700">{contact}</a>
           </span>
           {email && (
             <>
-              <span className="hidden sm:inline text-white/15">|</span>
+              <span className="hidden sm:inline text-gray-500">|</span>
               <span>
                 <svg className="inline mr-1" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/>
                   <polyline points="22,6 12,13 2,6"/>
                 </svg>
-                대표메일 <a href={`mailto:${email}`} className="transition hover:text-accent-400">{email}</a>
+                대표메일 <a href={`mailto:${email}`} className="transition hover:text-accent-700">{email}</a>
               </span>
             </>
           )}
@@ -139,8 +139,8 @@ export function ShortsMarketFooter({ settings }: Props) {
 
         {/* 저작권 + 약관 */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          <p className="text-white/25">{copyright}</p>
-          <Link href="/terms" className="text-white/40 transition hover:text-accent-400">서비스 이용약관</Link>
+          <p className="text-gray-500">{copyright}</p>
+          <Link href="/terms" className="text-gray-500 transition hover:text-accent-700">서비스 이용약관</Link>
         </div>
       </div>
     </footer>

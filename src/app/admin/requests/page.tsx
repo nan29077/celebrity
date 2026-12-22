@@ -69,7 +69,7 @@ export default function AdminRequestsPage() {
                     <span className={["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", statusColor].join(" ")}>
                       {statusLabel}
                     </span>
-                    <span className="text-xs text-gray-400">{PLATFORM_LABELS[r.platform]}</span>
+                    <span className="text-xs text-gray-500">{PLATFORM_LABELS[r.platform]}</span>
                     {deadline && <DeadlineCountdown deadline={deadline} />}
                   </div>
                   <h3 className="font-bold text-gray-900">{r.title}</h3>

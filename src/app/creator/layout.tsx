@@ -1,3 +1,4 @@
+import { getDb } from "@/lib/db";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
@@ -15,7 +16,7 @@ export default function CreatorLayout({ children }: { children: React.ReactNode 
   // 셀러브리티 파트너 요금제 미결제 시 소개 페이지로 리다이렉트
   if (!user.is_partner) redirect("/partner");
   return (
-    <AppShell nav={navForRole("creator")} userName={displayName(user)} roleLabel="셀러브리티 파트너">
+    <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("creator")} userName={displayName(user)} roleLabel="셀러브리티 파트너">
       {children}
     </AppShell>
   );

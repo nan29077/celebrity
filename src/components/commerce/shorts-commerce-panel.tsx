@@ -103,7 +103,7 @@ export function ShortsCommercePanel({
         onClick={() => toggle(p.id)}
         className={
           "flex gap-3 rounded-xl border p-3 text-left transition " +
-          (on ? "border-brand-purple bg-brand-purple/5 ring-2 ring-brand-purple/30" : "border-gray-200 hover:bg-gray-50")
+          (on ? "border-accent-600 bg-accent-600/5 ring-2 ring-accent-600/30" : "border-gray-200 hover:bg-gray-50")
         }
       >
         {p.main_image_url ? (
@@ -114,9 +114,9 @@ export function ShortsCommercePanel({
         )}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-gray-900">{p.name}</div>
-          <div className="mt-0.5 text-sm font-bold text-brand-purple">{formatKRW(p.price)}</div>
+          <div className="mt-0.5 text-sm font-bold text-accent-600">{formatKRW(p.price)}</div>
           <div className="text-xs text-gray-500">
-            예상 수익 {formatKRW(creatorCommission(p))} <span className="text-gray-400">({p.commission_rate}%)</span>
+            예상 수익 {formatKRW(creatorCommission(p))} <span className="text-gray-500">({p.commission_rate}%)</span>
           </div>
           {matched && matched.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1">
@@ -126,7 +126,7 @@ export function ShortsCommercePanel({
             </div>
           )}
         </div>
-        <div className={"flex shrink-0 items-center gap-1 self-start text-xs font-bold " + (on ? "text-brand-purple" : "text-gray-300")}>
+        <div className={"flex shrink-0 items-center gap-1 self-start text-xs font-bold " + (on ? "text-accent-600" : "text-gray-500")}>
           {on ? (<><IconCheck size={14} /> 연동</>) : "선택"}
         </div>
       </button>
@@ -143,7 +143,7 @@ export function ShortsCommercePanel({
 
         {channels.length === 0 && (
           <div className="mb-4 rounded-xl bg-brand-yellow/10 px-3 py-2 text-sm text-gray-700">
-            아직 운영 유튜브 채널이 없습니다. <a href="/creator/social" className="font-bold text-brand-purple underline">운영 채널 등록</a> 후 이용하면 더 편리합니다.
+            아직 운영 유튜브 채널이 없습니다. <a href="/creator/social" className="font-bold text-accent-600 underline">운영 채널 등록</a> 후 이용하면 더 편리합니다.
           </div>
         )}
 
@@ -162,7 +162,7 @@ export function ShortsCommercePanel({
                 type="button"
                 onClick={() => { setVideoSource("self"); setSourceVideoId(""); }}
                 className={"inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-semibold transition " +
-                  (videoSource === "self" ? "border-brand-purple bg-brand-purple/5 text-brand-purple" : "border-gray-300 text-gray-600 hover:bg-gray-50")}
+                  (videoSource === "self" ? "border-accent-600 bg-accent-600/5 text-accent-600" : "border-gray-300 text-gray-600 hover:bg-gray-50")}
               >
                 <IconFilm size={15} /> 직접 제작한 쇼츠
               </button>
@@ -181,7 +181,7 @@ export function ShortsCommercePanel({
                   셀러 스튜디오 앱에서 크리에이터 할인가로 구매한 영상을 선택하세요. 구매한 영상으로 쇼츠를 운영할 수 있습니다.
                 </p>
                 {studioVideos.length === 0 ? (
-                  <p className="text-sm text-gray-400">구매/이용 가능한 셀러 스튜디오 영상이 없습니다.</p>
+                  <p className="text-sm text-gray-500">구매/이용 가능한 셀러 스튜디오 영상이 없습니다.</p>
                 ) : (
                   <Select value={sourceVideoId} onChange={(e) => onPickStudio(e.target.value)}>
                     <option value="">— 영상 선택 —</option>
@@ -223,16 +223,16 @@ export function ShortsCommercePanel({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-sm font-bold text-gray-800">
-                추천 상품 <span className="text-gray-400">({selected.length}개 선택됨)</span>
+                추천 상품 <span className="text-gray-500">({selected.length}개 선택됨)</span>
               </h3>
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-semibold text-brand-purple">
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-semibold text-accent-600">
                 {showAll ? "추천만 보기" : "전체 상품에서 찾기"}
               </button>
             </div>
 
             {!showAll ? (
               recommended.length === 0 ? (
-                <p className="rounded-xl bg-gray-50 px-3 py-4 text-center text-sm text-gray-400">등록된 상품이 없습니다.</p>
+                <p className="rounded-xl bg-gray-50 px-3 py-4 text-center text-sm text-gray-500">등록된 상품이 없습니다.</p>
               ) : (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {recommended.map((r) => (
@@ -283,13 +283,13 @@ export function ShortsCommercePanel({
                           {link.status === "linked" ? "상품 연동됨" : "상품 미연동"}
                         </Badge>
                         {link.video_source === "studio" && <Badge tone="purple">셀러 스튜디오 영상</Badge>}
-                        {ch && <span className="text-xs text-gray-400">{ch.channel_name}</span>}
+                        {ch && <span className="text-xs text-gray-500">{ch.channel_name}</span>}
                       </div>
                       <div className="mt-1 font-semibold text-gray-900">{link.title || "(제목 없음)"}</div>
                       {link.video_source === "studio" && link.source_video_title && (
                         <div className="flex items-center gap-1 text-xs text-brand-pink"><IconShoppingBag size={12} /> {link.source_video_title}</div>
                       )}
-                      <a href={link.shorts_url} target="_blank" rel="noreferrer" className="text-xs text-brand-purple underline break-all">
+                      <a href={link.shorts_url} target="_blank" rel="noreferrer" className="text-xs text-accent-600 underline break-all">
                         {link.shorts_url}
                       </a>
                     </div>
@@ -314,7 +314,7 @@ export function ShortsCommercePanel({
                               <img src={p.main_image_url} alt="" className="h-5 w-5 rounded object-cover" />
                             )}
                             <span className="font-medium text-gray-800">{p.name}</span>
-                            <span className="text-brand-purple">{formatKRW(p.price)}</span>
+                            <span className="text-accent-600">{formatKRW(p.price)}</span>
                           </span>
                         ))}
                       </div>

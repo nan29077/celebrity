@@ -1,3 +1,4 @@
+import { MediaImage } from "@/components/media-image";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -42,22 +43,22 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
           <div>
             <h3 className="mb-2 text-sm font-bold text-gray-700">받는 사람 (배송지)</h3>
             <dl className="space-y-1.5 text-sm">
-              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-400">수령인</dt><dd className="text-gray-900">{o.buyer_name}</dd></div>
-              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-400">연락처</dt><dd className="text-gray-900">{o.buyer_phone}</dd></div>
-              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-400">우편번호</dt><dd className="text-gray-900">{o.zipcode}</dd></div>
-              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-400">주소</dt><dd className="text-gray-900">{o.address}</dd></div>
-              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-400">배송메모</dt><dd className="text-gray-900">{o.delivery_memo || "-"}</dd></div>
+              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-500">수령인</dt><dd className="text-gray-900">{o.buyer_name}</dd></div>
+              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-500">연락처</dt><dd className="text-gray-900">{o.buyer_phone}</dd></div>
+              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-500">우편번호</dt><dd className="text-gray-900">{o.zipcode}</dd></div>
+              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-500">주소</dt><dd className="text-gray-900">{o.address}</dd></div>
+              <div className="flex gap-3"><dt className="w-20 shrink-0 text-gray-500">배송메모</dt><dd className="text-gray-900">{o.delivery_memo || "-"}</dd></div>
             </dl>
           </div>
           <div>
             <h3 className="mb-2 text-sm font-bold text-gray-700">판매 / 정산 정보</h3>
             <dl className="space-y-1.5 text-sm">
-              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-400">판매 크리에이터</dt><dd className="text-gray-900">{o.creator_name}</dd></div>
-              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-400">수수료율</dt><dd className="text-gray-900">{o.commission_rate}%</dd></div>
-              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-400">크리에이터 적립</dt><dd className="font-semibold text-brand-purple">{formatKRW(o.creator_commission)}</dd></div>
-              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-400">카페24 주문번호</dt><dd className="text-gray-900">{o.cafe24_order_no ?? "미연동"}</dd></div>
+              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">판매 크리에이터</dt><dd className="text-gray-900">{o.creator_name}</dd></div>
+              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">수수료율</dt><dd className="text-gray-900">{o.commission_rate}%</dd></div>
+              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">크리에이터 적립</dt><dd className="font-semibold text-accent-600">{formatKRW(o.creator_commission)}</dd></div>
+              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">카페24 주문번호</dt><dd className="text-gray-900">{o.cafe24_order_no ?? "미연동"}</dd></div>
               {o.tracking_no && (
-                <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-400">운송장</dt><dd className="text-gray-900">{o.courier} {o.tracking_no}</dd></div>
+                <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">운송장</dt><dd className="text-gray-900">{o.courier} {o.tracking_no}</dd></div>
               )}
             </dl>
           </div>
@@ -76,7 +77,7 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
                 <div className="flex items-center gap-2">
                   {o.product_image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={o.product_image} alt="" className="h-10 w-10 rounded object-cover" />
+                    <MediaImage product src={o.product_image} alt="" className="h-10 w-10 rounded object-cover" />
                   ) : <div className="h-10 w-10 rounded bg-gray-100" />}
                   <span className="font-medium text-gray-900">{o.product_name}</span>
                 </div>

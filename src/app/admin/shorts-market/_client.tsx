@@ -37,9 +37,9 @@ const STATUS_LABELS: Record<ShortsMarketStatus, string> = {
   rejected: "거절됨",
 };
 const STATUS_COLORS: Record<ShortsMarketStatus, string> = {
-  pending: "bg-yellow-500/20 text-yellow-400",
-  approved: "bg-green-500/20 text-green-400",
-  rejected: "bg-red-500/20 text-red-400",
+  pending: "bg-yellow-50 text-yellow-700",
+  approved: "bg-green-50 text-green-700",
+  rejected: "bg-red-50 text-red-700",
 };
 
 function formatPrice(n: number) { return n.toLocaleString("ko-KR") + "원"; }
@@ -63,7 +63,7 @@ function ApproveSubmitBtn() {
     <button
       type="submit"
       disabled={pending}
-      className="flex items-center gap-1 rounded-lg bg-green-500/20 px-3 py-1.5 text-xs font-medium text-green-400 hover:bg-green-500/30 disabled:opacity-50"
+      className="flex items-center gap-1 rounded-lg bg-green-50 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-500/30 disabled:opacity-50"
     >
       <CheckIcon />{pending ? "처리 중..." : "승인"}
     </button>
@@ -89,9 +89,9 @@ function RejectModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#1a1a2e] p-6 shadow-2xl">
-        <h2 className="text-lg font-bold text-white">거절 사유 입력</h2>
-        <p className="mt-1 text-sm text-gray-400 line-clamp-2">{item.title}</p>
+      <div className="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
+        <h2 className="text-lg font-bold text-gray-900">거절 사유 입력</h2>
+        <p className="mt-1 text-sm text-gray-500 line-clamp-2">{item.title}</p>
 
         <form action={action} className="mt-4 flex flex-col gap-3">
           <input type="hidden" name="id" value={item.id} />
@@ -100,16 +100,16 @@ function RejectModal({
             placeholder="거절 사유를 입력하세요 (크리에이터에게 표시됩니다)"
             rows={3}
             required
-            className="w-full rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-gray-500 focus:border-red-400 focus:outline-none"
+            className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-red-400 focus:outline-none"
           />
           {state.message && !state.ok && (
-            <p className="text-sm text-red-400">{state.message}</p>
+            <p className="text-sm text-red-700">{state.message}</p>
           )}
           <div className="flex gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-xl border border-white/20 py-2.5 text-sm font-medium text-gray-400 hover:text-white"
+              className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-medium text-gray-500 hover:text-accent-700"
             >
               취소
             </button>
@@ -136,7 +136,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
 
   return (
     <>
-      <div className="flex gap-4 rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div className="flex gap-4 rounded-2xl border border-gray-200 bg-white p-4">
         <a href={item.youtube_url} target="_blank" rel="noopener noreferrer" className="shrink-0">
           <div className="relative h-20 w-32 overflow-hidden rounded-xl bg-black group">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -150,8 +150,8 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
         <div className="flex flex-1 flex-col justify-between gap-2 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="line-clamp-1 text-sm font-semibold text-white">{item.title}</p>
-              <p className="mt-0.5 text-xs text-gray-400">{item.creator_name} · {item.category} · {formatPrice(item.price)}</p>
+              <p className="line-clamp-1 text-sm font-semibold text-gray-900">{item.title}</p>
+              <p className="mt-0.5 text-xs text-gray-500">{item.creator_name} · {item.category} · {formatPrice(item.price)}</p>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[localStatus]}`}>
               {STATUS_LABELS[localStatus]}
@@ -161,7 +161,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
           <p className="line-clamp-1 text-xs text-gray-500">{item.description}</p>
 
           {item.reject_reason && localStatus === "rejected" && (
-            <p className="rounded-lg bg-red-500/10 px-2 py-1 text-xs text-red-400">
+            <p className="rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">
               거절 사유: {item.reject_reason}
             </p>
           )}
@@ -174,7 +174,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
               </form>
               <button
                 onClick={() => setShowReject(true)}
-                className="flex items-center gap-1 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/30"
+                className="flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-500/30"
               >
                 <XIcon />거절
               </button>
@@ -218,8 +218,8 @@ export function AdminShortsMarketClient({ items }: { items: ShortsMarketItem[] }
             onClick={() => setFilter(s)}
             className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
               filter === s
-                ? "bg-brand-purple text-white"
-                : "border border-white/20 text-gray-400 hover:text-white"
+                ? "bg-accent-600 text-white"
+                : "border border-gray-200 text-gray-500 hover:text-accent-700"
             }`}
           >
             {s === "all" ? "전체" : STATUS_LABELS[s]}
@@ -230,7 +230,7 @@ export function AdminShortsMarketClient({ items }: { items: ShortsMarketItem[] }
 
       <div className="mt-4 flex flex-col gap-3">
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-10 text-center text-sm text-gray-500">
+          <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center text-sm text-gray-500">
             해당 상태의 숏폼이 없습니다.
           </div>
         ) : (

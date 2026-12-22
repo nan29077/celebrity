@@ -141,10 +141,10 @@ function StepIndicator({ current }: { current: number }) {
   return (
     <div className="mb-8">
       {/* Progress bar */}
-      <div className="relative mb-4">
+      <div className="relative mb-2 mx-[10%]">
         <div className="absolute top-3.5 left-0 right-0 h-0.5 bg-gray-200">
           <div
-            className="h-full bg-brand-purple transition-all duration-500"
+            className="h-full bg-accent-600 transition-all duration-500"
             style={{ width: `${((current - 1) / (STEP_LABELS.length - 1)) * 100}%` }}
           />
         </div>
@@ -159,10 +159,10 @@ function StepIndicator({ current }: { current: number }) {
                   className={[
                     "flex h-7 w-7 items-center justify-center rounded-full border-2 text-xs font-bold transition-all duration-300",
                     isActive
-                      ? "border-brand-purple bg-brand-purple text-white shadow-md shadow-purple-200"
+                      ? "border-accent-600 bg-accent-600 text-white shadow-md shadow-accent-100"
                       : isDone
-                      ? "border-brand-purple bg-brand-purple/15 text-brand-purple"
-                      : "border-gray-300 bg-white text-gray-400",
+                      ? "border-accent-600 bg-accent-600/15 text-accent-600"
+                      : "border-gray-300 bg-white text-gray-500",
                   ].join(" ")}
                 >
                   {isDone ? <Check size={13} strokeWidth={2.5} /> : stepNum}
@@ -179,15 +179,15 @@ function StepIndicator({ current }: { current: number }) {
           const isActive = stepNum === current;
           const isDone = stepNum < current;
           return (
-            <div key={stepNum} className="flex-1 text-center">
+            <div key={stepNum} className="flex-1 text-center leading-tight">
               <span
                 className={[
-                  "text-[11px] leading-tight",
+                  "inline-block break-keep text-[11px] leading-tight sm:text-sm",
                   isActive
-                    ? "font-semibold text-brand-purple"
+                    ? "font-semibold text-accent-600"
                     : isDone
-                    ? "text-brand-purple/60"
-                    : "text-gray-400",
+                    ? "text-accent-600/60"
+                    : "text-gray-500",
                 ].join(" ")}
               >
                 {label}
@@ -216,7 +216,7 @@ function SectionHeader({ children, sub }: { children: React.ReactNode; sub?: str
 function SubCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-gray-50/50 p-4">
-      <div className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">{label}</div>
+      <div className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-500">{label}</div>
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -253,7 +253,7 @@ function NavRow({
           type="button"
           onClick={onNext}
           disabled={nextDisabled}
-          className="flex items-center gap-1.5 rounded-xl bg-brand-purple px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-purple/90 disabled:opacity-40 transition-colors"
+          className="flex items-center gap-1.5 rounded-xl bg-accent-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-accent-600/90 disabled:opacity-40 transition-colors"
         >
           다음 단계 <ChevronRight size={15} />
         </button>
@@ -400,8 +400,12 @@ export function NewCampaignForm({
     setKpiGoals((prev) => prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]);
   };
 
-  const goNext = () => setStep((s) => Math.min(5, s + 1));
-  const goPrev = () => setStep((s) => Math.max(1, s - 1));
+  const changeStep = (offset: number) => {
+    setStep(s => Math.max(1, Math.min(5, s + offset)));
+    window.scrollTo(0, 0);
+  };
+  const goNext = () => changeStep(1);
+  const goPrev = () => changeStep(-1);
 
   const kpiGoalsJson = JSON.stringify(kpiGoals);
 
@@ -472,7 +476,7 @@ export function NewCampaignForm({
                   />
                 </Field>
                 <Field label="업종">
-                  <Select value={industry} onChange={(e) => setIndustry(e.target.value)} defaultValue="">
+                  <Select value={industry} onChange={(e) => setIndustry(e.target.value)}>
                     <option value="">선택 안함</option>
                     {INDUSTRY_OPTIONS.map((opt) => (
                       <option key={opt} value={opt}>{opt}</option>
@@ -532,8 +536,8 @@ export function NewCampaignForm({
                         className={[
                           "relative flex flex-col gap-1.5 rounded-2xl border-2 px-4 py-3.5 text-left transition-all",
                           isSelected
-                            ? "border-brand-purple bg-gradient-to-br from-purple-50 to-white shadow-sm"
-                            : "border-gray-200 bg-white hover:border-brand-purple/40 hover:bg-gray-50/80",
+                            ? "border-accent-600 bg-gradient-to-br from-purple-50 to-white shadow-sm"
+                            : "border-gray-200 bg-white hover:border-accent-600/40 hover:bg-gray-50/80",
                         ].join(" ")}
                       >
                         {card.badge && (
@@ -545,12 +549,12 @@ export function NewCampaignForm({
                           <span
                             className={[
                               "flex h-8 w-8 items-center justify-center rounded-xl",
-                              isSelected ? "bg-brand-purple/10 text-brand-purple" : "bg-gray-100 text-gray-500",
+                              isSelected ? "bg-accent-600/10 text-accent-600" : "bg-gray-100 text-gray-500",
                             ].join(" ")}
                           >
                             <CardIcon size={16} strokeWidth={1.75} />
                           </span>
-                          <span className={`text-sm font-bold ${isSelected ? "text-brand-purple" : "text-gray-800"}`}>
+                          <span className={`text-sm font-bold ${isSelected ? "text-accent-600" : "text-gray-800"}`}>
                             {card.label}
                           </span>
                         </div>
@@ -558,7 +562,7 @@ export function NewCampaignForm({
                           {card.description}
                         </p>
                         {isSelected && (
-                          <span className="absolute right-3 bottom-3 flex h-4 w-4 items-center justify-center rounded-full bg-brand-purple text-white">
+                          <span className="absolute right-3 bottom-3 flex h-4 w-4 items-center justify-center rounded-full bg-accent-600 text-white">
                             <Check size={10} strokeWidth={3} />
                           </span>
                         )}
@@ -589,7 +593,7 @@ export function NewCampaignForm({
                           // 입력한 배포 건수를 선택된 플랫폼들에 자동 분배
                           setDistributions(distributeEven(v, platforms));
                         }}
-                        className="w-20 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-right focus:border-brand-purple focus:outline-none"
+                        className="w-20 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-right focus:border-accent-600 focus:outline-none"
                       />
                       <span className="text-sm text-gray-500">건</span>
                     </div>
@@ -612,7 +616,7 @@ export function NewCampaignForm({
                             const digits = e.target.value.replace(/[^0-9]/g, "");
                             setVideoProductionCount(digits === "" ? 0 : parseInt(digits, 10));
                           }}
-                          className="w-20 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-right focus:border-brand-purple focus:outline-none"
+                          className="w-20 rounded-lg border border-gray-300 px-3 py-1.5 text-sm text-right focus:border-accent-600 focus:outline-none"
                         />
                         <span className="text-sm text-gray-500">건</span>
                       </div>
@@ -633,16 +637,16 @@ export function NewCampaignForm({
                                 onClick={() => setDurationTier(t.key)}
                                 className={[
                                   "rounded-xl border-2 px-2 py-2 text-center transition-all",
-                                  sel ? "border-brand-purple bg-purple-50" : "border-gray-200 bg-white hover:border-brand-purple/40",
+                                  sel ? "border-accent-600 bg-purple-50" : "border-gray-200 bg-white hover:border-accent-600/40",
                                 ].join(" ")}
                               >
-                                <div className={`text-sm font-bold ${sel ? "text-brand-purple" : "text-gray-700"}`}>{t.label}</div>
+                                <div className={`text-sm font-bold ${sel ? "text-accent-600" : "text-gray-700"}`}>{t.label}</div>
                                 <div className="text-[11px] text-gray-500">{formatPoint(t.advertiser_charge)}/건</div>
                               </button>
                             );
                           })}
                         </div>
-                        <p className="mt-1.5 text-xs text-gray-400">선택한 영상 길이에 따라 제작비(광고주 청구단가)가 자동 계산됩니다.</p>
+                        <p className="mt-1.5 text-xs text-gray-500">선택한 영상 길이에 따라 제작비(광고주 청구단가)가 자동 계산됩니다.</p>
                       </div>
                     )}
                   </>
@@ -661,7 +665,7 @@ export function NewCampaignForm({
                               type="checkbox"
                               checked={checked}
                               onChange={() => togglePlatform(p)}
-                              className="h-4 w-4 rounded border-gray-300 accent-brand-purple"
+                              className="h-4 w-4 rounded border-gray-300 accent-accent-600"
                             />
                             <span className={checked ? "font-semibold text-gray-900" : "text-gray-500"}>
                               {PLATFORM_LABELS[p]}
@@ -678,12 +682,12 @@ export function NewCampaignForm({
                                   const digits = e.target.value.replace(/[^0-9]/g, "");
                                   setDistributions((prev) => ({ ...prev, [p]: digits === "" ? 0 : parseInt(digits, 10) }));
                                 }}
-                                className="w-20 rounded-lg border border-gray-300 px-2.5 py-1 text-sm text-right focus:border-brand-purple focus:outline-none"
+                                className="w-20 rounded-lg border border-gray-300 px-2.5 py-1 text-sm text-right focus:border-accent-600 focus:outline-none"
                               />
-                              <span className="text-xs text-gray-400">건</span>
+                              <span className="text-xs text-gray-500">건</span>
                             </div>
                           ) : (
-                            <span className="text-xs text-gray-300">{checked ? "선택됨" : "—"}</span>
+                            <span className="text-xs text-gray-500">{checked ? "선택됨" : "—"}</span>
                           )}
                         </div>
                       );
@@ -760,7 +764,7 @@ export function NewCampaignForm({
               <SubCard label="플랫폼별 카테고리">
                 {platforms.includes("youtube") && (
                   <Field label="YouTube Shorts 카테고리">
-                    <Select value={briefYoutubeCategory} onChange={(e) => setBriefYoutubeCategory(e.target.value)} defaultValue="">
+                    <Select value={briefYoutubeCategory} onChange={(e) => setBriefYoutubeCategory(e.target.value)}>
                       <option value="">선택 안함</option>
                       {YOUTUBE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
@@ -768,7 +772,7 @@ export function NewCampaignForm({
                 )}
                 {platforms.includes("instagram") && (
                   <Field label="Instagram Reels 카테고리">
-                    <Select value={briefInstagramCategory} onChange={(e) => setBriefInstagramCategory(e.target.value)} defaultValue="">
+                    <Select value={briefInstagramCategory} onChange={(e) => setBriefInstagramCategory(e.target.value)}>
                       <option value="">선택 안함</option>
                       {INSTAGRAM_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
@@ -776,7 +780,7 @@ export function NewCampaignForm({
                 )}
                 {platforms.includes("tiktok") && (
                   <Field label="TikTok 카테고리">
-                    <Select value={briefTiktokCategory} onChange={(e) => setBriefTiktokCategory(e.target.value)} defaultValue="">
+                    <Select value={briefTiktokCategory} onChange={(e) => setBriefTiktokCategory(e.target.value)}>
                       <option value="">선택 안함</option>
                       {TIKTOK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
@@ -784,26 +788,26 @@ export function NewCampaignForm({
                 )}
                 {platforms.includes("facebook") && (
                   <Field label="Facebook 카테고리">
-                    <Select value={briefFacebookCategory} onChange={(e) => setBriefFacebookCategory(e.target.value)} defaultValue="">
+                    <Select value={briefFacebookCategory} onChange={(e) => setBriefFacebookCategory(e.target.value)}>
                       <option value="">선택 안함</option>
                       {FACEBOOK_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
                   </Field>
                 )}
                 {platforms.length === 0 && (
-                  <p className="text-sm text-gray-400">2단계에서 플랫폼을 선택해 주세요.</p>
+                  <p className="text-sm text-gray-500">2단계에서 플랫폼을 선택해 주세요.</p>
                 )}
               </SubCard>
               <SubCard label="크리에이티브 방향">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label="톤앤매너">
-                    <Select value={briefTone} onChange={(e) => setBriefTone(e.target.value)} defaultValue="">
+                    <Select value={briefTone} onChange={(e) => setBriefTone(e.target.value)}>
                       <option value="">선택 안함</option>
                       {TONE_OPTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
                     </Select>
                   </Field>
                   <Field label="영상 스타일">
-                    <Select value={briefStyle} onChange={(e) => setBriefStyle(e.target.value)} defaultValue="">
+                    <Select value={briefStyle} onChange={(e) => setBriefStyle(e.target.value)}>
                       <option value="">선택 안함</option>
                       {STYLE_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
                     </Select>
@@ -837,19 +841,19 @@ export function NewCampaignForm({
               <SubCard label="크리에이터 자격 요건">
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="최소 팔로워 / 구독자">
-                    <Select value={creatorMinFollowers} onChange={(e) => setCreatorMinFollowers(e.target.value)} defaultValue="none">
+                    <Select value={creatorMinFollowers} onChange={(e) => setCreatorMinFollowers(e.target.value)}>
                       {MIN_FOLLOWERS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </Select>
                   </Field>
                   <Field label="선호 크리에이터 성별">
-                    <Select value={creatorGender} onChange={(e) => setCreatorGender(e.target.value)} defaultValue="all">
+                    <Select value={creatorGender} onChange={(e) => setCreatorGender(e.target.value)}>
                       <option value="all">전체</option>
                       <option value="female">여성</option>
                       <option value="male">남성</option>
                     </Select>
                   </Field>
                   <Field label="선호 크리에이터 연령대">
-                    <Select value={creatorAgeGroup} onChange={(e) => setCreatorAgeGroup(e.target.value)} defaultValue="all">
+                    <Select value={creatorAgeGroup} onChange={(e) => setCreatorAgeGroup(e.target.value)}>
                       <option value="all">전체</option>
                       <option value="teens">10대</option>
                       <option value="20s">20대</option>
@@ -873,8 +877,8 @@ export function NewCampaignForm({
                     { val: brandNoViolence, set: setBrandNoViolence, label: "폭력적 콘텐츠 금지" },
                     { val: brandNoPolitics, set: setBrandNoPolitics, label: "정치적 콘텐츠 금지" },
                   ].map(({ val, set, label }) => (
-                    <label key={label} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:border-brand-purple/30 hover:bg-gray-50/80 transition-colors">
-                      <input type="checkbox" checked={val} onChange={(e) => set(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-brand-purple" />
+                    <label key={label} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:border-accent-600/30 hover:bg-gray-50/80 transition-colors">
+                      <input type="checkbox" checked={val} onChange={(e) => set(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-accent-600" />
                       {label}
                     </label>
                   ))}
@@ -883,14 +887,14 @@ export function NewCampaignForm({
               <SubCard label="성과 추적">
                 <div className="space-y-3">
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" checked={useUtm} onChange={(e) => setUseUtm(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-brand-purple" />
+                    <input type="checkbox" checked={useUtm} onChange={(e) => setUseUtm(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-accent-600" />
                     UTM 링크 포함 요청
                   </label>
                   {useUtm && (
                     <Input value={utmLink} onChange={(e) => setUtmLink(e.target.value)} placeholder="https://example.com?utm_source=celebrity" />
                   )}
                   <label className="flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" checked={usePromoCode} onChange={(e) => setUsePromoCode(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-brand-purple" />
+                    <input type="checkbox" checked={usePromoCode} onChange={(e) => setUsePromoCode(e.target.checked)} className="h-4 w-4 rounded border-gray-300 accent-accent-600" />
                     할인코드 포함 요청
                   </label>
                   {usePromoCode && (
@@ -898,7 +902,7 @@ export function NewCampaignForm({
                   )}
                 </div>
                 <div>
-                  <div className="mb-2.5 text-sm font-medium text-gray-700">목표 KPI <span className="text-gray-400 font-normal">(복수 선택 가능)</span></div>
+                  <div className="mb-2.5 text-sm font-medium text-gray-700">목표 KPI <span className="text-gray-500 font-normal">(복수 선택 가능)</span></div>
                   <div className="flex flex-wrap gap-2">
                     {KPI_OPTIONS.map((k) => {
                       const isK = kpiGoals.includes(k.value);
@@ -907,8 +911,8 @@ export function NewCampaignForm({
                           className={[
                             "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all",
                             isK
-                              ? "bg-brand-purple text-white shadow-sm"
-                              : "bg-white border border-gray-200 text-gray-600 hover:border-brand-purple/30",
+                              ? "bg-accent-600 text-white shadow-sm"
+                              : "bg-white border border-gray-200 text-gray-600 hover:border-accent-600/30",
                           ].join(" ")}>
                           {isK && <Check size={11} strokeWidth={2.5} />}
                           {k.label}
@@ -945,7 +949,7 @@ export function NewCampaignForm({
                     { label: "최소 팔로워", value: MIN_FOLLOWERS_OPTIONS.find((o) => o.value === creatorMinFollowers)?.label || "—" },
                   ].map(({ label, value }) => (
                     <div key={label}>
-                      <div className="text-xs text-gray-400 mb-0.5">{label}</div>
+                      <div className="text-xs text-gray-500 mb-0.5">{label}</div>
                       <div className="font-medium text-gray-800 text-sm">{value}</div>
                     </div>
                   ))}
@@ -953,7 +957,7 @@ export function NewCampaignForm({
               </div>
 
               {/* 비용 */}
-              <div className="rounded-2xl border border-brand-purple/20 bg-gradient-to-br from-purple-50/60 to-white p-4">
+              <div className="rounded-2xl border border-accent-600/20 bg-gradient-to-br from-purple-50/60 to-white p-4">
                 <div className="text-sm font-semibold text-gray-800 mb-3">예상 집행 비용</div>
                 <div className="space-y-2 text-sm text-gray-600">
                   {estimate.distributionCost > 0 && (
@@ -968,11 +972,11 @@ export function NewCampaignForm({
                       <span className="font-medium text-gray-800">{formatPoint(estimate.creationCost)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between border-t border-brand-purple/20 pt-2 text-base font-bold text-brand-purple">
+                  <div className="flex justify-between border-t border-accent-600/20 pt-2 text-base font-bold text-accent-600">
                     <span>합계</span>
                     <span>{formatPoint(estimate.total)}</span>
                   </div>
-                  <div className="text-xs text-gray-400">보유 포인트: {formatPoint(balance)}</div>
+                  <div className="text-xs text-gray-500">보유 포인트: {formatPoint(balance)}</div>
                 </div>
               </div>
 
@@ -997,7 +1001,7 @@ export function NewCampaignForm({
                       type="checkbox"
                       checked={val}
                       onChange={(e) => set(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300 accent-brand-purple"
+                      className="h-4 w-4 rounded border-gray-300 accent-accent-600"
                     />
                     {label}
                   </label>

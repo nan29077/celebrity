@@ -25,7 +25,7 @@ function roleBubbleStyle(role: ParticipationComment["author_role"], isMine: bool
   if (isMine) {
     return role === "advertiser"
       ? "bg-indigo-600 text-white rounded-tr-sm"
-      : "bg-accent-500 text-white rounded-tr-sm";
+      : "bg-accent-600 text-white rounded-tr-sm";
   }
   return role === "advertiser"
     ? "bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-tl-sm"
@@ -101,7 +101,7 @@ export function ParticipationCommentThread({
 
       <div className="flex flex-col gap-2 max-h-56 overflow-y-auto rounded-xl bg-gray-50 border border-gray-100 p-3">
         {comments.length === 0 ? (
-          <p className="text-center text-xs text-gray-400 py-4">
+          <p className="text-center text-xs text-gray-500 py-4">
             댓글을 남겨 광고주와 소통해보세요.
           </p>
         ) : (
@@ -126,7 +126,7 @@ export function ParticipationCommentThread({
                   >
                     {c.content}
                   </div>
-                  <span className="text-[10px] text-gray-400 mt-0.5 px-1">
+                  <span className="text-[10px] text-gray-500 mt-0.5 px-1">
                     {formatTime(c.created_at)}
                   </span>
                 </div>
@@ -155,7 +155,7 @@ export function ParticipationCommentThread({
         <button
           onClick={handleSend}
           disabled={isPending || !text.trim()}
-          className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50 shrink-0"
+          className="rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50 shrink-0"
         >
           전송
         </button>

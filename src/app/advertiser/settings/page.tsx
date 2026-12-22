@@ -33,7 +33,7 @@ export default function SettingsProfilePage() {
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">추천 코드</dt>
-            <dd className="font-mono font-bold text-brand-purple">{user.referral_code}</dd>
+            <dd className="font-mono font-bold text-accent-600">{user.referral_code}</dd>
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">상태</dt>
@@ -41,7 +41,7 @@ export default function SettingsProfilePage() {
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">가입일</dt>
-            <dd className="text-gray-400">{formatDate(user.created_at)}</dd>
+            <dd className="text-gray-500">{formatDate(user.created_at)}</dd>
           </div>
         </dl>
       </Card>

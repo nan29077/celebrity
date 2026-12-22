@@ -141,7 +141,7 @@ export function ServiceTile({ icon, tile, size = 40 }: { icon: ServiceIconKey; t
   const I = SERVICE_ICONS[icon];
   return (
     <div
-      className={cn("flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-inner ring-1 ring-white/10", tile)}
+      className={cn("flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-inner ring-1 ring-gray-200", tile)}
       style={{ width: size, height: size }}
     >
       <I size={Math.round(size * 0.5)} />
@@ -152,10 +152,10 @@ export function ServiceTile({ icon, tile, size = 40 }: { icon: ServiceIconKey; t
 export function StepHeader({ n, title, desc }: { n: number; title: string; desc?: string }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-black text-black">{n}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-black text-accent-700">{n}</span>
       <div>
-        <h2 className="text-lg font-extrabold leading-7 text-white">{title}</h2>
-        {desc && <p className="mt-0.5 text-[13px] text-white/45">{desc}</p>}
+        <h2 className="text-lg font-extrabold leading-7 text-gray-900">{title}</h2>
+        {desc && <p className="mt-0.5 text-[13px] text-gray-500">{desc}</p>}
       </div>
     </div>
   );
@@ -166,7 +166,7 @@ export function Checkbox({ checked }: { checked: boolean }) {
     <span
       className={cn(
         "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition",
-        checked ? "border-accent-400 bg-accent-400 text-black" : "border-white/25 bg-transparent"
+        checked ? "border-accent-400 bg-accent-600 text-white" : "border-gray-200 bg-transparent"
       )}
     >
       {checked && <Ico.Check size={14} />}
@@ -178,22 +178,22 @@ export function Stepper({ value, min = 1, max, onChange, unit }: { value: number
   const clamp = (v: number) => Math.max(min, Math.min(max, Number.isFinite(v) ? Math.floor(v) : min));
   return (
     <div className="inline-flex items-center gap-1.5">
-      <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-white/15 bg-black/30">
-        <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-full w-9 items-center justify-center text-white/60 hover:bg-white/10 disabled:opacity-30" aria-label="감소">
+      <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+        <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-full w-9 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="감소">
           <Ico.Minus size={14} />
         </button>
         <input
           inputMode="numeric"
           value={value}
           onChange={(e) => onChange(clamp(Number(e.target.value.replace(/\D/g, "")) || min))}
-          className="h-full w-12 border-x border-white/10 bg-transparent text-center text-sm font-bold text-white outline-none"
+          className="h-full w-12 border-x border-gray-200 bg-transparent text-center text-sm font-bold text-gray-900 outline-none"
           aria-label="수량"
         />
-        <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} className="flex h-full w-9 items-center justify-center text-white/60 hover:bg-white/10 disabled:opacity-30" aria-label="증가">
+        <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} className="flex h-full w-9 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="증가">
           <Ico.Plus size={14} />
         </button>
       </div>
-      {unit && <span className="text-xs text-white/45">{unit}</span>}
+      {unit && <span className="text-xs text-gray-500">{unit}</span>}
     </div>
   );
 }
@@ -209,10 +209,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={cn("relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-white/10 bg-[#141414] p-6 shadow-2xl sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
+      <div className={cn("relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-gray-200 bg-white p-6 shadow-2xl sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
         <div className="mb-4 flex items-start justify-between gap-4">
-          {title ? <h3 className="text-lg font-extrabold text-white">{title}</h3> : <span />}
-          <button type="button" onClick={onClose} className="-m-1 rounded-lg p-1 text-white/40 hover:bg-white/10 hover:text-white" aria-label="닫기">
+          {title ? <h3 className="text-lg font-extrabold text-gray-900">{title}</h3> : <span />}
+          <button type="button" onClick={onClose} className="-m-1 rounded-lg p-1 text-gray-500 hover:bg-accent-50 hover:text-accent-700" aria-label="닫기">
             <Ico.X size={18} />
           </button>
         </div>
@@ -239,8 +239,8 @@ export function CopyButton({ text, label = "복사" }: { text: string; label?: s
     setTimeout(() => setDone(false), 1500);
   };
   return (
-    <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2 py-1 text-xs font-semibold text-white/70 hover:bg-white/10">
-      {done ? <Ico.Check size={12} className="text-green-400" /> : <Ico.Copy size={12} />}
+    <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-accent-50">
+      {done ? <Ico.Check size={12} className="text-green-700" /> : <Ico.Copy size={12} />}
       {done ? "복사됨" : label}
     </button>
   );
@@ -248,7 +248,7 @@ export function CopyButton({ text, label = "복사" }: { text: string; label?: s
 
 export function InfoList({ items, tone = "default" }: { items: ReactNode[]; tone?: "default" | "amber" }) {
   return (
-    <ul className={cn("space-y-1 rounded-xl px-4 py-3 text-[13px] leading-relaxed", tone === "amber" ? "bg-accent-400/[0.07] text-accent-100/80" : "bg-white/[0.04] text-white/55")}>
+    <ul className={cn("space-y-1 rounded-xl px-4 py-3 text-[13px] leading-relaxed", tone === "amber" ? "bg-accent-400/[0.07] text-accent-700" : "bg-gray-100 text-gray-500")}>
       {items.map((it, i) => (
         <li key={i} className="flex gap-2">
           <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-current opacity-70" />

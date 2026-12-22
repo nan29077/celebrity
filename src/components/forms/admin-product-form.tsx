@@ -154,7 +154,7 @@ export function AdminProductForm({
         <label className="mt-4 flex items-center gap-2 text-sm text-gray-700">
           <input type="checkbox" name="sync_cafe24" defaultChecked className="h-4 w-4 rounded border-gray-300" />
           등록과 동시에 카페24에 연동
-          <span className={cafe24Configured ? "text-green-600" : "text-gray-400"}>
+          <span className={cafe24Configured ? "text-green-600" : "text-gray-500"}>
             ({cafe24Configured ? "실제 연동 활성화됨" : "미리보기 모드 — 키 미설정"})
           </span>
         </label>

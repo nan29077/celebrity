@@ -53,7 +53,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
     );
   }
   return (
-    <span className="text-[10px] text-gray-400">
+    <span className="text-[10px] text-gray-500">
       {end.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 마감
     </span>
   );
@@ -98,7 +98,7 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
       {tab === "available" && (
         <>
           {openRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-400">
+            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-500">
               <ClipboardList size={32} className="mx-auto mb-2 opacity-40" strokeWidth={1.5} />
               <div className="font-semibold">참여 가능한 의뢰가 없습니다</div>
             </div>
@@ -121,7 +121,7 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
       {tab === "my" && (
         <>
           {myWork.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-400">
+            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-500">
               <Video size={32} className="mx-auto mb-2 opacity-40" strokeWidth={1.5} />
               <div className="font-semibold">배정된 작업이 없습니다</div>
             </div>
@@ -187,14 +187,14 @@ function RequestCard({
             <span className={["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", statusColor].join(" ")}>
               {statusLabel}
             </span>
-            <span className="text-xs text-gray-400">{PLATFORM_LABELS[r.platform]}</span>
+            <span className="text-xs text-gray-500">{PLATFORM_LABELS[r.platform]}</span>
             {deadline && <DeadlineCountdown deadline={deadline} />}
           </div>
           <h3 className="font-bold text-gray-900 leading-tight">{r.title}</h3>
         </div>
         <div className="text-right shrink-0">
           <div className="text-base font-bold text-accent-600">{formatKRW(r.budget)}</div>
-          <div className="text-xs text-gray-400">{r.duration_seconds}초</div>
+          <div className="text-xs text-gray-500">{r.duration_seconds}초</div>
         </div>
       </div>
 
@@ -203,7 +203,7 @@ function RequestCard({
         <div className="flex items-center gap-1.5 mb-2">
           <span className="text-xs text-gray-500">의뢰자:</span>
           <span className="text-xs font-medium text-gray-700">{r.requester_company}</span>
-          {r.requester_name && <span className="text-xs text-gray-400">({r.requester_name})</span>}
+          {r.requester_name && <span className="text-xs text-gray-500">({r.requester_name})</span>}
         </div>
       )}
 
@@ -214,7 +214,7 @@ function RequestCard({
         <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
             <span className="text-[10px] font-semibold text-gray-500">참여 현황</span>
-            <span className="text-[10px] text-gray-400">{curS}/{maxC}명</span>
+            <span className="text-[10px] text-gray-500">{curS}/{maxC}명</span>
           </div>
           <div className="w-full rounded-full bg-gray-100 h-1.5 overflow-hidden">
             <div
@@ -235,7 +235,7 @@ function RequestCard({
         {isMyWork && ["in_progress", "revision_requested"].includes(r.status) && (
           <button
             onClick={onDetail}
-            className="flex-1 rounded-xl bg-accent-500 py-2 text-sm font-semibold text-white hover:bg-accent-600 transition-colors"
+            className="flex-1 rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 transition-colors"
           >
             결과물 제출
           </button>
@@ -243,7 +243,7 @@ function RequestCard({
         {!isMyWork && (
           <span className={[
             "flex-1 rounded-xl py-2 text-center text-sm font-semibold",
-            hasApplied ? "bg-gray-100 text-gray-500 cursor-default" : "bg-gradient-to-r from-accent-400 to-accent-500 text-white",
+            hasApplied ? "bg-gray-100 text-gray-500 cursor-default" : "bg-gradient-to-r from-rose-500 to-accent-600 text-white",
           ].join(" ")}>
             {hasApplied ? "신청됨" : "신청 중"}
           </span>

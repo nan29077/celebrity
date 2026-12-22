@@ -18,7 +18,7 @@ export default function AdminLogsPage() {
           <tbody>
             {logs.map((l) => (
               <tr key={l.id}>
-                <Td className="text-xs text-gray-400">{l.created_at.slice(0, 19).replace("T", " ")}</Td>
+                <Td className="text-xs text-gray-500">{l.created_at.slice(0, 19).replace("T", " ")}</Td>
                 <Td>{l.actor_id ? nameOf(db, l.actor_id) : "시스템"}</Td>
                 <Td className="font-mono text-xs">{l.action}</Td>
                 <Td className="text-gray-500">{l.target_table ?? "-"}</Td>

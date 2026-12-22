@@ -1,3 +1,4 @@
+import { BuildingTheme, RoomArtwork } from "@/components/layout/building-theme";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { getCurrentUser } from "@/lib/auth";
@@ -35,13 +36,13 @@ function StatusBadge({ status }: { status: LiveBroadcast["status"] }) {
   }
   if (status === "scheduled") {
     return (
-      <span className="rounded-md border border-accent-400/30 bg-accent-400/10 px-2 py-0.5 text-xs font-semibold text-accent-400">
+      <span className="rounded-md border border-accent-400/30 bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700">
         예정
       </span>
     );
   }
   return (
-    <span className="rounded-md border border-gray-700 bg-gray-800 px-2 py-0.5 text-xs font-semibold text-gray-500">
+    <span className="rounded-md border border-gray-200 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-500">
       종료
     </span>
   );
@@ -62,10 +63,10 @@ function BroadcastCard({
   return (
     <Link
       href={broadcast.broadcast_url}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition hover:border-accent-400/30 hover:bg-white/10"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition hover:border-accent-400/30 hover:bg-accent-50"
     >
       {/* 썸네일 영역 */}
-      <div className="relative aspect-video w-full overflow-hidden bg-gray-900">
+      <div className="relative aspect-video w-full overflow-hidden bg-white">
         {thumbnail ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -108,7 +109,7 @@ function BroadcastCard({
 
       {/* 방송 정보 */}
       <div className="p-4">
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-white group-hover:text-accent-400 transition">
+        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-gray-900 group-hover:text-accent-700 transition">
           {broadcast.title}
         </h3>
         {broadcast.description && (
@@ -145,10 +146,10 @@ function BroadcastSection({
   if (broadcasts.length === 0) return null;
   return (
     <section className="mb-12">
-      <h2 className="mb-5 inline-flex items-center gap-2 text-xl font-bold text-white">
+      <h2 className="mb-5 inline-flex items-center gap-2 text-xl font-bold text-gray-900">
         {icon}
         {title}
-        <span className="ml-1 rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-gray-400">
+        <span className="ml-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500">
           {broadcasts.length}
         </span>
       </h2>
@@ -171,18 +172,18 @@ export default function LiveMarketPage() {
   const endedBroadcasts = broadcasts.filter((b) => b.status === "ended");
 
   return (
-    <div className="min-h-screen bg-[#14121a] text-white">
+    <BuildingTheme theme={db.settings.tower?.theme} className="min-h-screen bg-[#f9f8fb] text-gray-900">
 
       {/* ── 헤더 ──────────────────────────────────────────────────────────────── */}
       <header
-        className="sticky top-0 z-40 border-b border-white/5 px-5 py-3.5"
-        style={{ background: "rgba(10,10,10,0.92)", backdropFilter: "blur(12px)" }}
+        className="sticky top-0 z-40 border-b border-gray-200 px-3 sm:px-5 py-3.5"
+        style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(12px)" }}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-1">
           {/* 로고 */}
           <Link href="/" className="text-lg font-black tracking-tight shrink-0">
-            <Brand light />
-            <span className="ml-2 hidden sm:inline-block rounded-md border border-accent-400/30 bg-accent-400/10 px-1.5 py-0.5 text-[10px] font-bold text-accent-400 align-middle">
+            <Brand />
+            <span className="ml-2 hidden sm:inline-block rounded-md border border-accent-400/30 bg-accent-50 px-1.5 py-0.5 text-[10px] font-bold text-accent-700 align-middle">
               라이브마켓
             </span>
           </Link>
@@ -191,24 +192,24 @@ export default function LiveMarketPage() {
           <div className="flex items-center gap-2 shrink-0">
             {user ? (
               <>
-                <span className="hidden text-xs text-gray-400 sm:block">{user.name}님</span>
+                <span className="hidden text-xs text-gray-500 sm:block">{user.name}님</span>
                 <Link
                   href={roleHome(user.role)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 transition"
+                  className="rounded-lg border border-gray-200 bg-white px-2 sm:px-3 py-2 text-xs font-semibold text-gray-900 hover:bg-accent-50 transition"
                 >
                   마이페이지
                 </Link>
                 <form action={logoutAction}>
                   <button
                     type="submit"
-                    className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-gray-400 hover:text-white hover:bg-white/10 transition"
+                    className="rounded-lg border border-gray-200 bg-white px-2 sm:px-3 py-2 text-xs font-semibold text-gray-600 hover:text-accent-700 hover:bg-accent-50 transition"
                   >
                     로그아웃
                   </button>
                 </form>
               </>
             ) : (
-              <Link href="/login" className="rounded-lg bg-accent-400 px-4 py-2 text-xs font-bold text-black">로그인</Link>
+              <Link href="/login" className="rounded-lg bg-accent-600 px-4 py-2 text-xs font-bold text-white">로그인</Link>
             )}
           </div>
         </div>
@@ -218,13 +219,13 @@ export default function LiveMarketPage() {
       <main className="mx-auto max-w-6xl px-5 py-10">
 
         {/* 페이지 타이틀 */}
-        <div className="mb-10">
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs font-semibold text-gray-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent-400" />
+        <div className="market-intro mb-7 rounded-3xl p-6 sm:p-9">
+          <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-500">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent-600" />
             LIVE MARKET
           </div>
-          <h1 className="text-3xl font-black text-white md:text-4xl">라이브 마켓</h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <h1 className="text-3xl font-black text-gray-900 md:text-4xl">라이브 마켓</h1>
+          <p className="mt-2 break-keep text-sm text-gray-700">
             크리에이터의 라이브 방송을 시청하고 상품을 구매하세요.
 
           </p>
@@ -234,7 +235,7 @@ export default function LiveMarketPage() {
         <BroadcastSection
           title="현재 방송중"
           icon={
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-red-400">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-red-700">
               <circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 010 8.49"/><path d="M7.76 16.24a6 6 0 010-8.49"/><path d="M20.07 4.93a10 10 0 010 14.14"/><path d="M3.93 19.07a10 10 0 010-14.14"/>
             </svg>
           }
@@ -246,7 +247,7 @@ export default function LiveMarketPage() {
         <BroadcastSection
           title="예정 방송"
           icon={
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-400">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
               <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
             </svg>
           }
@@ -258,7 +259,7 @@ export default function LiveMarketPage() {
         <BroadcastSection
           title="지난 방송"
           icon={
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-400">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-500">
               <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
             </svg>
           }
@@ -267,18 +268,18 @@ export default function LiveMarketPage() {
         />
 
         {broadcasts.length === 0 && (
-          <section className="grid items-center overflow-hidden rounded-3xl bg-white/5 md:grid-cols-2">
-            <img alt="" src="/building/spring/studio.webp" width={504} height={376} className="w-full" />
-            <div className="p-7 md:p-12">
-              <h2 className="text-2xl font-bold">첫 방송을 기다리고 있어요</h2>
-              <p className="mb-6 mt-3 text-white/65">방송이 등록되면 이곳에서 예정된 라이브와 소개 상품을 만날 수 있어요.</p>
+          <section className="grid items-center overflow-hidden rounded-3xl bg-white md:grid-cols-2">
+            <RoomArtwork room="studio" />
+            <div className="break-keep p-5 sm:p-7 md:p-12">
+              <h2 className="text-xl font-bold sm:text-2xl">첫 방송을 기다리고 있어요</h2>
+              <p className="mb-6 mt-3 text-gray-600">방송이 등록되면 이곳에서 예정된 라이브와 소개 상품을 만날 수 있어요.</p>
               {user?.role === "creator" ?
-                <Link className="font-bold text-accent-400" href="/creator/live-commerce/new">방송 등록하기 →</Link> :
-                <Link className="font-bold text-accent-400" href="/shorts-market">숏폼 마켓 둘러보기 →</Link>}
+                <Link className="font-bold text-accent-700" href="/creator/live-commerce/new">방송 등록하기 →</Link> :
+                <Link className="font-bold text-accent-700" href="/shorts-market">숏폼 마켓 둘러보기 →</Link>}
             </div>
           </section>
         )}
       </main>
-    </div>
+    </BuildingTheme>
   );
 }

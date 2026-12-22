@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
                 </form>
               ))}
             </div>
-            <p className="mt-2 text-xs text-gray-400">카테고리를 클릭하면 활성/비활성이 전환됩니다.</p>
+            <p className="mt-2 text-xs text-gray-500">카테고리를 클릭하면 활성/비활성이 전환됩니다.</p>
           </Card>
         );
       })}

@@ -61,7 +61,7 @@ function ChipToggle({
       onClick={onClick}
       className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
         selected
-          ? "border-accent-400 bg-accent-400/10 text-accent-600"
+          ? "border-accent-400 bg-accent-50 text-accent-600"
           : "border-gray-200 bg-white text-gray-600 hover:border-accent-300"
       }`}
     >
@@ -90,7 +90,7 @@ function TextInput({ value, onChange, placeholder, type = "text" }: {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none"
+      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
     />
   );
 }
@@ -227,7 +227,7 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           onChange={(e) => setData({ ...data, mustInclude: e.target.value })}
           rows={3}
           placeholder="제품명, 특정 기능, 필수 문구 등"
-          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none resize-none"
+          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
         />
       </Field>
       <Field label="포함하지 말아야 할 내용">
@@ -236,7 +236,7 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           onChange={(e) => setData({ ...data, mustExclude: e.target.value })}
           rows={3}
           placeholder="경쟁 브랜드, 특정 표현, 금지 소재 등"
-          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none resize-none"
+          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
         />
       </Field>
       <Field label="참고 URL (최대 3개)">
@@ -252,18 +252,18 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
                 setData({ ...data, referenceUrls: refs });
               }}
               placeholder={`참고 영상/URL ${i + 1}`}
-              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none"
+              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
             />
           ))}
         </div>
       </Field>
       <Field label="파일 첨부">
         <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 py-8 text-center">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2 text-gray-300">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2 text-gray-500">
             <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          <p className="text-xs text-gray-400">브랜드 로고, 제품 이미지 등 참고 파일 업로드</p>
-          <p className="text-xs text-gray-300 mt-1">파일 업로드는 서비스 오픈 후 지원 예정</p>
+          <p className="text-xs text-gray-500">브랜드 로고, 제품 이미지 등 참고 파일 업로드</p>
+          <p className="text-xs text-gray-500 mt-1">파일 업로드는 서비스 오픈 후 지원 예정</p>
         </div>
       </Field>
     </div>
@@ -402,7 +402,7 @@ function Step5({ data, setData, terms, setTerms }: {
           onChange={(e) => setData({ ...data, publicDescription: e.target.value })}
           rows={3}
           placeholder="크리에이터에게 공개될 간단한 의뢰 설명 (100자 내외)"
-          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none resize-none"
+          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
         />
       </Field>
       <Field label="상세 의뢰 설명">
@@ -411,7 +411,7 @@ function Step5({ data, setData, terms, setTerms }: {
           onChange={(e) => setData({ ...data, detailDescription: e.target.value })}
           rows={4}
           placeholder="선발된 크리에이터만 볼 수 있는 상세 가이드 (선택)"
-          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none resize-none"
+          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
         />
       </Field>
 
@@ -482,11 +482,13 @@ export default function CustomRequestNewPage() {
     if (err) { setError(err); return; }
     setError("");
     setStep((s) => Math.min(s + 1, 5));
+    window.scrollTo(0, 0);
   };
 
   const prev = () => {
     setError("");
     setStep((s) => Math.max(s - 1, 1));
+    window.scrollTo(0, 0);
   };
 
   const handleSubmit = () => {
@@ -530,11 +532,11 @@ export default function CustomRequestNewPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 py-8">
-      <div className="mx-auto max-w-2xl px-4">
+    <section>
+      <div className="max-w-2xl">
         {/* 헤더 */}
-        <div className="mb-6 flex items-center gap-3">
-          <Link href="/buyer/custom-requests" className="text-gray-400 hover:text-gray-600">
+        <div className="ws-title mb-5 flex items-center gap-3">
+          <Link aria-label="의뢰 내역으로" href="/buyer/custom-requests" className="text-gray-500 hover:text-gray-600">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
@@ -547,12 +549,12 @@ export default function CustomRequestNewPage() {
           <div className="mb-2 flex gap-2">
             {STEPS.map(({ num, label }) => (
               <div key={num} className="flex-1">
-                <div className={`h-1 rounded-full transition-all ${step >= num ? "bg-accent-400" : "bg-gray-200"}`} />
-                <p className={`mt-1 text-center text-[10px] font-medium ${step === num ? "text-accent-600" : "text-gray-400"}`}>{label}</p>
+                <div className={`h-1 rounded-full transition-all ${step >= num ? "bg-accent-600" : "bg-gray-200"}`} />
+                <p className={`mt-1 hidden text-center text-xs font-medium sm:block ${step === num ? "text-accent-600" : "text-gray-500"}`}>{label}</p>
               </div>
             ))}
           </div>
-          <p className="text-right text-xs text-gray-400">Step {step} / 5</p>
+          <p className="text-right text-sm font-semibold text-accent-700">{step} / 5단계</p>
         </div>
 
         {/* 폼 카드 */}
@@ -594,7 +596,7 @@ export default function CustomRequestNewPage() {
             <button
               type="button"
               onClick={next}
-              className="flex-1 rounded-xl bg-accent-400 py-3 text-sm font-bold text-black hover:bg-accent-500 transition"
+              className="flex-1 rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition"
             >
               다음
             </button>
@@ -603,13 +605,13 @@ export default function CustomRequestNewPage() {
               type="button"
               onClick={handleSubmit}
               disabled={isPending}
-              className="flex-1 rounded-xl bg-accent-400 py-3 text-sm font-bold text-black hover:bg-accent-500 transition disabled:opacity-60"
+              className="flex-1 rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition disabled:opacity-60"
             >
               {isPending ? "제출 중..." : "의뢰 제출"}
             </button>
           )}
         </div>
       </div>
-    </main>
+    </section>
   );
 }

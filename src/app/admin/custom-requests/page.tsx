@@ -10,7 +10,7 @@ const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }>
   rejected:    { label: "반려됨",   cls: "bg-red-50 text-red-700 border border-red-200" },
   in_progress: { label: "진행중",   cls: "bg-green-50 text-green-700 border border-green-200" },
   completed:   { label: "완료",     cls: "bg-gray-100 text-gray-600 border border-gray-200" },
-  cancelled:   { label: "취소됨",   cls: "bg-gray-100 text-gray-400 border border-gray-200" },
+  cancelled:   { label: "취소됨",   cls: "bg-gray-100 text-gray-500 border border-gray-200" },
 };
 
 const FILTER_OPTIONS = [
@@ -50,14 +50,14 @@ export default function AdminCustomRequestsPage({
       {/* 통계 카드 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { k: "pending",     label: "검토 대기", color: "text-accent-400" },
-          { k: "approved",    label: "승인",       color: "text-blue-400" },
-          { k: "in_progress", label: "진행중",     color: "text-green-400" },
-          { k: "completed",   label: "완료",       color: "text-gray-400" },
+          { k: "pending",     label: "검토 대기", color: "text-accent-700" },
+          { k: "approved",    label: "승인",       color: "text-blue-700" },
+          { k: "in_progress", label: "진행중",     color: "text-green-700" },
+          { k: "completed",   label: "완료",       color: "text-gray-500" },
         ].map(({ k, label, color }) => (
-          <div key={k} className="rounded-xl border border-gray-800 bg-gray-900 p-4 text-center">
+          <div key={k} className="rounded-xl border border-gray-200 bg-white p-4 text-center">
             <div className={`text-2xl font-extrabold ${color}`}>{counts[k] ?? 0}</div>
-            <div className="mt-0.5 text-xs text-gray-400">{label}</div>
+            <div className="mt-0.5 text-xs text-gray-500">{label}</div>
           </div>
         ))}
       </div>
@@ -70,14 +70,14 @@ export default function AdminCustomRequestsPage({
             href={opt.value === "all" ? "/admin/custom-requests" : `/admin/custom-requests?filter=${opt.value}`}
             className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
               filter === opt.value
-                ? "bg-accent-400 text-black"
-                : "border border-gray-700 text-gray-400 hover:border-gray-500"
+                ? "bg-accent-600 text-white"
+                : "border border-gray-200 text-gray-500 hover:border-gray-500"
             }`}
           >
             {opt.label}
             {counts[opt.value] !== undefined && counts[opt.value] > 0 && (
               <span className={`rounded-full px-1.5 py-0.5 text-xs ${
-                filter === opt.value ? "bg-black/20" : "bg-gray-800 text-gray-500"
+                filter === opt.value ? "bg-accent-700 text-white" : "bg-gray-100 text-gray-600"
               }`}>{counts[opt.value]}</span>
             )}
           </a>
@@ -98,12 +98,12 @@ export default function AdminCustomRequestsPage({
             const created  = new Date(req.createdAt).toLocaleDateString("ko-KR");
 
             return (
-              <Card key={req.id} className="border-gray-800 bg-gray-900">
+              <Card key={req.id} className="border-gray-200 bg-white">
                 {/* 상단: 상태 + 플랫폼 + 날짜 */}
                 <div className="flex items-center gap-2 flex-wrap mb-3">
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${cfg.cls}`}>{cfg.label}</span>
                   {req.platforms.map((p) => (
-                    <span key={p} className="rounded-full bg-gray-800 border border-gray-700 px-2 py-0.5 text-xs text-gray-300">{p}</span>
+                    <span key={p} className="rounded-full bg-gray-50 border border-gray-200 px-2 py-0.5 text-xs text-gray-500">{p}</span>
                   ))}
                   <span className="ml-auto text-xs text-gray-500">{created}</span>
                 </div>
@@ -111,13 +111,13 @@ export default function AdminCustomRequestsPage({
                 {/* 의뢰 정보 */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
-                    <h3 className="font-semibold text-white">{req.title}</h3>
-                    <p className="mt-1 text-xs text-gray-400 line-clamp-2">{req.publicDescription}</p>
+                    <h3 className="font-semibold text-gray-900">{req.title}</h3>
+                    <p className="mt-1 text-xs text-gray-500 line-clamp-2">{req.publicDescription}</p>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-500">
-                      <span>브랜드: <span className="text-gray-300">{req.brandName}</span></span>
-                      <span>업종: <span className="text-gray-300">{req.industry}</span></span>
-                      <span>납기: <span className="text-gray-300">{deadline}</span></span>
-                      <span>예산: <span className="text-accent-400 font-semibold">
+                      <span>브랜드: <span className="text-gray-500">{req.brandName}</span></span>
+                      <span>업종: <span className="text-gray-500">{req.industry}</span></span>
+                      <span>납기: <span className="text-gray-500">{deadline}</span></span>
+                      <span>예산: <span className="text-accent-700 font-semibold">
                         {req.budgetAmount ? `${req.budgetAmount.toLocaleString()}원` : req.budgetRange}
                       </span></span>
                     </div>
@@ -125,14 +125,14 @@ export default function AdminCustomRequestsPage({
 
                   <div>
                     <div className="text-xs text-gray-500 space-y-1">
-                      <div>구매자: <span className="text-gray-300">{buyer?.name ?? "알 수 없음"}</span>
+                      <div>구매자: <span className="text-gray-500">{buyer?.name ?? "알 수 없음"}</span>
                         <span className="ml-2 text-gray-600">{buyer?.email}</span>
                       </div>
-                      <div>담당자: <span className="text-gray-300">{req.contactName}</span>
+                      <div>담당자: <span className="text-gray-500">{req.contactName}</span>
                         <span className="ml-2 text-gray-600">{req.contactEmail}</span>
                       </div>
-                      <div>영상 길이: <span className="text-gray-300">{req.videoLength}</span></div>
-                      <div>납품 수량: <span className="text-gray-300">{req.deliveryCount}개</span></div>
+                      <div>영상 길이: <span className="text-gray-500">{req.videoLength}</span></div>
+                      <div>납품 수량: <span className="text-gray-500">{req.deliveryCount}개</span></div>
                     </div>
                   </div>
                 </div>
@@ -141,22 +141,22 @@ export default function AdminCustomRequestsPage({
                 {(req.videoStyle.length > 0 || req.tone.length > 0) && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {req.videoStyle.map((s) => (
-                      <span key={s} className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-xs text-blue-400">{s}</span>
+                      <span key={s} className="rounded-full bg-blue-50 border border-blue-500/20 px-2 py-0.5 text-xs text-blue-700">{s}</span>
                     ))}
                     {req.tone.map((t) => (
-                      <span key={t} className="rounded-full bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 text-xs text-purple-400">{t}</span>
+                      <span key={t} className="rounded-full bg-purple-50 border border-purple-500/20 px-2 py-0.5 text-xs text-purple-700">{t}</span>
                     ))}
                   </div>
                 )}
 
                 {/* 액션 버튼 (검토 중인 경우만) */}
                 {req.status === "pending" && (
-                  <div className="mt-4 flex gap-2 pt-3 border-t border-gray-800">
+                  <div className="mt-4 flex gap-2 pt-3 border-t border-gray-200">
                     <form action={async () => {
                       "use server";
                       await rejectCustomRequestAction(req.id);
                     }}>
-                      <button type="submit" className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/20 transition">
+                      <button type="submit" className="rounded-xl border border-red-400/30 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition">
                         반려
                       </button>
                     </form>
@@ -164,7 +164,7 @@ export default function AdminCustomRequestsPage({
                       "use server";
                       await approveCustomRequestAction(req.id);
                     }}>
-                      <button type="submit" className="rounded-xl bg-accent-400 px-4 py-2 text-xs font-bold text-black hover:bg-accent-500 transition">
+                      <button type="submit" className="rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 transition">
                         승인
                       </button>
                     </form>

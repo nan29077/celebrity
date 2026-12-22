@@ -25,7 +25,7 @@ const ROLE_OPTIONS = [
 
 const GRADIENT_OPTIONS = [
   { label: "퍼플→핑크 (기본)", value: "linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)" },
-  { label: "옐로우→레드",      value: "linear-gradient(135deg, #ff638e 0%, #ef4444 100%)" },
+  { label: "옐로우→레드",      value: "linear-gradient(135deg, #dc265c 0%, #ef4444 100%)" },
   { label: "블루→사이언",      value: "linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)" },
   { label: "그린→에메랄드",    value: "linear-gradient(135deg, #10b981 0%, #34d399 100%)" },
   { label: "다크",             value: "linear-gradient(135deg, #1f2937 0%, #374151 100%)" },
@@ -44,13 +44,13 @@ export default function SiteManagementPage() {
       <PageHeader title="사이트 관리" description="메인 빌딩의 기본 테마와 각 층의 소개를 관리합니다." />
 
       <Card>
-        <form action={updateTowerAction} className="space-y-6 text-white">
+        <form action={updateTowerAction} className="space-y-6 text-gray-900">
           <fieldset>
             <legend className="text-lg font-bold">빌딩 테마</legend>
-            <p className="mt-1 mb-4 text-sm text-white/60">처음 방문한 사람에게 보여 줄 테마입니다. 방문자가 직접 고른 테마는 해당 브라우저에 저장됩니다.</p>
+            <p className="mt-1 mb-4 text-sm text-gray-600">처음 방문한 사람에게 보여 줄 테마입니다. 방문자가 직접 고른 테마는 해당 브라우저에 저장됩니다.</p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               {themes.map(t => (
-                <label key={t.id} className="cursor-pointer overflow-hidden rounded-xl border border-white/15 has-[:checked]:border-accent-400 has-[:checked]:bg-accent-400/10">
+                <label key={t.id} className="cursor-pointer overflow-hidden rounded-xl border border-gray-200 has-[:checked]:border-accent-400 has-[:checked]:bg-accent-50">
                   <img alt="" src={"/building/" + t.id + "/preview.webp"} width={440} height={248} className="w-full" />
                   <span className="flex items-center gap-2 p-3 text-sm font-semibold">
                     <input type="radio" name="theme" value={t.id} defaultChecked={t.id === (s.tower?.theme ?? "spring")} className="accent-accent-400" />
@@ -62,12 +62,12 @@ export default function SiteManagementPage() {
           </fieldset>
           <div>
             <h2 className="text-lg font-bold">층별 소개</h2>
-            <p className="mb-3 text-sm text-white/60">층을 열어 제목과 내용을 바꿀 수 있습니다. 비워 두고 저장하면 기본 문구로 돌아갑니다.</p>
+            <p className="mb-3 text-sm text-gray-600">층을 열어 제목과 내용을 바꿀 수 있습니다. 비워 두고 저장하면 기본 문구로 돌아갑니다.</p>
             {floors.map((floor, i) => {
               const intro = s.tower?.introductions[floor.image] ?? floor;
               return (
-                <details key={floor.image} className="border-t border-white/10 py-3">
-                  <summary className="cursor-pointer font-semibold"><span className="mx-2 text-accent-400">{8-i}F</span>{floor.name}</summary>
+                <details key={floor.image} className="border-t border-gray-200 py-3">
+                  <summary className="cursor-pointer font-semibold"><span className="mx-2 text-accent-700">{8-i}F</span>{floor.name}</summary>
                   <div className="mt-3 space-y-3">
                     <Field label="제목"><Input maxLength={48} name={floor.image + "-title"} defaultValue={intro.title} /></Field>
                     <Field label="소개"><Textarea maxLength={240} name={floor.image + "-text"} rows={3} defaultValue={intro.text} /></Field>
@@ -82,8 +82,8 @@ export default function SiteManagementPage() {
 
       {/* ── 공지사항 ── */}
       <section>
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
-          <IconMegaphone size={16} className="text-brand-purple" />
+        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-gray-900">
+          <IconMegaphone size={16} className="text-accent-600" />
           공지사항 배너
         </h2>
         <Card>
@@ -99,7 +99,7 @@ export default function SiteManagementPage() {
             <SubmitButton size="sm">저장</SubmitButton>
           </form>
           {s.site_announcement && (
-            <div className="mt-4 rounded-xl bg-brand-purple/10 px-4 py-3 text-sm text-brand-purple">
+            <div className="mt-4 rounded-xl bg-accent-600/10 px-4 py-3 text-sm text-accent-600">
               <strong>현재 표시 중:</strong> {s.site_announcement}
             </div>
           )}
@@ -108,7 +108,7 @@ export default function SiteManagementPage() {
 
       {/* ── 배너 관리 ── */}
       <section>
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-gray-900">
           <IconGlobe size={16} className="text-brand-pink" />
           메인 배너 관리
         </h2>
@@ -126,9 +126,9 @@ export default function SiteManagementPage() {
                   style={{ background: b.gradient }}
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-white truncate">{b.title}</div>
-                  <div className="text-xs text-gray-400 truncate">{b.subtitle}</div>
-                  <div className="text-xs text-gray-400">CTA: {b.cta_label} → {b.cta_href}</div>
+                  <div className="font-semibold text-gray-900 truncate">{b.title}</div>
+                  <div className="text-xs text-gray-500 truncate">{b.subtitle}</div>
+                  <div className="text-xs text-gray-500">CTA: {b.cta_label} → {b.cta_href}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -176,7 +176,7 @@ export default function SiteManagementPage() {
               <Field label="배경 그라디언트">
                 <select
                   name="gradient"
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-brand-purple focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
                 >
                   {GRADIENT_OPTIONS.map((g) => (
                     <option key={g.value} value={g.value}>{g.label}</option>
@@ -197,7 +197,7 @@ export default function SiteManagementPage() {
 
       {/* ── 이용 방법 ── */}
       <section>
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-gray-900">
           <IconFilm size={16} className="text-blue-500" />
           이용 방법 블록 편집
         </h2>
@@ -205,7 +205,7 @@ export default function SiteManagementPage() {
           <form action={updateHowtoBlockAction} className="space-y-5">
             {howtoBlocks.map((b, i) => (
               <div key={i} className="rounded-xl border border-gray-100 p-4">
-                <div className="mb-3 text-xs font-bold text-gray-400 uppercase tracking-wide">블록 {i + 1}</div>
+                <div className="mb-3 text-xs font-bold text-gray-500 uppercase tracking-wide">블록 {i + 1}</div>
                 <div className="grid gap-3 sm:grid-cols-4">
                   <Field label="단계(숫자)">
                     <Input
@@ -219,7 +219,7 @@ export default function SiteManagementPage() {
                     <select
                       name={`blocks[${i}][role]`}
                       defaultValue={b.role}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-brand-purple focus:outline-none"
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
                     >
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>{r.label}</option>
@@ -246,7 +246,7 @@ export default function SiteManagementPage() {
 
       {/* ── 수익 현황 ── */}
       <section>
-        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
+        <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-gray-900">
           <IconBarChart size={16} className="text-green-600" />
           수익 현황 통계 편집
         </h2>
@@ -255,7 +255,7 @@ export default function SiteManagementPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               {revenueStats.map((st, i) => (
                 <div key={st.key} className="rounded-xl border border-gray-100 p-3 space-y-2">
-                  <div className="text-xs font-bold text-gray-400">{st.label}</div>
+                  <div className="text-xs font-bold text-gray-500">{st.label}</div>
                   <input type="hidden" name={`stats[${i}][key]`} value={st.key} />
                   <div className="grid grid-cols-3 gap-2">
                     <Field label="항목명">

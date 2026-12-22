@@ -62,7 +62,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
             {comments.length}
           </span>
         )}
-        <span className="text-gray-400 text-xs">{open ? "접기" : "펼치기"}</span>
+        <span className="text-gray-500 text-xs">{open ? "접기" : "펼치기"}</span>
       </button>
 
       {open && (
@@ -80,7 +80,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
                       <span className={["inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold", roleColor[cm.author_role] ?? ""].join(" ")}>
                         {roleLabel[cm.author_role] ?? cm.author_role}
                       </span>
-                      <span className="text-[10px] text-gray-400">
+                      <span className="text-[10px] text-gray-500">
                         {formatShortDateTime(cm.created_at)}
                       </span>
                     </div>
@@ -92,7 +92,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
               ))}
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-gray-200 p-3 text-center text-xs text-gray-400">
+            <div className="rounded-xl border border-dashed border-gray-200 p-3 text-center text-xs text-gray-500">
               아직 댓글이 없습니다.
             </div>
           )}
@@ -104,12 +104,12 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
               placeholder="관리자 댓글 입력..."
-              className="flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-purple/30"
+              className="flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600/30"
             />
             <button
               onClick={handleSend}
               disabled={isPending || !text.trim()}
-              className="rounded-xl bg-gradient-to-r from-brand-purple to-brand-pink px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               전송
             </button>

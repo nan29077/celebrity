@@ -79,7 +79,7 @@ export function CreatorSettingsForms({
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">표시 이름</dt>
-            <dd className="text-gray-900">{displayPreview} <span className="text-gray-400">({roleLabel})</span></dd>
+            <dd className="text-gray-900">{displayPreview} <span className="text-gray-500">({roleLabel})</span></dd>
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">이메일</dt>
@@ -91,11 +91,11 @@ export function CreatorSettingsForms({
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">추천 코드</dt>
-            <dd className="font-mono font-bold text-brand-purple">{referralCode}</dd>
+            <dd className="font-mono font-bold text-accent-600">{referralCode}</dd>
           </div>
           <div className="flex gap-4">
             <dt className="w-28 shrink-0 font-medium text-gray-500">가입일</dt>
-            <dd className="text-gray-400">{joinedAt}</dd>
+            <dd className="text-gray-500">{joinedAt}</dd>
           </div>
         </dl>
       </Card>

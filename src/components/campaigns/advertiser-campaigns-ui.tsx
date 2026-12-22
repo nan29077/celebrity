@@ -169,7 +169,7 @@ function ParticipantRow({
       {/* 참여자 헤더 */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-accent-400 to-accent-500 flex items-center justify-center text-xs font-bold text-white">
+          <div className="h-7 w-7 shrink-0 rounded-full bg-gradient-to-br from-rose-500 to-accent-600 flex items-center justify-center text-xs font-bold text-white">
             {creatorName.slice(0, 1)}
           </div>
           <span className="font-semibold text-sm text-gray-800 truncate">{creatorName}</span>
@@ -209,7 +209,7 @@ function ParticipantRow({
               <button
                 onClick={() => review("approve")}
                 disabled={isPending}
-                className="flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
+                className="flex items-center gap-1 rounded-lg bg-accent-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
               >
                 <IconCheck size={11} /> 선발 승인
               </button>
@@ -229,7 +229,7 @@ function ParticipantRow({
               <button
                 onClick={() => review("approve")}
                 disabled={isPending}
-                className="flex items-center gap-1 rounded-lg bg-accent-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
+                className="flex items-center gap-1 rounded-lg bg-accent-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
               >
                 <IconCheck size={11} /> 영상 승인
               </button>
@@ -476,7 +476,7 @@ function CampaignCard({
                 {CAMPAIGN_STATUS_LABELS[c.status] ?? c.status}
               </span>
               {pendingCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-bold text-white">
                   <IconClock size={11} /> 검토 대기 {pendingCount}건
                 </span>
               )}
@@ -488,19 +488,19 @@ function CampaignCard({
             >
               {c.title}
             </a>
-            <p className="mt-0.5 text-xs text-gray-400">
+            <p className="mt-0.5 text-xs text-gray-500">
               {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
               {c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} ·{" "}
               배포 {c.distribution_count}건
               {(c.video_production_count ?? 0) > 0 && ` · 영상제작 ${c.video_production_count}건`}
             </p>
             {c.brand_name && (
-              <p className="mt-0.5 text-xs text-gray-400">브랜드: {c.brand_name}</p>
+              <p className="mt-0.5 text-xs text-gray-500">브랜드: {c.brand_name}</p>
             )}
           </div>
           <div className="text-right shrink-0">
             <div className="text-base font-bold text-gray-900">{formatKRW(c.total_cost)}</div>
-            <div className="text-[10px] text-gray-400 mt-0.5">총 예산</div>
+            <div className="text-[10px] text-gray-500 mt-0.5">총 예산</div>
           </div>
         </div>
 
@@ -537,7 +537,7 @@ function CampaignCard({
       {expanded && isActive && (
         <div className="border-t border-gray-100 px-5 pb-5 pt-4 space-y-4">
           {totalParticipants === 0 && (
-            <p className="text-sm text-gray-400 italic text-center py-3">아직 참여 신청자가 없습니다.</p>
+            <p className="text-sm text-gray-500 italic text-center py-3">아직 참여 신청자가 없습니다.</p>
           )}
 
           {/* 영상제작 참여자 */}
@@ -642,7 +642,7 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
                 {count}
               </span>
               {badge > 0 && (
-                <span className="absolute -top-1 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[9px] font-bold text-white">
+                <span className="absolute -top-1 right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-600 px-1 text-[9px] font-bold text-white">
                   {badge}
                 </span>
               )}
@@ -662,12 +662,12 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
       {/* 캠페인 목록 */}
       {displayRows.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-200 py-14 text-center">
-          <IconPlus size={28} className="mx-auto mb-2 text-gray-300" strokeWidth={1.5} />
-          <p className="font-semibold text-gray-400">
+          <IconPlus size={28} className="mx-auto mb-2 text-gray-500" strokeWidth={1.5} />
+          <p className="font-semibold text-gray-500">
             {tab === "active" ? "진행 중인 캠페인이 없습니다" : "진행 예정 캠페인이 없습니다"}
           </p>
           {tab === "active" && (
-            <p className="mt-1 text-sm text-gray-400">캠페인을 만들면 관리자 승인 후 여기에 표시됩니다.</p>
+            <p className="mt-1 text-sm text-gray-500">캠페인을 만들면 관리자 승인 후 여기에 표시됩니다.</p>
           )}
         </div>
       ) : (

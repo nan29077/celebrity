@@ -71,7 +71,7 @@ export default function MemberDetailPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/admin/members" className="text-sm text-gray-400 hover:text-gray-700">← 회원 목록</Link>
+        <Link href="/admin/members" className="text-sm text-gray-500 hover:text-gray-700">← 회원 목록</Link>
       </div>
       <PageHeader
         title={`${member.name}`}
@@ -81,7 +81,7 @@ export default function MemberDetailPage({
       {/* 프로필 카드 */}
       <Card>
         <div className="flex flex-wrap items-start gap-6">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-purple to-brand-pink text-2xl font-extrabold text-white">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-accent-600 text-2xl font-extrabold text-white">
             {member.name.slice(0, 1)}
           </div>
           <div className="flex-1 min-w-0">
@@ -101,7 +101,7 @@ export default function MemberDetailPage({
               {referrer && (
                 <span className="flex items-center gap-1.5">
                   <IconUsers size={13} />
-                  추천인: <Link href={`/admin/members/${referrer.id}`} className="text-brand-purple hover:underline">{referrer.name}</Link>
+                  추천인: <Link href={`/admin/members/${referrer.id}`} className="text-accent-600 hover:underline">{referrer.name}</Link>
                 </span>
               )}
               {referrals.length > 0 && (
@@ -139,16 +139,16 @@ export default function MemberDetailPage({
         <Card>
           <div className="mb-4 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-bold text-gray-900">
-              <IconCreditCard size={15} className="text-brand-purple" />
+              <IconCreditCard size={15} className="text-accent-600" />
               서비스 이용대금 결제 ({svcOrders.length}건)
             </h3>
             <Link href={`/admin/service-payments?q=${encodeURIComponent(member.email)}`} className="text-xs font-semibold text-accent-500 hover:underline">관리 페이지에서 보기 →</Link>
           </div>
           <div className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-            <div><div className="text-xs text-gray-400">누적 결제</div><div className="font-bold text-gray-800">{formatKRW(svcPaid)}</div></div>
-            <div><div className="text-xs text-gray-400">입금 대기</div><div className="font-bold text-gray-800">{svcAwaiting.length}건 · {formatKRW(svcAwaiting.reduce((s, o) => s + o.total_amount, 0))}</div></div>
-            <div><div className="text-xs text-gray-400">보유 상품권 잔액</div><div className="font-bold text-gray-800">{formatKRW(svcGiftBal)}</div></div>
-            <div><div className="text-xs text-gray-400">전용 가상계좌</div><div className="font-mono text-xs font-bold text-gray-800">{svcVa ? `${svcVa.bank_name} ${svcVa.account_no}` : "미발급"}</div></div>
+            <div><div className="text-xs text-gray-500">누적 결제</div><div className="font-bold text-gray-800">{formatKRW(svcPaid)}</div></div>
+            <div><div className="text-xs text-gray-500">입금 대기</div><div className="font-bold text-gray-800">{svcAwaiting.length}건 · {formatKRW(svcAwaiting.reduce((s, o) => s + o.total_amount, 0))}</div></div>
+            <div><div className="text-xs text-gray-500">보유 상품권 잔액</div><div className="font-bold text-gray-800">{formatKRW(svcGiftBal)}</div></div>
+            <div><div className="text-xs text-gray-500">전용 가상계좌</div><div className="font-mono text-xs font-bold text-gray-800">{svcVa ? `${svcVa.bank_name} ${svcVa.account_no}` : "미발급"}</div></div>
           </div>
           {svcOrders.length > 0 ? (
             <div className="space-y-2">
@@ -158,7 +158,7 @@ export default function MemberDetailPage({
                   <div key={o.id} className="flex items-center gap-3 text-sm">
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-gray-700">{o.items[0]?.service_name}{o.items.length > 1 ? ` 외 ${o.items.length - 1}건` : ""}</div>
-                      <div className="text-xs text-gray-400">{o.order_no} · {SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method} · {ago(o.created_at)}</div>
+                      <div className="text-xs text-gray-500">{o.order_no} · {SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method} · {ago(o.created_at)}</div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-gray-800">{o.total_amount ? formatKRW(o.total_amount) : "-"}</div>
@@ -168,7 +168,7 @@ export default function MemberDetailPage({
                 );
               })}
             </div>
-          ) : <p className="text-sm text-gray-400">서비스 이용대금 결제 내역이 없습니다.</p>}
+          ) : <p className="text-sm text-gray-500">서비스 이용대금 결제 내역이 없습니다.</p>}
         </Card>
       )}
 
@@ -184,13 +184,13 @@ export default function MemberDetailPage({
           {/* 영상 */}
           <Card>
             <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
-              <IconFilm size={15} className="text-brand-purple" />
+              <IconFilm size={15} className="text-accent-600" />
               등록 영상 ({videos.length}개)
             </h3>
             {videos.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-gray-400 border-b">
+                  <thead className="text-left text-xs text-gray-500 border-b">
                     <tr><th className="pb-2">제목</th><th className="pb-2">플랫폼</th><th className="pb-2">가격</th><th className="pb-2">상태</th><th className="pb-2">등록일</th></tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
@@ -198,19 +198,19 @@ export default function MemberDetailPage({
                       <tr key={v.id}>
                         <td className="py-2 font-medium text-gray-800 max-w-[200px] truncate">{v.title}</td>
                         <td className="py-2 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
-                        <td className="py-2 font-semibold text-brand-purple">{formatKRW(v.price)}</td>
+                        <td className="py-2 font-semibold text-accent-600">{formatKRW(v.price)}</td>
                         <td className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(v.status)]}`}>
                             {statusLabel(v.status)}
                           </span>
                         </td>
-                        <td className="py-2 text-xs text-gray-400">{formatDate(v.created_at)}</td>
+                        <td className="py-2 text-xs text-gray-500">{formatDate(v.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            ) : <p className="text-sm text-gray-400">등록된 영상이 없습니다.</p>}
+            ) : <p className="text-sm text-gray-500">등록된 영상이 없습니다.</p>}
           </Card>
 
           {/* SNS */}
@@ -247,7 +247,7 @@ export default function MemberDetailPage({
                   <div key={t.id} className="flex items-center gap-3">
                     <div className="flex-1">
                       <div className="text-sm text-gray-700">{WALLET_TX_TYPE_LABELS[t.type] ?? t.type}</div>
-                      <div className="text-xs text-gray-400">{ago(t.created_at)}</div>
+                      <div className="text-xs text-gray-500">{ago(t.created_at)}</div>
                     </div>
                     <span className={`text-sm font-bold ${t.amount >= 0 ? "text-green-600" : "text-red-500"}`}>
                       {t.amount >= 0 ? "+" : ""}{formatKRW(t.amount)}
@@ -262,7 +262,7 @@ export default function MemberDetailPage({
           {payouts.length > 0 && (
             <Card>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
-                <IconCreditCard size={15} className="text-brand-purple" />
+                <IconCreditCard size={15} className="text-accent-600" />
                 출금 신청 내역 ({payouts.length}건)
               </h3>
               <div className="space-y-2.5">
@@ -270,7 +270,7 @@ export default function MemberDetailPage({
                   <div key={p.id} className="flex items-center gap-3">
                     <div className="flex-1">
                       <div className="text-sm text-gray-700">{p.bank_name} {p.bank_account_number}</div>
-                      <div className="text-xs text-gray-400">{formatDate(p.requested_at)}</div>
+                      <div className="text-xs text-gray-500">{formatDate(p.requested_at)}</div>
                     </div>
                     <div className="text-right">
                       <div className="font-bold text-gray-800">{formatKRW(p.amount)}</div>
@@ -302,7 +302,7 @@ export default function MemberDetailPage({
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-gray-400 border-b">
+                  <thead className="text-left text-xs text-gray-500 border-b">
                     <tr><th className="pb-2">제목</th><th className="pb-2">유형</th><th className="pb-2">금액</th><th className="pb-2">상태</th></tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
@@ -310,7 +310,7 @@ export default function MemberDetailPage({
                       <tr key={c.id}>
                         <td className="py-2 font-medium text-gray-800 max-w-[200px] truncate">{c.title}</td>
                         <td className="py-2 text-gray-500">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</td>
-                        <td className="py-2 font-semibold text-brand-purple">{formatKRW(c.total_cost)}</td>
+                        <td className="py-2 font-semibold text-accent-600">{formatKRW(c.total_cost)}</td>
                         <td className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(c.status)]}`}>
                             {statusLabel(c.status)}
@@ -327,7 +327,7 @@ export default function MemberDetailPage({
           {recentPt.length > 0 && (
             <Card>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
-                <IconCreditCard size={15} className="text-brand-purple" />
+                <IconCreditCard size={15} className="text-accent-600" />
                 포인트 거래 내역
               </h3>
               <div className="space-y-2.5">
@@ -335,7 +335,7 @@ export default function MemberDetailPage({
                   <div key={t.id} className="flex items-center gap-3">
                     <div className="flex-1">
                       <div className="text-sm text-gray-700">{POINT_TX_TYPE_LABELS[t.type] ?? t.type}{t.memo ? ` · ${t.memo}` : ""}</div>
-                      <div className="text-xs text-gray-400">{ago(t.created_at)}</div>
+                      <div className="text-xs text-gray-500">{ago(t.created_at)}</div>
                     </div>
                     <span className={`text-sm font-bold ${t.amount > 0 ? "text-green-600" : "text-orange-600"}`}>
                       {t.amount > 0 ? "+" : ""}{formatPoint(t.amount)}
@@ -349,14 +349,14 @@ export default function MemberDetailPage({
           {member.advertiser_type === "execution_company" && (
             <Card>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
-                <IconBuilding size={15} className="text-brand-purple" />
+                <IconBuilding size={15} className="text-accent-600" />
                 하위 대행사
               </h3>
               {db.profiles.filter((p) => p.parent_advertiser_id === member.id).map((a) => (
                 <Link key={a.id} href={`/admin/members/${a.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-gray-50">
                   <div className="h-7 w-7 shrink-0 flex items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-600">{a.name.slice(0,1)}</div>
                   <div className="flex-1 text-sm font-medium text-gray-800">{a.name}</div>
-                  <span className="text-xs text-brand-purple hover:underline">상세보기 →</span>
+                  <span className="text-xs text-accent-600 hover:underline">상세보기 →</span>
                 </Link>
               ))}
             </Card>

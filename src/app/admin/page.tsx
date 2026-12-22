@@ -1,21 +1,19 @@
-import { PageHeader, StatCard, Card, LinkButton } from "@/components/ui";
+import { Users, Video, Building2, ShoppingBag } from "lucide-react";
+import { Welcome, Trend, Metrics, Shortcuts } from "@/components/dashboard";
+import { StatCard, Card, LinkButton } from "@/components/ui";
 import { adminStats } from "@/lib/queries";
-import { formatKRW, formatPoint } from "@/lib/money";
+import { formatKRW } from "@/lib/money";
 import { getDb } from "@/lib/db";
-import { statusLabel, statusTone, CAMPAIGN_TYPE_LABELS, POINT_TX_TYPE_LABELS } from "@/lib/labels";
-import {
-  IconUsers, IconFilm, IconMegaphone, IconBarChart,
-  IconShield, IconCheckCircle, IconTrendingUp, IconDollarSign,
-  IconCreditCard, IconClipboard, IconBuilding, IconZap,
-} from "@/components/icons";
+import { statusLabel, statusTone, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
+import { IconUsers, IconFilm, IconMegaphone, IconBarChart, IconShield, IconDollarSign, IconCreditCard, IconClipboard, IconBuilding, IconZap } from "@/components/icons";
 
 const toneClass: Record<string, string> = {
-  gray:   "bg-white/10 text-white/60",
-  green:  "bg-green-500/20 text-green-400",
-  yellow: "bg-accent-500/20 text-accent-400",
-  red:    "bg-red-500/20 text-red-400",
-  blue:   "bg-blue-500/20 text-blue-400",
-  purple: "bg-purple-500/20 text-purple-400",
+  gray:   "bg-gray-100 text-gray-600",
+  green:  "bg-green-50 text-green-700",
+  yellow: "bg-accent-50 text-accent-700",
+  red:    "bg-red-50 text-red-700",
+  blue:   "bg-blue-50 text-blue-700",
+  purple: "bg-purple-50 text-purple-700",
 };
 
 export default function AdminDashboard() {
@@ -58,7 +56,7 @@ export default function AdminDashboard() {
     .reduce((sum, t) => sum + t.amount, 0);
 
   const roleLabelMap: Record<string, string> = {
-    creator: "크리에이터", advertiser: "광고주",
+    creator: "크리에이터", advertiser: "광고주", buyer: "구매자",
   };
 
   const now = new Date();
@@ -70,82 +68,33 @@ export default function AdminDashboard() {
     return `${days}일 전`;
   }
 
+  const pending = pendingVideos.length + pendingCampaigns.length + pendingPayouts.length + pendingDeposits.length + pendingQuotes.length;
   return (
-    <div className="space-y-8">
-      <PageHeader title="관리자 대시보드" description="플랫폼 전체 현황을 한눈에 확인하세요." />
-
-      {/* 처리 대기 알림 */}
-      {(pendingVideos.length > 0 || pendingCampaigns.length > 0 || pendingPayouts.length > 0 || pendingDeposits.length > 0 || pendingQuotes.length > 0) && (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {pendingVideos.length > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-accent-500/30 bg-accent-500/10 px-4 py-3">
-              <IconFilm size={18} className="shrink-0 text-accent-400" />
-              <div className="flex-1">
-                <div className="text-sm font-bold text-accent-300">영상 승인 대기</div>
-                <div className="text-xs text-accent-400/70">{pendingVideos.length}건 처리 필요</div>
-              </div>
-              <LinkButton href="/admin/videos" size="sm" variant="outline">처리</LinkButton>
-            </div>
-          )}
-          {pendingCampaigns.length > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-purple-500/30 bg-purple-500/10 px-4 py-3">
-              <IconMegaphone size={18} className="shrink-0 text-purple-400" />
-              <div className="flex-1">
-                <div className="text-sm font-bold text-purple-300">캠페인 검토 대기</div>
-                <div className="text-xs text-purple-400/70">{pendingCampaigns.length}건 심사 필요</div>
-              </div>
-              <LinkButton href="/admin/campaigns" size="sm" variant="outline">처리</LinkButton>
-            </div>
-          )}
-          {pendingPayouts.length > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-green-500/30 bg-green-500/10 px-4 py-3">
-              <IconDollarSign size={18} className="shrink-0 text-green-400" />
-              <div className="flex-1">
-                <div className="text-sm font-bold text-green-300">출금 신청</div>
-                <div className="text-xs text-green-400/70">{pendingPayouts.length}건 · {formatKRW(pendingPayoutAmt)}</div>
-              </div>
-              <LinkButton href="/admin/payouts" size="sm" variant="outline">처리</LinkButton>
-            </div>
-          )}
-          {pendingDeposits.length > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3">
-              <IconCreditCard size={18} className="shrink-0 text-blue-400" />
-              <div className="flex-1">
-                <div className="text-sm font-bold text-blue-300">서비스 이용대금 입금 대기</div>
-                <div className="text-xs text-blue-400/70">{pendingDeposits.length}건 · {formatKRW(pendingDepositAmt)}</div>
-              </div>
-              <LinkButton href="/admin/service-payments" size="sm" variant="outline">확인</LinkButton>
-            </div>
-          )}
-          {pendingQuotes.length > 0 && (
-            <div className="flex items-center gap-3 rounded-xl border border-pink-500/30 bg-pink-500/10 px-4 py-3">
-              <IconClipboard size={18} className="shrink-0 text-pink-400" />
-              <div className="flex-1">
-                <div className="text-sm font-bold text-pink-300">서비스 견적 요청</div>
-                <div className="text-xs text-pink-400/70">{pendingQuotes.length}건 견적 필요</div>
-              </div>
-              <LinkButton href="/admin/service-payments" size="sm" variant="outline">처리</LinkButton>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 회원 통계 */}
-      <div>
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
-          <IconUsers size={16} className="text-brand-purple" />
-          회원 현황
-        </h2>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="총 회원 수" value={`${s.totalMembers}명`} accent="purple" />
-          <StatCard label="크리에이터" value={`${s.creators}명`} accent="pink" />
-          <StatCard label="광고주" value={`${s.advertisers}명`} accent="gray" />
-        </div>
+    <div className="dash">
+      <Welcome room="about" label="Admin Center" title="셀러브리티 운영 현황"
+        description={<>확인이 필요한 요청이 <strong>{pending}건</strong> 있어요.</>}
+        primary={["사이트 관리", "/admin/site"]} secondary={["운영 정책", "/admin/settings"]} />
+      <Metrics items={[
+        [Users, "전체 회원", s.totalMembers + "명", "/admin/members"],
+        [Video, "크리에이터", s.creators + "명", "/admin/members?tab=creator"],
+        [Building2, "광고주", s.advertisers + "명", "/admin/members?tab=advertiser"],
+        [ShoppingBag, "구매자", s.buyers + "명", "/admin/members?tab=buyer"],
+      ]} />
+      <div className="dash-charts">
+        <Trend initialDays={90} title="신규 가입" unit="명" rows={db.profiles.filter(p => p.role !== "admin")
+          .map(p => ({ created_at: p.created_at, amount: 1 }))} />
+        <Shortcuts title="처리 대기" items={[
+          ["영상 승인", pendingVideos.length + "건", "/admin/videos"],
+          ["캠페인 검토", pendingCampaigns.length + "건", "/admin/campaigns"],
+          ["출금 신청", (pendingPayoutAmt ? formatKRW(pendingPayoutAmt) + " · " : "") + pendingPayouts.length + "건", "/admin/payouts"],
+          ["입금 확인", (pendingDepositAmt ? formatKRW(pendingDepositAmt) + " · " : "") + pendingDeposits.length + "건", "/admin/service-payments"],
+          ["견적 요청", pendingQuotes.length + "건", "/admin/service-payments"],
+        ]} />
       </div>
 
       {/* 콘텐츠 & 광고 통계 */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-gray-900">
           <IconFilm size={16} className="text-brand-pink" />
           콘텐츠 & 광고
         </h2>
@@ -159,7 +108,7 @@ export default function AdminDashboard() {
 
       {/* 재무 현황 */}
       <div>
-        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-white">
+        <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-gray-900">
           <IconBarChart size={16} className="text-green-600" />
           재무 현황
         </h2>
@@ -175,8 +124,8 @@ export default function AdminDashboard() {
         {/* 최근 가입 회원 */}
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              <IconUsers size={15} className="text-brand-purple" />
+            <h3 className="flex items-center gap-2 font-bold text-gray-900">
+              <IconUsers size={15} className="text-accent-600" />
               최근 가입 회원
             </h3>
             <LinkButton href="/admin/members" size="sm" variant="ghost">전체 보기</LinkButton>
@@ -184,23 +133,23 @@ export default function AdminDashboard() {
           <div className="space-y-2.5">
             {recentMembers.map((m) => (
               <div key={m.id} className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-purple to-brand-pink text-xs font-bold text-white">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500 to-accent-600 text-xs font-bold text-white">
                   {m.name.slice(0, 1)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="truncate text-sm font-semibold text-white">{m.name}</div>
-                  <div className="text-xs text-white/40">{m.email}</div>
+                  <div className="truncate text-sm font-semibold text-gray-900">{m.name}</div>
+                  <div className="text-xs text-gray-500">{m.email}</div>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(m.status)]}`}>
                     {roleLabelMap[m.role] ?? m.role}
                   </span>
-                  <span className="text-xs text-white/40">{daysAgo(m.created_at)}</span>
+                  <span className="text-xs text-gray-500">{daysAgo(m.created_at)}</span>
                 </div>
               </div>
             ))}
             {recentMembers.length === 0 && (
-              <p className="text-sm text-white/40">등록된 회원이 없습니다.</p>
+              <p className="text-sm text-gray-500">등록된 회원이 없습니다.</p>
             )}
           </div>
         </Card>
@@ -208,7 +157,7 @@ export default function AdminDashboard() {
         {/* 최근 캠페인 */}
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
+            <h3 className="flex items-center gap-2 font-bold text-gray-900">
               <IconMegaphone size={15} className="text-brand-pink" />
               최근 캠페인
             </h3>
@@ -221,8 +170,8 @@ export default function AdminDashboard() {
                   <IconMegaphone size={14} className="text-yellow-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="truncate text-sm font-semibold text-white">{c.title}</div>
-                  <div className="text-xs text-white/40">{CAMPAIGN_TYPE_LABELS[c.campaign_type]} · {formatKRW(c.total_cost)}</div>
+                  <div className="truncate text-sm font-semibold text-gray-900">{c.title}</div>
+                  <div className="text-xs text-gray-500">{CAMPAIGN_TYPE_LABELS[c.campaign_type]} · {formatKRW(c.total_cost)}</div>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(c.status)]}`}>
                   {statusLabel(c.status)}
@@ -230,7 +179,7 @@ export default function AdminDashboard() {
               </div>
             ))}
             {recentCampaigns.length === 0 && (
-              <p className="text-sm text-white/40">등록된 캠페인이 없습니다.</p>
+              <p className="text-sm text-gray-500">등록된 캠페인이 없습니다.</p>
             )}
           </div>
         </Card>
@@ -239,18 +188,18 @@ export default function AdminDashboard() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* 광고주 구성 */}
         <Card>
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <IconBuilding size={15} className="text-brand-purple" />
+          <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+            <IconBuilding size={15} className="text-accent-600" />
             광고주 구성
           </h3>
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl bg-accent-500/10 px-4 py-3">
-              <div className="text-sm font-semibold text-accent-300">실행사</div>
-              <div className="text-xl font-extrabold text-accent-400">{s.executionCompanies}곳</div>
+            <div className="flex items-center justify-between rounded-xl bg-accent-50 px-4 py-3">
+              <div className="text-sm font-semibold text-accent-700">실행사</div>
+              <div className="text-xl font-extrabold text-accent-700">{s.executionCompanies}곳</div>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-orange-500/10 px-4 py-3">
-              <div className="text-sm font-semibold text-orange-300">대행사</div>
-              <div className="text-xl font-extrabold text-orange-400">{s.agencies}곳</div>
+            <div className="flex items-center justify-between rounded-xl bg-orange-50 px-4 py-3">
+              <div className="text-sm font-semibold text-orange-700">대행사</div>
+              <div className="text-xl font-extrabold text-orange-700">{s.agencies}곳</div>
             </div>
           </div>
           <div className="mt-3">
@@ -260,15 +209,15 @@ export default function AdminDashboard() {
 
         {/* 플랫폼별 캠페인 */}
         <Card>
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
+          <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
             <IconZap size={15} className="text-brand-pink" />
             플랫폼별 캠페인
           </h3>
           <div className="space-y-3">
             {[
-              { key: "youtube", label: "YouTube Shorts", color: "bg-red-500/20 text-red-400 border-red-500/30" },
-              { key: "instagram", label: "Instagram Reels", color: "bg-pink-500/20 text-pink-400 border-pink-500/30" },
-              { key: "tiktok", label: "TikTok", color: "bg-white/10 text-white/60 border-white/10" },
+              { key: "youtube", label: "YouTube Shorts", color: "bg-red-50 text-red-700 border-red-500/30" },
+              { key: "instagram", label: "Instagram Reels", color: "bg-pink-50 text-pink-700 border-pink-500/30" },
+              { key: "tiktok", label: "TikTok", color: "bg-gray-100 text-gray-600 border-gray-200" },
             ].map(({ key, label, color }) => {
               const count = platformCount[key] ?? 0;
               const total = db.ad_campaigns.length || 1;
@@ -277,10 +226,10 @@ export default function AdminDashboard() {
                 <div key={key}>
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${color}`}>{label}</span>
-                    <span className="font-bold text-white/70">{count}건</span>
+                    <span className="font-bold text-gray-600">{count}건</span>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-white/10">
-                    <div className="h-1.5 rounded-full bg-gradient-to-r from-brand-purple to-brand-pink" style={{ width: `${pct}%` }} />
+                  <div className="h-1.5 w-full rounded-full bg-gray-100">
+                    <div className="h-1.5 rounded-full bg-gradient-to-r from-rose-500 to-accent-600" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -290,8 +239,8 @@ export default function AdminDashboard() {
 
         {/* 빠른 실행 */}
         <Card>
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <IconShield size={15} className="text-brand-purple" />
+          <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+            <IconShield size={15} className="text-accent-600" />
             빠른 실행
           </h3>
           <div className="space-y-2">
@@ -306,9 +255,9 @@ export default function AdminDashboard() {
               <a
                 key={href}
                 href={href}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-white/70 transition hover:bg-white/5"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-accent-50"
               >
-                <Icon size={15} className="shrink-0 text-white/40" />
+                <Icon size={15} className="shrink-0 text-gray-500" />
                 <span className="flex-1">{label}</span>
                 {badge > 0 && (
                   <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{badge}</span>

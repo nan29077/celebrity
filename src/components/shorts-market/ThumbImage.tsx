@@ -1,9 +1,9 @@
 "use client";
 
 // 썸네일이 없거나 로드 실패 시 사용할 fallback 이미지 (세로형 9:16 비율)
-const FALLBACK_PORTRAIT = "https://images.unsplash.com/photo-1611162616305-c69b3fa7fbe0?w=400&h=711&fit=crop&q=80";
+const FALLBACK_PORTRAIT = "/building/spring/commerce.webp";
 // 가로형 16:9 fallback
-const FALLBACK_LANDSCAPE = "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=640&h=360&fit=crop&q=80";
+const FALLBACK_LANDSCAPE = "/building/spring/studio.webp";
 
 interface ThumbImageProps {
   src: string;
@@ -17,7 +17,7 @@ export function ThumbImage({ src, alt, className, portrait = false }: ThumbImage
 
   function handleError(e: React.SyntheticEvent<HTMLImageElement>) {
     const img = e.currentTarget;
-    if (img.src !== fallback) {
+    if (img.getAttribute("src") !== fallback) {
       img.onerror = null;
       img.src = fallback;
     }

@@ -62,7 +62,7 @@ export default function AdminAiStoryPage() {
       <div>
         <h2 className="mb-3 text-base font-bold text-gray-900">동화 제작 의뢰 (AI스토리 출처)</h2>
         {stories.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-400">
+          <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-500">
             연동된 동화 제작 의뢰가 없습니다.
           </div>
         ) : (

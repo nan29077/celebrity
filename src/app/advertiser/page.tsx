@@ -1,22 +1,20 @@
+import { Coins, ChartNoAxesCombined, Megaphone, Radio } from "lucide-react";
+import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, StatCard, Card, LinkButton } from "@/components/ui";
+import { Card, LinkButton } from "@/components/ui";
 import { formatKRW, formatPoint } from "@/lib/money";
 import { ADVERTISER_TYPE_LABELS } from "@/lib/schema";
 import { statusLabel, statusTone, CAMPAIGN_TYPE_LABELS, POINT_TX_TYPE_LABELS } from "@/lib/labels";
-import {
-  IconMegaphone, IconBarChart, IconDollarSign, IconZap,
-  IconCheckCircle, IconBuilding, IconTrendingUp, IconUsers,
-  IconGlobe, IconCreditCard,
-} from "@/components/icons";
+import { IconMegaphone, IconBarChart, IconDollarSign, IconZap, IconUsers, IconGlobe } from "@/components/icons";
 
 const toneClass: Record<string, string> = {
-  gray:   "bg-white/10 text-white/60",
-  green:  "bg-green-500/20 text-green-400",
-  yellow: "bg-accent-500/20 text-accent-400",
-  red:    "bg-red-500/20 text-red-400",
-  blue:   "bg-blue-500/20 text-blue-400",
-  purple: "bg-purple-500/20 text-purple-400",
+  gray:   "bg-gray-100 text-gray-600",
+  green:  "bg-green-50 text-green-700",
+  yellow: "bg-accent-50 text-accent-700",
+  red:    "bg-red-50 text-red-700",
+  blue:   "bg-blue-50 text-blue-700",
+  purple: "bg-purple-50 text-purple-700",
 };
 
 export default function AdvertiserDashboard() {
@@ -82,89 +80,37 @@ export default function AdvertiserDashboard() {
   const typeLabel = user.advertiser_type ? ADVERTISER_TYPE_LABELS[user.advertiser_type] : "";
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={`${user.name}`}
-        description={`${typeLabel} 대시보드 · 총 집행액 ${formatKRW(totalSpend)}`}
-      />
-
-      {/* 대행사 상위 실행사 안내 */}
-      {isAgency && parentCompany && (
-        <div className="flex items-center gap-3 rounded-xl border border-orange-500/30 bg-orange-500/10 px-4 py-3">
-          <IconBuilding size={16} className="shrink-0 text-orange-400" />
-          <div className="text-sm text-orange-300">
-            상위 실행사: <span className="font-bold">{parentCompany.name}</span>
-            <span className="ml-2 text-orange-400">· 연동된 계층 광고주 계정입니다.</span>
-          </div>
-        </div>
-      )}
-
-      {/* 주요 지표 */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="포인트 잔액" value={formatPoint(balance)} accent="purple" />
-        <StatCard label="전체 캠페인" value={`${campaigns.length}건`} accent="pink" />
-        <StatCard label="진행중 캠페인" value={`${campStats.active}건`} accent="yellow" />
-        <StatCard label="총 집행액" value={formatKRW(totalSpend)} accent="gray" />
+    <div className="dash">
+      <Welcome room={isAgency ? "sellers" : "consult"} label={isAgency ? "Agency Desk" : "Campaign Studio"}
+        title={user.name + "님, 반가워요!"}
+        description={<>{isAgency && parentCompany ? parentCompany.name + " 소속 " : ""}{typeLabel} · 진행 중인 캠페인 <strong>{campStats.active}건</strong></>}
+        primary={["새 캠페인 만들기", "/advertiser/campaigns/new"]} secondary={["포인트 충전", "/advertiser/points"]} />
+      <Metrics items={[
+        [Coins, "포인트 잔액", formatPoint(balance), "/advertiser/points"],
+        [Megaphone, "전체 캠페인", campaigns.length + "건", "/advertiser/campaigns"],
+        [Radio, "진행 중 캠페인", campStats.active + "건", "/advertiser/campaigns"],
+        [ChartNoAxesCombined, "총 집행액", formatKRW(totalSpend), "/advertiser/points"],
+      ]} />
+      <div className="dash-charts">
+        <Trend title="광고 집행액" unit="원" rows={db.point_transactions
+          .filter(t => t.advertiser_id === user.id && t.type === "spend")
+          .map(t => ({ created_at: t.created_at, amount: Math.abs(t.amount) }))} />
+        <Breakdown title="캠페인 현황" href="/advertiser/campaigns" total={campaigns.length} data={[
+          ["진행 중", campStats.active], ["검토 대기", campStats.review],
+          ["완료", campStats.completed], ["작성·충전 대기", campStats.draft],
+        ]} />
       </div>
-
-      {/* 캠페인 상태 요약 + 포인트 요약 */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              <IconMegaphone size={15} className="text-brand-pink" />
-              캠페인 현황
-            </h3>
-            <LinkButton href="/advertiser/campaigns" size="sm" variant="ghost">전체 보기</LinkButton>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: "진행중",    count: campStats.active,    bg: "bg-blue-500/10",   text: "text-blue-400",   border: "border-blue-500/20" },
-              { label: "완료",      count: campStats.completed, bg: "bg-green-500/10",  text: "text-green-400",  border: "border-green-500/20" },
-              { label: "심사중",    count: campStats.review,    bg: "bg-accent-500/10", text: "text-accent-400", border: "border-accent-500/20" },
-              { label: "임시저장",  count: campStats.draft,     bg: "bg-white/5",   text: "text-white/60",   border: "border-white/10" },
-            ].map(({ label, count, bg, text, border }) => (
-              <div key={label} className={`rounded-xl border ${border} ${bg} p-3 text-center`}>
-                <div className={`text-2xl font-extrabold ${text}`}>{count}</div>
-                <div className={`mt-0.5 text-xs font-semibold ${text}`}>{label}</div>
-              </div>
-            ))}
-          </div>
-          <LinkButton href="/advertiser/campaigns/new" size="sm" className="mt-4 w-full">+ 새 캠페인 만들기</LinkButton>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              <IconCreditCard size={15} className="text-brand-purple" />
-              포인트 현황
-            </h3>
-            <LinkButton href="/advertiser/points" size="sm" variant="ghost">충전/내역</LinkButton>
-          </div>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl bg-purple-500/10 px-4 py-3">
-              <span className="text-sm text-purple-400">현재 잔액</span>
-              <span className="text-lg font-extrabold text-purple-400">{formatPoint(balance)}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-2.5">
-              <span className="text-sm text-white/60">총 충전액</span>
-              <span className="font-bold text-white/70">{formatKRW(totalCharged)}</span>
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-white/5 px-4 py-2.5">
-              <span className="text-sm text-white/60">총 집행액</span>
-              <span className="font-bold text-white/70">{formatKRW(totalSpend)}</span>
-            </div>
-          </div>
-          <LinkButton href="/advertiser/points" size="sm" variant="outline" className="mt-4 w-full">포인트 충전하기</LinkButton>
-        </Card>
-      </div>
+      <section className="dash-panel">
+        <h2>포인트 충전 내역<LinkButton href="/advertiser/points" variant="ghost" size="sm">전체 보기</LinkButton></h2>
+        <p className="mt-2 text-sm text-gray-600">누적 충전 <strong className="ml-2 text-base text-accent-600">{formatPoint(totalCharged)}</strong></p>
+      </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* 최근 캠페인 목록 */}
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              <IconBarChart size={15} className="text-brand-purple" />
+            <h3 className="flex items-center gap-2 font-bold text-gray-900">
+              <IconBarChart size={15} className="text-accent-600" />
               최근 캠페인
             </h3>
             <LinkButton href="/advertiser/campaigns" size="sm" variant="ghost">전체 보기</LinkButton>
@@ -176,18 +122,18 @@ export default function AdvertiserDashboard() {
                   youtube: "YT", instagram: "IG", tiktok: "TK", facebook: "FB",
                 };
                 return (
-                  <div key={c.id} className="flex items-start gap-3 rounded-xl border border-white/10 p-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-500/10">
-                      <IconMegaphone size={14} className="text-accent-400" />
+                  <div key={c.id} className="flex items-start gap-3 rounded-xl border border-gray-200 p-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-50">
+                      <IconMegaphone size={14} className="text-accent-700" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="truncate text-sm font-semibold text-white">{c.title}</div>
+                      <div className="truncate text-sm font-semibold text-gray-900">{c.title}</div>
                       <div className="mt-0.5 flex items-center gap-2">
-                        <span className="text-xs text-white/40">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
-                        <span className="text-xs text-white/40">·</span>
+                        <span className="text-xs text-gray-500">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
+                        <span className="text-xs text-gray-500">·</span>
                         <div className="flex gap-1">
                           {c.platforms.map((p) => (
-                            <span key={p} className="rounded-sm bg-white/10 px-1.5 py-0.5 text-xs text-white/60">
+                            <span key={p} className="rounded-sm bg-gray-100 px-1.5 py-0.5 text-xs text-gray-600">
                               {platformIcons[p] ?? p}
                             </span>
                           ))}
@@ -198,7 +144,7 @@ export default function AdvertiserDashboard() {
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(c.status)]}`}>
                         {statusLabel(c.status)}
                       </span>
-                      <span className="text-xs text-white/40">{formatKRW(c.total_cost)}</span>
+                      <span className="text-xs text-gray-500">{formatKRW(c.total_cost)}</span>
                     </div>
                   </div>
                 );
@@ -206,7 +152,7 @@ export default function AdvertiserDashboard() {
             </div>
           ) : (
             <div className="py-6 text-center">
-              <p className="text-sm text-white/40 mb-3">등록된 캠페인이 없습니다.</p>
+              <p className="text-sm text-gray-500 mb-3">등록된 캠페인이 없습니다.</p>
               <LinkButton href="/advertiser/campaigns/new" size="sm">첫 캠페인 만들기</LinkButton>
             </div>
           )}
@@ -215,7 +161,7 @@ export default function AdvertiserDashboard() {
         {/* 최근 포인트 거래 */}
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
+            <h3 className="flex items-center gap-2 font-bold text-gray-900">
               <IconDollarSign size={15} className="text-green-600" />
               포인트 거래 내역
             </h3>
@@ -226,28 +172,28 @@ export default function AdvertiserDashboard() {
               {recentPt.map((t) => (
                 <div key={t.id} className="flex items-center gap-3">
                   <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                    t.amount > 0 ? "bg-green-500/10" : "bg-orange-500/10"
+                    t.amount > 0 ? "bg-green-50" : "bg-orange-50"
                   }`}>
                     {t.amount > 0
-                      ? <IconZap size={13} className="text-green-400" />
-                      : <IconMegaphone size={13} className="text-orange-400" />
+                      ? <IconZap size={13} className="text-green-700" />
+                      : <IconMegaphone size={13} className="text-orange-700" />
                     }
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="truncate text-sm text-white/70">
+                    <div className="truncate text-sm text-gray-600">
                       {POINT_TX_TYPE_LABELS[t.type] ?? t.type}
-                      {t.memo && <span className="ml-1 text-white/40">· {t.memo}</span>}
+                      {t.memo && <span className="ml-1 text-gray-500">· {t.memo}</span>}
                     </div>
-                    <div className="text-xs text-white/40">{daysAgo(t.created_at)}</div>
+                    <div className="text-xs text-gray-500">{daysAgo(t.created_at)}</div>
                   </div>
-                  <span className={`text-sm font-bold ${t.amount > 0 ? "text-green-400" : "text-orange-400"}`}>
+                  <span className={`text-sm font-bold ${t.amount > 0 ? "text-green-700" : "text-orange-700"}`}>
                     {t.amount > 0 ? "+" : ""}{formatPoint(t.amount)}
                   </span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-sm text-white/40">포인트 거래 내역이 없습니다.</p>
+            <p className="text-sm text-gray-500">포인트 거래 내역이 없습니다.</p>
           )}
         </Card>
       </div>
@@ -255,26 +201,26 @@ export default function AdvertiserDashboard() {
       {/* 플랫폼별 캠페인 분포 */}
       {campaigns.length > 0 && (
         <Card>
-          <h3 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <IconGlobe size={15} className="text-brand-purple" />
+          <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+            <IconGlobe size={15} className="text-accent-600" />
             플랫폼별 캠페인 분포
           </h3>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
             {[
-              { key: "youtube",   label: "YouTube Shorts",  color: "from-red-400 to-red-500",     bg: "bg-red-500/10",   text: "text-red-400" },
-              { key: "instagram", label: "Instagram Reels", color: "from-pink-400 to-purple-500", bg: "bg-pink-500/10",  text: "text-pink-400" },
-              { key: "tiktok",    label: "TikTok",          color: "from-gray-600 to-gray-800",   bg: "bg-white/5",  text: "text-white/60" },
+              { key: "youtube",   label: "YouTube Shorts",  color: "from-red-400 to-red-500",     bg: "bg-red-50",   text: "text-red-700" },
+              { key: "instagram", label: "Instagram Reels", color: "from-pink-400 to-purple-500", bg: "bg-pink-50",  text: "text-pink-700" },
+              { key: "tiktok",    label: "TikTok",          color: "from-gray-600 to-gray-800",   bg: "bg-gray-50",  text: "text-gray-600" },
             ].map(({ key, label, bg, text }) => {
               const count = platformCount[key] ?? 0;
               const total = Object.values(platformCount).reduce((s, v) => s + v, 0) || 1;
               const pct   = Math.round((count / total) * 100);
               return (
-                <div key={key} className={`rounded-xl ${bg} p-4 text-center`}>
+                <div key={key} className={`rounded-xl ${bg} px-1 py-4 text-center sm:px-4`}>
                   <div className={`text-2xl font-extrabold ${text}`}>{count}</div>
                   <div className={`text-xs font-semibold ${text}`}>{label}</div>
-                  <div className="mt-2 text-xs text-white/40">{pct}%</div>
-                  <div className="mt-1.5 h-1 w-full rounded-full bg-white/10">
-                    <div className="h-1 rounded-full bg-gradient-to-r from-brand-purple to-brand-pink" style={{ width: `${pct}%` }} />
+                  <div className="mt-2 text-xs text-gray-500">{pct}%</div>
+                  <div className="mt-1.5 h-1 w-full rounded-full bg-gray-100">
+                    <div className="h-1 rounded-full bg-gradient-to-r from-rose-500 to-accent-600" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               );
@@ -287,8 +233,8 @@ export default function AdvertiserDashboard() {
       {subAgencies.length > 0 && (
         <Card>
           <div className="mb-4 flex items-center justify-between">
-            <h3 className="flex items-center gap-2 font-bold text-white">
-              <IconUsers size={15} className="text-brand-purple" />
+            <h3 className="flex items-center gap-2 font-bold text-gray-900">
+              <IconUsers size={15} className="text-accent-600" />
               연결된 대행사 ({subAgencies.length}곳)
             </h3>
             <LinkButton href="/advertiser/agencies" size="sm" variant="ghost">전체 보기</LinkButton>
@@ -298,17 +244,17 @@ export default function AdvertiserDashboard() {
               const agCampaigns = db.ad_campaigns.filter((c) => c.advertiser_id === a.id);
               const agPw = db.point_wallets.find((p) => p.advertiser_id === a.id);
               return (
-                <div key={a.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-500/10 text-sm font-bold text-orange-400">
+                <div key={a.id} className="flex items-center gap-3 rounded-xl border border-gray-200 p-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-50 text-sm font-bold text-orange-700">
                     {a.name.slice(0, 1)}
                   </div>
                   <div className="flex-1">
-                    <div className="text-sm font-semibold text-white">{a.name}</div>
-                    <div className="text-xs text-white/40">캠페인 {agCampaigns.length}건</div>
+                    <div className="text-sm font-semibold text-gray-900">{a.name}</div>
+                    <div className="text-xs text-gray-500">캠페인 {agCampaigns.length}건</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm font-bold text-white/70">{formatPoint(agPw?.point_balance ?? 0)}</div>
-                    <div className="text-xs text-white/40">포인트 잔액</div>
+                    <div className="text-sm font-bold text-gray-600">{formatPoint(agPw?.point_balance ?? 0)}</div>
+                    <div className="text-xs text-gray-500">포인트 잔액</div>
                   </div>
                 </div>
               );

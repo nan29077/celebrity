@@ -72,25 +72,25 @@ export function FooterSettingsClient({ initial }: Props) {
     });
   }
 
-  const inputClass = "w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none focus:ring-1 focus:ring-accent-400/20";
-  const labelClass = "block text-xs font-medium text-white/60 mb-1";
+  const inputClass = "w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none focus:ring-1 focus:ring-accent-400/20";
+  const labelClass = "block text-xs font-medium text-gray-600 mb-1";
 
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-400/15">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50">
           <BuildingIcon />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">숏폼마켓 푸터 설정</h1>
-          <p className="text-sm text-white/50">숏폼마켓 페이지 하단 푸터에 표시될 정보를 관리합니다.</p>
+          <h1 className="text-xl font-bold text-gray-900">숏폼마켓 푸터 설정</h1>
+          <p className="text-sm text-gray-500">숏폼마켓 페이지 하단 푸터에 표시될 정보를 관리합니다.</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* 회사 정보 */}
-        <div className="rounded-xl border border-white/10 bg-white/5 p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-white">회사 정보</h2>
+        <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-gray-900">회사 정보</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>회사명</label>
@@ -124,19 +124,19 @@ export function FooterSettingsClient({ initial }: Props) {
         </div>
 
         {/* 소셜 링크 */}
-        <div className="rounded-xl border border-white/10 bg-white/5 p-5 space-y-3">
+        <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-white">소셜 링크</h2>
+            <h2 className="text-sm font-semibold text-gray-900">소셜 링크</h2>
             <button
               type="button"
               onClick={addLink}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-white/60 transition hover:border-accent-400/40 hover:text-accent-400"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:border-accent-400/40 hover:text-accent-700"
             >
               <PlusIcon /> 추가
             </button>
           </div>
           {socialLinks.length === 0 && (
-            <p className="text-xs text-white/30">소셜 링크가 없습니다. 추가 버튼을 눌러 추가하세요.</p>
+            <p className="text-xs text-gray-500">소셜 링크가 없습니다. 추가 버튼을 눌러 추가하세요.</p>
           )}
           {socialLinks.map((link, i) => (
             <div key={i} className="flex items-start gap-2">
@@ -163,7 +163,7 @@ export function FooterSettingsClient({ initial }: Props) {
               <button
                 type="button"
                 onClick={() => removeLink(i)}
-                className="mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 text-white/30 transition hover:border-red-400/40 hover:text-red-400"
+                className="mt-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-red-400/40 hover:text-red-700"
               >
                 <TrashIcon />
               </button>
@@ -176,7 +176,7 @@ export function FooterSettingsClient({ initial }: Props) {
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent-400 px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-accent-500 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-700 disabled:opacity-60"
           >
             {pending ? (
               <>
@@ -191,26 +191,26 @@ export function FooterSettingsClient({ initial }: Props) {
               </>
             ) : "저장"}
           </button>
-          {saved && <span className="text-xs text-green-400">숏폼마켓 푸터에 즉시 반영되었습니다.</span>}
+          {saved && <span className="text-xs text-green-700">숏폼마켓 푸터에 즉시 반영되었습니다.</span>}
         </div>
       </form>
 
       {/* 미리보기 */}
-      <div className="rounded-xl border border-white/10 bg-[#050508] p-5">
-        <p className="text-xs font-medium text-white/40 mb-4">현재 저장된 푸터 미리보기</p>
+      <div className="rounded-xl border border-gray-200 bg-white p-5">
+        <p className="text-xs font-medium text-gray-500 mb-4">현재 저장된 푸터 미리보기</p>
         <div className="text-xs space-y-1">
           <p className="text-base font-black">
-            <Brand light />
+            <Brand />
           </p>
-          <p className="text-white/35 mt-2">
+          <p className="text-gray-500 mt-2">
             {initial.company_name} · 사업자번호 {initial.business_number} · 대표 {initial.representative}
           </p>
-          <p className="text-white/35">{initial.address}</p>
-          <p className="text-white/35">
+          <p className="text-gray-500">{initial.address}</p>
+          <p className="text-gray-500">
             문의전화 {initial.contact}
             {initial.email ? ` · 대표메일 ${initial.email}` : ""}
           </p>
-          <p className="mt-2 text-white/25">{initial.copyright}</p>
+          <p className="mt-2 text-gray-500">{initial.copyright}</p>
         </div>
       </div>
     </div>

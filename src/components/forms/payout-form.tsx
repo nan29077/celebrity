@@ -13,8 +13,8 @@ export function PayoutForm({ available }: { available: number }) {
 
   return (
     <form action={formAction} className="space-y-4">
-      <p className="text-sm text-white/60">
-        출금 가능 금액: <span className="font-bold text-accent-400">{formatKRW(available)}</span>
+      <p className="text-sm text-gray-600">
+        출금 가능 금액: <span className="font-bold text-accent-700">{formatKRW(available)}</span>
       </p>
       <Field label="출금액(원)" required>
         <Input type="number" name="amount" min={1} max={available} required />

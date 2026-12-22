@@ -9,7 +9,7 @@ const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }>
   rejected:    { label: "반려됨",   cls: "bg-red-50 text-red-700 border border-red-200" },
   in_progress: { label: "진행중",   cls: "bg-green-50 text-green-700 border border-green-200" },
   completed:   { label: "완료",     cls: "bg-gray-100 text-gray-600 border border-gray-200" },
-  cancelled:   { label: "취소됨",   cls: "bg-gray-100 text-gray-400 border border-gray-200" },
+  cancelled:   { label: "취소됨",   cls: "bg-gray-100 text-gray-500 border border-gray-200" },
 };
 
 const PLATFORM_COLORS: Record<string, string> = {
@@ -46,12 +46,12 @@ export default function BuyerCustomRequestsPage({
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   return (
-    <main className="min-h-screen bg-gray-50 py-8">
-      <div className="mx-auto max-w-3xl px-4">
+    <section>
+      <div className="max-w-3xl">
         {/* 헤더 */}
-        <div className="mb-5 flex items-center justify-between">
+        <div className="ws-title mb-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/buyer/mypage" className="text-gray-400 hover:text-gray-600">
+            <Link aria-label="구매자 대시보드" href="/buyer/mypage" className="text-gray-500 hover:text-gray-600">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="15 18 9 12 15 6" />
               </svg>
@@ -60,7 +60,7 @@ export default function BuyerCustomRequestsPage({
           </div>
           <Link
             href="/buyer/custom-requests/new"
-            className="flex items-center gap-1.5 rounded-xl bg-accent-400 px-4 py-2.5 text-sm font-bold text-black hover:bg-accent-500 transition"
+            className="flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-accent-700 transition"
           >
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="12" y1="5" x2="12" y2="19" />
@@ -78,7 +78,7 @@ export default function BuyerCustomRequestsPage({
               href={opt.value === "all" ? "/buyer/custom-requests" : `/buyer/custom-requests?filter=${opt.value}`}
               className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
                 filter === opt.value
-                  ? "bg-accent-400 text-black"
+                  ? "bg-accent-600 text-white"
                   : "bg-white border border-gray-200 text-gray-600 hover:border-accent-300"
               }`}
             >
@@ -90,14 +90,14 @@ export default function BuyerCustomRequestsPage({
         {/* 의뢰 카드 목록 */}
         {requests.length === 0 ? (
           <div className="rounded-2xl bg-white border border-gray-100 p-12 text-center">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3 text-gray-300">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-3 text-gray-500">
               <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
               <rect x="9" y="3" width="6" height="4" rx="2" />
             </svg>
-            <p className="text-sm text-gray-400">의뢰가 없습니다.</p>
+            <p className="text-sm text-gray-500">의뢰가 없습니다.</p>
             <Link
               href="/buyer/custom-requests/new"
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-accent-400 px-4 py-2 text-sm font-bold text-black hover:bg-accent-500 transition"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-accent-600 px-4 py-2 text-sm font-bold text-white hover:bg-accent-700 transition"
             >
               첫 의뢰 시작하기 →
             </Link>
@@ -117,7 +117,7 @@ export default function BuyerCustomRequestsPage({
                         {p}
                       </span>
                     ))}
-                    <span className="text-xs text-gray-400">{req.category}</span>
+                    <span className="text-xs text-gray-500">{req.category}</span>
                     <span className={`ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold ${cfg.cls}`}>
                       {cfg.label}
                     </span>
@@ -128,7 +128,7 @@ export default function BuyerCustomRequestsPage({
                   <p className="mt-1 text-xs text-gray-500 line-clamp-2">{req.publicDescription}</p>
 
                   {/* 하단 메타 */}
-                  <div className="mt-3 flex items-center gap-4 flex-wrap text-xs text-gray-400">
+                  <div className="mt-3 flex items-center gap-4 flex-wrap text-xs text-gray-500">
                     {req.budgetAmount && (
                       <span className="font-semibold text-gray-700">
                         {req.budgetAmount.toLocaleString()}원
@@ -154,6 +154,6 @@ export default function BuyerCustomRequestsPage({
           </div>
         )}
       </div>
-    </main>
+    </section>
   );
 }

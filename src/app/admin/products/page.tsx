@@ -1,3 +1,4 @@
+import { MediaImage } from "@/components/media-image";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, Table, Th, Td, Badge, EmptyState, LinkButton } from "@/components/ui";
@@ -68,13 +69,13 @@ export default function AdminProductsPage() {
                   <div className="flex items-center gap-3">
                     {p.main_image_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.main_image_url} alt="" className="h-10 w-10 rounded-lg object-cover" />
+                      <MediaImage product src={p.main_image_url} alt="" className="h-10 w-10 rounded-lg object-cover" />
                     ) : (
                       <div className="h-10 w-10 rounded-lg bg-gray-100" />
                     )}
                     <div>
                       <div className="font-semibold text-gray-900">{p.name}</div>
-                      <div className="text-xs text-gray-400">{p.product_code}</div>
+                      <div className="text-xs text-gray-500">{p.product_code}</div>
                     </div>
                   </div>
                 </Td>
@@ -98,7 +99,7 @@ export default function AdminProductsPage() {
                     {p.cafe24_mode === "mock" && p.cafe24_sync_status === "synced" ? " (미리보기)" : ""}
                   </Badge>
                   {p.cafe24_product_no && (
-                    <div className="mt-0.5 text-[10px] text-gray-400">No.{p.cafe24_product_no}</div>
+                    <div className="mt-0.5 text-[10px] text-gray-500">No.{p.cafe24_product_no}</div>
                   )}
                   {p.cafe24_sync_error && (
                     <div className="mt-0.5 max-w-[160px] truncate text-[10px] text-red-500" title={p.cafe24_sync_error}>

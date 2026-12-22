@@ -27,7 +27,7 @@ export default function AdminPointsPage() {
                 </Td>
                 <Td>{formatPoint(t.balance_after)}</Td>
                 <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                <Td className="text-xs text-gray-400">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
               </tr>
             ))}
           </tbody>

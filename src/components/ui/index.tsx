@@ -1,3 +1,4 @@
+import { Inbox } from "lucide-react";
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
@@ -15,15 +16,15 @@ const btnBase =
   "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-accent-400/30";
 const btnVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent-400 text-black hover:bg-accent-500",
-  secondary: "bg-white/5 text-white/70 hover:bg-white/10 border border-white/10",
-  outline: "border border-white/20 bg-transparent text-white/80 hover:bg-white/10",
-  ghost: "text-white/60 hover:bg-white/10 hover:text-white",
+    "bg-accent-600 text-white shadow-sm hover:bg-accent-700",
+  secondary: "bg-accent-50 text-accent-700 hover:bg-accent-100",
+  outline: "border border-gray-200 bg-white text-gray-700 hover:bg-accent-50",
+  ghost: "text-gray-600 hover:bg-accent-50 hover:text-accent-700",
   danger: "bg-red-500 text-white hover:bg-red-600",
 };
 const btnSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  sm: "min-h-9 px-3 text-sm",
+  md: "min-h-11 px-4 text-sm",
   lg: "h-12 px-6 text-base",
 };
 
@@ -78,7 +79,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-white/10 bg-white/5 p-5",
+        "ws-card rounded-2xl border border-[#ece9ef] bg-white p-5",
         className
       )}
     >
@@ -96,21 +97,13 @@ export function StatCard({
   value: string;
   accent?: "purple" | "pink" | "yellow" | "gray";
 }) {
-  const ring: Record<string, string> = {
-    purple: "border-purple-500/20 bg-purple-500/10",
-    pink: "border-pink-500/20 bg-pink-500/10",
-    yellow: "border-accent-500/20 bg-accent-500/10",
-    gray: "border-white/10 bg-white/5",
-  };
+  const marker = { purple: "bg-violet-400", pink: "bg-accent-500", yellow: "bg-orange-400", gray: "bg-teal-400" };
   return (
-    <div
-      className={cn(
-        "rounded-2xl border p-5",
-        ring[accent]
-      )}
-    >
-      <div className="text-sm text-white/50">{label}</div>
-      <div className="mt-1 text-2xl font-extrabold text-white">{value}</div>
+    <div className="ws-stat ws-card rounded-2xl border border-[#ece9ef] bg-white p-5">
+      <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+        <span className={cn("h-2 w-2 shrink-0 rounded-full", marker[accent])} />{label}
+      </div>
+      <div className="mt-2 text-xl font-extrabold tracking-tight text-gray-900 sm:text-2xl">{value}</div>
     </div>
   );
 }
@@ -126,7 +119,7 @@ export function Label({
   required?: boolean;
 }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-white/70">
+    <label htmlFor={htmlFor} className="mb-2 block text-sm font-semibold text-gray-600">
       {children}
       {required && <span className="ml-0.5 text-red-500">*</span>}
     </label>
@@ -134,7 +127,7 @@ export function Label({
 }
 
 const inputCls =
-  "w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-accent-400 focus:outline-none focus:ring-2 focus:ring-accent-400/20";
+  "min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:border-accent-400 focus:outline-none focus:ring-2 focus:ring-accent-400/20";
 
 export const Input = React.forwardRef<
   HTMLInputElement,
@@ -157,7 +150,7 @@ export const Select = React.forwardRef<
   React.SelectHTMLAttributes<HTMLSelectElement>
 >(function Select({ className, children, ...props }, ref) {
   return (
-    <select ref={ref} className={cn(inputCls, "appearance-none", className)} {...props}>
+    <select ref={ref} className={cn(inputCls, className)} {...props}>
       {children}
     </select>
   );
@@ -184,19 +177,19 @@ export function Field({
         {label}
       </Label>
       {children}
-      {hint && <p className="mt-1 text-xs text-white/50">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
     </div>
   );
 }
 
 // --- Badge --------------------------------------------------------------
 const toneCls: Record<BadgeTone, string> = {
-  gray: "bg-white/10 text-white/60",
-  green: "bg-green-500/20 text-green-400",
-  yellow: "bg-accent-500/20 text-accent-400",
-  red: "bg-red-500/20 text-red-400",
-  blue: "bg-blue-500/20 text-blue-400",
-  purple: "bg-purple-500/20 text-purple-400",
+  gray: "bg-gray-100 text-gray-600",
+  green: "bg-green-50 text-green-700",
+  yellow: "bg-amber-50 text-amber-800",
+  red: "bg-red-50 text-red-700",
+  blue: "bg-blue-50 text-blue-700",
+  purple: "bg-purple-50 text-purple-700",
 };
 
 export function Badge({
@@ -211,7 +204,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold",
         toneCls[tone],
         className
       )}
@@ -229,21 +222,21 @@ export function StatusBadge({ status }: { status: string }) {
 // --- Table --------------------------------------------------------------
 export function Table({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-white/10 bg-white/5">
+    <div className="overflow-x-auto rounded-2xl border border-[#ece9ef] bg-white">
       <table className="w-full text-left text-sm">{children}</table>
     </div>
   );
 }
 export function Th({ children, className }: { children?: React.ReactNode; className?: string }) {
   return (
-    <th className={cn("whitespace-nowrap px-4 py-3 font-semibold text-white/50", className)}>
+    <th className={cn("whitespace-nowrap px-4 py-3 font-semibold text-gray-500", className)}>
       {children}
     </th>
   );
 }
 export function Td({ children, className }: { children?: React.ReactNode; className?: string }) {
   return (
-    <td className={cn("whitespace-nowrap border-t border-white/10 px-4 py-3 text-white/70", className)}>
+    <td className={cn("whitespace-nowrap border-t border-gray-200 px-4 py-3 text-gray-600", className)}>
       {children}
     </td>
   );
@@ -260,10 +253,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/5 px-6 py-14 text-center">
-      <div className="text-3xl">🪄</div>
-      <h3 className="mt-3 text-base font-semibold text-white">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-white/50">{description}</p>}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-6 py-14 text-center">
+      <div className="rounded-2xl bg-accent-50 p-4 text-accent-600"><Inbox size={28} /></div>
+      <h3 className="mt-3 text-base font-semibold text-gray-900">{title}</h3>
+      {description && <p className="mt-1 max-w-sm text-sm text-gray-500">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -280,12 +273,12 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="ws-title mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold text-white">{title}</h1>
-        {description && <p className="mt-1 text-sm text-white/50">{description}</p>}
+        <h1 className="text-2xl font-extrabold text-gray-900">{title}</h1>
+        {description && <p className="mt-1 text-sm text-gray-500">{description}</p>}
       </div>
-        {action && <div>{action}</div>}
+      {action && <div>{action}</div>}
     </div>
   );
 }

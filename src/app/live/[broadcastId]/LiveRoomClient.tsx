@@ -1,4 +1,5 @@
 "use client";
+import { MediaImage } from "@/components/media-image";
 import { Brand } from "@/components/brand";
 
 import { useState, useEffect, useRef } from "react";
@@ -57,15 +58,15 @@ function PurchaseModal({
       >
         <div className="p-5">
           <div className="flex gap-4 mb-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={product.main_image_url} alt={product.name}
+
+            <MediaImage product src={product.main_image_url} alt={product.name}
               className="h-20 w-20 rounded-xl object-cover shrink-0" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-gray-900 leading-snug">{product.name}</p>
-              <p className="mt-1 text-xs text-gray-400 line-clamp-2">{product.summary}</p>
+              <p className="mt-1 text-xs text-gray-500 line-clamp-2">{product.summary}</p>
               <div className="mt-2">
                 {product.retail_price > product.price && (
-                  <span className="text-xs text-gray-400 line-through mr-1">
+                  <span className="text-xs text-gray-500 line-through mr-1">
                     {product.retail_price.toLocaleString()}원
                   </span>
                 )}
@@ -82,7 +83,7 @@ function PurchaseModal({
               <button
                 type="button"
                 onClick={() => alert("결제 기능은 준비 중입니다.")}
-                className="w-full rounded-xl bg-accent-400 py-3 text-sm font-bold text-black hover:bg-accent-500 transition"
+                className="w-full rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition"
               >
                 바로 구매하기 ({product.price.toLocaleString()}원)
               </button>
@@ -92,7 +93,7 @@ function PurchaseModal({
               <p className="text-xs text-gray-500 mb-4">구매하려면 구매자(buyer) 계정으로 로그인하세요.</p>
               <Link
                 href="/login"
-                className="block w-full rounded-xl bg-accent-400 py-3 text-center text-sm font-bold text-black hover:bg-accent-500 transition"
+                className="block w-full rounded-xl bg-accent-600 py-3 text-center text-sm font-bold text-white hover:bg-accent-700 transition"
               >
                 로그인하러 가기
               </Link>
@@ -109,7 +110,7 @@ function PurchaseModal({
         <button
           type="button"
           onClick={onClose}
-          className="w-full border-t border-gray-100 py-3 text-sm text-gray-400 hover:text-gray-600 transition"
+          className="w-full border-t border-gray-100 py-3 text-sm text-gray-500 hover:text-gray-600 transition"
         >
           닫기
         </button>
@@ -296,26 +297,26 @@ export default function LiveRoomClient({
 
           {/* 상품 바텀시트 */}
           {showProductSheet && (
-            <div className="absolute inset-x-0 bottom-12 z-30 rounded-t-2xl bg-gray-900/95 backdrop-blur-md max-h-[50vh] overflow-y-auto custom-scrollbar">
-              <div className="sticky top-0 flex items-center justify-between px-4 py-3 bg-gray-900/95 border-b border-gray-800">
-                <h3 className="text-sm font-bold text-white">방송 상품 ({products.length})</h3>
-                <button type="button" onClick={() => setShowProductSheet(false)} className="text-gray-400 hover:text-white text-lg leading-none">×</button>
+            <div className="absolute inset-x-0 bottom-12 z-30 rounded-t-2xl bg-white/95 backdrop-blur-md max-h-[50vh] overflow-y-auto custom-scrollbar">
+              <div className="sticky top-0 flex items-center justify-between px-4 py-3 bg-white/95 border-b border-gray-200">
+                <h3 className="text-sm font-bold text-gray-900">방송 상품 ({products.length})</h3>
+                <button type="button" onClick={() => setShowProductSheet(false)} className="text-gray-500 hover:text-accent-700 text-lg leading-none">×</button>
               </div>
               <div className="p-3 space-y-2">
                 {products.map((p) => {
                   const disc = p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
                   return (
-                    <div key={p.id} className="flex gap-3 rounded-xl border border-gray-800 bg-gray-800/50 p-3">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
+                    <div key={p.id} className="flex gap-3 rounded-xl border border-gray-200 bg-gray-50/50 p-3">
+
+                      <MediaImage product src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-white line-clamp-1">{p.name}</p>
+                        <p className="text-sm font-medium text-gray-900 line-clamp-1">{p.name}</p>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {disc > 0 && <span className="text-xs font-bold text-red-400">{disc}%</span>}
-                          <span className="text-sm font-bold text-accent-400">{p.price.toLocaleString()}원</span>
+                          <span className="text-sm font-bold text-accent-700">{p.price.toLocaleString()}원</span>
                         </div>
                       </div>
-                      <button type="button" onClick={() => setPurchaseTarget(p)} className="self-center rounded-lg bg-accent-400 px-3 py-1.5 text-xs font-bold text-black hover:bg-accent-500 transition shrink-0">구매</button>
+                      <button type="button" onClick={() => setPurchaseTarget(p)} className="self-center rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-700 transition shrink-0">구매</button>
                     </div>
                   );
                 })}
@@ -461,13 +462,13 @@ export default function LiveRoomClient({
 
             {/* 상품 바텀시트 */}
             {showProductSheet && (
-              <div className="absolute inset-x-0 bottom-14 z-30 rounded-t-2xl bg-gray-900/95 backdrop-blur-md max-h-[50vh] overflow-y-auto custom-scrollbar">
-                <div className="sticky top-0 flex items-center justify-between px-4 py-3 bg-gray-900/95 border-b border-gray-800">
-                  <h3 className="text-sm font-bold text-white">방송 상품 ({products.length})</h3>
+              <div className="absolute inset-x-0 bottom-14 z-30 rounded-t-2xl bg-white/95 backdrop-blur-md max-h-[50vh] overflow-y-auto custom-scrollbar">
+                <div className="sticky top-0 flex items-center justify-between px-4 py-3 bg-white/95 border-b border-gray-200">
+                  <h3 className="text-sm font-bold text-gray-900">방송 상품 ({products.length})</h3>
                   <button
                     type="button"
                     onClick={() => setShowProductSheet(false)}
-                    className="text-gray-400 hover:text-white text-lg leading-none"
+                    className="text-gray-500 hover:text-accent-700 text-lg leading-none"
                   >
                     ×
                   </button>
@@ -476,20 +477,20 @@ export default function LiveRoomClient({
                   {products.map((p) => {
                     const disc = p.retail_price > p.price ? Math.round((1 - p.price / p.retail_price) * 100) : 0;
                     return (
-                      <div key={p.id} className="flex gap-3 rounded-xl border border-gray-800 bg-gray-800/50 p-3">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
+                      <div key={p.id} className="flex gap-3 rounded-xl border border-gray-200 bg-gray-50/50 p-3">
+
+                        <MediaImage product src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-white line-clamp-1">{p.name}</p>
+                          <p className="text-sm font-medium text-gray-900 line-clamp-1">{p.name}</p>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             {disc > 0 && <span className="text-xs font-bold text-red-400">{disc}%</span>}
-                            <span className="text-sm font-bold text-accent-400">{p.price.toLocaleString()}원</span>
+                            <span className="text-sm font-bold text-accent-700">{p.price.toLocaleString()}원</span>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setPurchaseTarget(p)}
-                          className="self-center rounded-lg bg-accent-400 px-3 py-1.5 text-xs font-bold text-black hover:bg-accent-500 transition shrink-0"
+                          className="self-center rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-700 transition shrink-0"
                         >
                           구매
                         </button>
@@ -508,17 +509,17 @@ export default function LiveRoomClient({
   return (
     // 모바일: h-screen overflow-hidden flex-col (스크롤 없음, 영상 고정)
     // 데스크톱: 기존 min-h-screen 방식 유지
-    <div className="h-screen overflow-hidden flex flex-col lg:min-h-screen lg:h-auto lg:overflow-visible lg:block bg-gray-950 text-white">
+    <div className="h-dvh overflow-hidden flex flex-col lg:min-h-screen lg:h-auto lg:overflow-visible lg:block bg-[#f9f8fb] text-gray-900">
 
       {/* 헤더 */}
-      <header className="flex-shrink-0 sticky top-0 z-40 border-b border-gray-800 bg-gray-950/95 backdrop-blur-sm px-4 py-3">
+      <header className="flex-shrink-0 sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur-sm px-4 py-3">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <Link href="/" className="text-lg font-black tracking-tight shrink-0">
-            <Brand light />
+            <Brand />
           </Link>
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-white text-sm truncate">{broadcast.title}</p>
-            <p className="text-xs text-gray-400">{broadcast.creator_name}</p>
+            <p className="font-semibold text-gray-900 text-sm truncate">{broadcast.title}</p>
+            <p className="text-xs text-gray-500">{broadcast.creator_name}</p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {broadcast.status === "live" && (
@@ -527,7 +528,7 @@ export default function LiveRoomClient({
                   <span className="inline-block h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
                   LIVE
                 </span>
-                <span className="flex items-center gap-1 text-xs text-gray-400">
+                <span className="flex items-center gap-1 text-xs text-gray-500">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
                   </svg>
@@ -536,10 +537,10 @@ export default function LiveRoomClient({
               </div>
             )}
             {broadcast.status === "scheduled" && (
-              <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-400">예정</span>
+              <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-700">예정</span>
             )}
             {broadcast.status === "ended" && (
-              <span className="rounded-md bg-gray-800 border border-gray-700 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
+              <span className="rounded-md bg-gray-50 border border-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
             )}
           </div>
         </div>
@@ -593,7 +594,7 @@ export default function LiveRoomClient({
 
           {/* 방송 정보 카드 */}
           <div className="px-4 pt-3">
-            <div className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+            <div className="rounded-2xl border border-gray-200 bg-white p-4">
               <div className="flex items-center gap-2 mb-2">
                 {broadcast.status === "live" && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
@@ -602,13 +603,13 @@ export default function LiveRoomClient({
                   </span>
                 )}
                 {broadcast.status === "scheduled" && (
-                  <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-400">예정</span>
+                  <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-700">예정</span>
                 )}
                 {broadcast.status === "ended" && (
-                  <span className="rounded-md bg-gray-800 border border-gray-700 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
+                  <span className="rounded-md bg-gray-50 border border-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
                 )}
                 {broadcast.status === "live" && (
-                  <span className="flex items-center gap-1 text-xs text-gray-400">
+                  <span className="flex items-center gap-1 text-xs text-gray-500">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
                     </svg>
@@ -616,9 +617,9 @@ export default function LiveRoomClient({
                   </span>
                 )}
               </div>
-              <h1 className="text-base font-bold text-white">{broadcast.title}</h1>
+              <h1 className="text-base font-bold text-gray-900">{broadcast.title}</h1>
               {broadcast.description && (
-                <p className="mt-2 text-sm text-gray-400">{broadcast.description}</p>
+                <p className="mt-2 text-sm text-gray-500">{broadcast.description}</p>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                 <span className="flex items-center gap-1">
@@ -636,8 +637,8 @@ export default function LiveRoomClient({
           {/* 모바일 상품 목록 */}
           {products.length > 0 && (
             <div className="px-4 mt-4">
-              <h2 className="mb-3 font-bold text-white text-sm flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-400">
+              <h2 className="mb-3 font-bold text-gray-900 text-sm flex items-center gap-2">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
                   <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/>
                 </svg>
                 방송 상품 ({products.length})
@@ -652,12 +653,12 @@ export default function LiveRoomClient({
 
           {/* 채팅 */}
           <div className="px-4 mt-4 pb-4">
-            <div className="flex flex-col rounded-2xl border border-gray-800 bg-gray-900 overflow-hidden h-80">
-              <div className="flex items-center gap-2 border-b border-gray-800 px-4 py-3 shrink-0">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-400">
+            <div className="flex flex-col rounded-2xl border border-gray-200 bg-white overflow-hidden h-80">
+              <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 shrink-0">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
                   <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
                 </svg>
-                <h2 className="text-sm font-bold text-white">실시간 채팅</h2>
+                <h2 className="text-sm font-bold text-gray-900">실시간 채팅</h2>
                 {broadcast.status === "live" && (
                   <span className="ml-auto text-xs text-gray-500">{chats.length}개 메시지</span>
                 )}
@@ -670,22 +671,22 @@ export default function LiveRoomClient({
                 ) : (
                   chats.map((c) => (
                     <div key={c.id} className="flex gap-2">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-400">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-700">
                         {c.user[0]}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline gap-1.5">
-                          <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-400" : "text-gray-300"}`}>{c.user}</span>
+                          <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-700" : "text-gray-700"}`}>{c.user}</span>
                           <span className="text-xs text-gray-600">{c.time}</span>
                         </div>
-                        <p className="text-xs text-gray-400 break-words">{c.msg}</p>
+                        <p className="text-xs text-gray-500 break-words">{c.msg}</p>
                       </div>
                     </div>
                   ))
                 )}
                 <div ref={chatEndRef} />
               </div>
-              <div className="border-t border-gray-800 p-3 shrink-0">
+              <div className="border-t border-gray-200 p-3 shrink-0">
                 {broadcast.status === "live" ? (
                   isLoggedIn ? (
                     <div className="flex gap-2">
@@ -695,18 +696,18 @@ export default function LiveRoomClient({
                         onChange={(e) => setChatInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && sendChat()}
                         placeholder="채팅 입력..."
-                        className="flex-1 rounded-xl border border-gray-700 bg-gray-800 px-3 py-2 text-xs text-white placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
+                        className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={sendChat}
-                        className="rounded-xl bg-accent-400 px-3 py-2 text-xs font-bold text-black hover:bg-accent-500 transition"
+                        className="rounded-xl bg-accent-600 px-3 py-2 text-xs font-bold text-white hover:bg-accent-700 transition"
                       >
                         전송
                       </button>
                     </div>
                   ) : (
-                    <Link href="/login" className="block w-full rounded-xl border border-gray-700 py-2 text-center text-xs text-gray-500 hover:border-accent-400/50 hover:text-accent-400 transition">
+                    <Link href="/login" className="block w-full rounded-xl border border-gray-200 py-2 text-center text-xs text-gray-500 hover:border-accent-400/50 hover:text-accent-700 transition">
                       로그인 후 채팅에 참여하세요
                     </Link>
                   )
@@ -767,7 +768,7 @@ export default function LiveRoomClient({
                 </div>
 
                 {/* 방송 정보 카드 (영상 하단) */}
-                <div className="rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-5">
+                <div className="rounded-2xl border border-gray-200 bg-white p-4 sm:p-5">
                   <div className="flex items-center gap-2 mb-2">
                     {broadcast.status === "live" && (
                       <span className="inline-flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
@@ -776,13 +777,13 @@ export default function LiveRoomClient({
                       </span>
                     )}
                     {broadcast.status === "scheduled" && (
-                      <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-400">예정</span>
+                      <span className="rounded-md bg-accent-400/20 border border-accent-400/30 px-2 py-0.5 text-xs font-semibold text-accent-700">예정</span>
                     )}
                     {broadcast.status === "ended" && (
-                      <span className="rounded-md bg-gray-800 border border-gray-700 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
+                      <span className="rounded-md bg-gray-50 border border-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-500">종료됨</span>
                     )}
                     {broadcast.status === "live" && (
-                      <span className="flex items-center gap-1 text-xs text-gray-400">
+                      <span className="flex items-center gap-1 text-xs text-gray-500">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
                         </svg>
@@ -790,9 +791,9 @@ export default function LiveRoomClient({
                       </span>
                     )}
                   </div>
-                  <h1 className="text-base sm:text-lg font-bold text-white">{broadcast.title}</h1>
+                  <h1 className="text-base sm:text-lg font-bold text-gray-900">{broadcast.title}</h1>
                   {broadcast.description && (
-                    <p className="mt-2 text-sm text-gray-400">{broadcast.description}</p>
+                    <p className="mt-2 text-sm text-gray-500">{broadcast.description}</p>
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
@@ -811,12 +812,12 @@ export default function LiveRoomClient({
             {/* ── 우측 사이드바: 채팅 + 상품 ────────────────────────────────── */}
             <div className="w-full lg:w-[35%] mt-4 lg:mt-0 flex flex-col gap-4 lg:h-[calc(100vh-80px)] lg:sticky lg:top-20">
               {/* 채팅 */}
-              <div className="flex flex-col rounded-2xl border border-gray-800 bg-gray-900 overflow-hidden" style={{ height: "420px" }}>
-                <div className="flex items-center gap-2 border-b border-gray-800 px-4 py-3 shrink-0">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-400">
+              <div className="flex flex-col rounded-2xl border border-gray-200 bg-white overflow-hidden" style={{ height: "420px" }}>
+                <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3 shrink-0">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
                     <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
                   </svg>
-                  <h2 className="text-sm font-bold text-white">실시간 채팅</h2>
+                  <h2 className="text-sm font-bold text-gray-900">실시간 채팅</h2>
                   {broadcast.status === "live" && (
                     <span className="ml-auto text-xs text-gray-500">{chats.length}개 메시지</span>
                   )}
@@ -831,15 +832,15 @@ export default function LiveRoomClient({
                   ) : (
                     chats.map((c) => (
                       <div key={c.id} className="flex gap-2">
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-400">
+                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-700">
                           {c.user[0]}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-baseline gap-1.5">
-                            <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-400" : "text-gray-300"}`}>{c.user}</span>
+                            <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-700" : "text-gray-700"}`}>{c.user}</span>
                             <span className="text-xs text-gray-600">{c.time}</span>
                           </div>
-                          <p className="text-xs text-gray-400 break-words">{c.msg}</p>
+                          <p className="text-xs text-gray-500 break-words">{c.msg}</p>
                         </div>
                       </div>
                     ))
@@ -848,7 +849,7 @@ export default function LiveRoomClient({
                 </div>
 
                 {/* 채팅 입력 */}
-                <div className="border-t border-gray-800 p-3 shrink-0">
+                <div className="border-t border-gray-200 p-3 shrink-0">
                   {broadcast.status === "live" ? (
                     isLoggedIn ? (
                       <div className="flex gap-2">
@@ -858,18 +859,18 @@ export default function LiveRoomClient({
                           onChange={(e) => setChatInput(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && sendChat()}
                           placeholder="채팅 입력..."
-                          className="flex-1 rounded-xl border border-gray-700 bg-gray-800 px-3 py-2 text-xs text-white placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
+                          className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
                         />
                         <button
                           type="button"
                           onClick={sendChat}
-                          className="rounded-xl bg-accent-400 px-3 py-2 text-xs font-bold text-black hover:bg-accent-500 transition"
+                          className="rounded-xl bg-accent-600 px-3 py-2 text-xs font-bold text-white hover:bg-accent-700 transition"
                         >
                           전송
                         </button>
                       </div>
                     ) : (
-                      <Link href="/login" className="block w-full rounded-xl border border-gray-700 py-2 text-center text-xs text-gray-500 hover:border-accent-400/50 hover:text-accent-400 transition">
+                      <Link href="/login" className="block w-full rounded-xl border border-gray-200 py-2 text-center text-xs text-gray-500 hover:border-accent-400/50 hover:text-accent-700 transition">
                         로그인 후 채팅에 참여하세요
                       </Link>
                     )
@@ -883,12 +884,12 @@ export default function LiveRoomClient({
 
               {/* 데스크톱용 상품 목록 */}
               {products.length > 0 && (
-                <div className="hidden lg:block rounded-2xl border border-gray-800 bg-gray-900 overflow-hidden">
-                  <div className="flex items-center gap-2 border-b border-gray-800 px-4 py-3">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-400">
+                <div className="hidden lg:block rounded-2xl border border-gray-200 bg-white overflow-hidden">
+                  <div className="flex items-center gap-2 border-b border-gray-200 px-4 py-3">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
                       <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/>
                     </svg>
-                    <h2 className="text-sm font-bold text-white">방송 상품 ({products.length})</h2>
+                    <h2 className="text-sm font-bold text-gray-900">방송 상품 ({products.length})</h2>
                   </div>
                   <div className="max-h-80 overflow-y-auto divide-y divide-gray-800 custom-scrollbar">
                     {products.map((product) => (
@@ -899,7 +900,7 @@ export default function LiveRoomClient({
               )}
 
               {products.length === 0 && (
-                <div className="hidden lg:flex items-center justify-center rounded-2xl border border-gray-800 bg-gray-900 py-10">
+                <div className="hidden lg:flex items-center justify-center rounded-2xl border border-gray-200 bg-white py-10">
                   <p className="text-xs text-gray-600">등록된 상품이 없습니다.</p>
                 </div>
               )}
@@ -928,11 +929,11 @@ function ProductCard({ product, onBuy }: { product: Product; onBuy: () => void }
 
   return (
     <div className="flex gap-3 p-4">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={product.main_image_url} alt={product.name}
+
+      <MediaImage product src={product.main_image_url} alt={product.name}
         className="h-16 w-16 rounded-xl object-cover shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-white line-clamp-2 leading-snug">{product.name}</p>
+        <p className="text-sm font-medium text-gray-900 line-clamp-2 leading-snug">{product.name}</p>
         <p className="mt-0.5 text-xs text-gray-500 line-clamp-1">{product.summary}</p>
         <div className="mt-1.5 flex items-center gap-2">
           {discount > 0 && (
@@ -941,12 +942,12 @@ function ProductCard({ product, onBuy }: { product: Product; onBuy: () => void }
           {product.retail_price > product.price && (
             <span className="text-xs text-gray-600 line-through">{product.retail_price.toLocaleString()}원</span>
           )}
-          <span className="text-sm font-bold text-accent-400">{product.price.toLocaleString()}원</span>
+          <span className="text-sm font-bold text-accent-700">{product.price.toLocaleString()}원</span>
         </div>
         <button
           type="button"
           onClick={onBuy}
-          className="mt-2 w-full rounded-lg bg-accent-400 py-1.5 text-xs font-bold text-black hover:bg-accent-500 transition"
+          className="mt-2 w-full rounded-lg bg-accent-600 py-1.5 text-xs font-bold text-white hover:bg-accent-700 transition"
         >
           구매하기
         </button>

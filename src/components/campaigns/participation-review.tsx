@@ -86,7 +86,7 @@ export function ParticipationReview({ campaignId, rows: initialRows, advertiserI
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-gray-400 italic">아직 참여 신청자가 없습니다.</p>
+      <p className="text-sm text-gray-500 italic">아직 참여 신청자가 없습니다.</p>
     );
   }
 
@@ -146,7 +146,7 @@ export function ParticipationReview({ campaignId, rows: initialRows, advertiserI
                       <button
                         onClick={() => handleApprove(p.creator_id, "video")}
                         disabled={isPending}
-                        className="rounded-lg bg-accent-500 px-3 py-1 text-xs font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
+                        className="rounded-lg bg-accent-600 px-3 py-1 text-xs font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
                       >
                         영상 승인
                       </button>

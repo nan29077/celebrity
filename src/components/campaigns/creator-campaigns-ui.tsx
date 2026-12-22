@@ -192,10 +192,10 @@ function Stepper({ currentStep, rejected }: { currentStep: number; rejected?: bo
               <div
                 className={[
                   "h-7 w-7 rounded-full border-2 flex items-center justify-center text-xs font-bold",
-                  done ? "bg-accent-500 border-accent-500 text-white" :
+                  done ? "bg-accent-600 border-accent-500 text-white" :
                   stepRejected ? "bg-red-500 border-red-500 text-white" :
                   active ? "bg-white border-accent-500 text-accent-600" :
-                  "bg-white border-gray-300 text-gray-400",
+                  "bg-white border-gray-300 text-gray-500",
                 ].join(" ")}
               >
                 {done ? <Check size={13} strokeWidth={2.5} /> : i + 1}
@@ -205,13 +205,13 @@ function Stepper({ currentStep, rejected }: { currentStep: number; rejected?: bo
                 done ? "text-accent-600 font-semibold" :
                 stepRejected ? "text-red-600 font-semibold" :
                 active ? "text-accent-600 font-semibold" :
-                "text-gray-400",
+                "text-gray-500",
               ].join(" ")}>
                 {label}
               </span>
             </div>
             {!isLast && (
-              <div className={["h-0.5 flex-1 mt-[-14px]", done ? "bg-accent-400" : "bg-gray-200"].join(" ")} />
+              <div className={["h-0.5 flex-1 mt-[-14px]", done ? "bg-accent-600" : "bg-gray-200"].join(" ")} />
             )}
           </div>
         );
@@ -406,7 +406,7 @@ export function CreatorCampaignsUI({
             </div>
             <h3 className="font-bold text-gray-900 truncate">{c.title}</h3>
             <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{c.description}</p>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-400">
+            <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
               <span>{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
               <span>·</span>
               <span>{c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</span>
@@ -427,19 +427,19 @@ export function CreatorCampaignsUI({
                   <div
                     className={[
                       "h-2.5 rounded-full transition-all",
-                      isFull ? "bg-gray-500" : "bg-gradient-to-r from-accent-400 to-accent-500",
+                      isFull ? "bg-gray-500" : "bg-gradient-to-r from-rose-500 to-accent-600",
                     ].join(" ")}
                     style={{ width: `${Math.min(100, Math.round((currentCount / limit) * 100))}%` }}
                   />
                 </div>
-                <div className="mt-0.5 text-right text-[10px] text-gray-400">
+                <div className="mt-0.5 text-right text-[10px] text-gray-500">
                   {isFull ? "마감" : `${limit - currentCount}명 남음`}
                 </div>
               </div>
             )}
           </div>
           <div className="text-right shrink-0">
-            <div className="text-xs text-gray-400">건당 예상 수익</div>
+            <div className="text-xs text-gray-500">건당 예상 수익</div>
             <div className="text-sm font-bold text-accent-600">
               {formatKRW(rewardFor(c.id, participationType))}
             </div>
@@ -454,7 +454,7 @@ export function CreatorCampaignsUI({
             <button
               onClick={(e) => { e.stopPropagation(); handleJoin(c.id, participationType); }}
               disabled={isPending}
-              className="rounded-xl bg-gradient-to-r from-accent-400 to-accent-500 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
             >
               {slotLabel(c.campaign_type === "story_creation", participationType)} 신청
             </button>
@@ -491,21 +491,21 @@ export function CreatorCampaignsUI({
                 </span>
               )}
               {unreadDMs > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-bold text-white">
                   <MessageSquare size={11} /> 새 메시지 {unreadDMs}
                 </span>
               )}
             </div>
             <h3 className="font-bold text-gray-900 truncate">{c.title}</h3>
             <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{c.description}</p>
-            <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-400">
+            <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
               <span>{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
               <span>·</span>
               <span>{c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</span>
             </div>
           </div>
           <div className="text-right shrink-0">
-            <div className="text-xs text-gray-400">건당 예상 수익</div>
+            <div className="text-xs text-gray-500">건당 예상 수익</div>
             <div className="text-sm font-bold text-accent-600">
               {formatKRW(rewardFor(c.id, ptype))}
             </div>
@@ -562,7 +562,7 @@ export function CreatorCampaignsUI({
             </div>
             <button
               onClick={() => setSelectedEntry(null)}
-              className="shrink-0 rounded-xl p-1.5 text-gray-400 hover:bg-gray-100"
+              className="shrink-0 rounded-xl p-1.5 text-gray-500 hover:bg-gray-100"
             >
               <X size={18} strokeWidth={2} />
             </button>
@@ -628,18 +628,18 @@ export function CreatorCampaignsUI({
                   <DetailRow
                     label="목소리 파일"
                     value={c.story_brief.voice_file_url
-                      ? <a href={c.story_brief.voice_file_url} target="_blank" rel="noreferrer" className="text-brand-purple underline break-all">{c.story_brief.voice_file_name ?? "목소리 파일 듣기/다운로드"}</a>
+                      ? <a href={c.story_brief.voice_file_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.story_brief.voice_file_name ?? "목소리 파일 듣기/다운로드"}</a>
                       : undefined}
                   />
                   <DetailRow
                     label="아이 사진"
-                    value={c.story_brief.child_photo_url ? <a href={c.story_brief.child_photo_url} target="_blank" rel="noreferrer" className="text-brand-purple underline break-all">사진 보기</a> : undefined}
+                    value={c.story_brief.child_photo_url ? <a href={c.story_brief.child_photo_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">사진 보기</a> : undefined}
                   />
                   {(c.story_brief.reference_image_urls?.length ?? 0) > 0 && (
                     <DetailRow
                       label="참고 이미지"
                       value={c.story_brief.reference_image_urls!.map((u, i) => (
-                        <a key={i} href={u} target="_blank" rel="noreferrer" className="mr-2 text-brand-purple underline break-all">이미지{i + 1}</a>
+                        <a key={i} href={u} target="_blank" rel="noreferrer" className="mr-2 text-accent-600 underline break-all">이미지{i + 1}</a>
                       ))}
                     />
                   )}
@@ -664,7 +664,7 @@ export function CreatorCampaignsUI({
                   <DetailRow label="업종" value={c.industry} />
                   <DetailRow
                     label="웹사이트"
-                    value={c.website_url ? <a href={c.website_url} target="_blank" rel="noreferrer" className="text-brand-purple underline break-all">{c.website_url}</a> : undefined}
+                    value={c.website_url ? <a href={c.website_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.website_url}</a> : undefined}
                   />
                   <DetailRow label="캠페인 제목" value={c.title} />
                   <DetailRow label="유형" value={CAMPAIGN_TYPE_LABELS[c.campaign_type]} />
@@ -677,7 +677,7 @@ export function CreatorCampaignsUI({
                   <DetailRow label="타겟 키워드" value={c.target_keywords} />
                   <DetailRow
                     label="참고 링크"
-                    value={c.reference_links ? <a href={c.reference_links} target="_blank" rel="noreferrer" className="text-brand-purple underline break-all">{c.reference_links}</a> : undefined}
+                    value={c.reference_links ? <a href={c.reference_links} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.reference_links}</a> : undefined}
                   />
                 </div>
 
@@ -691,7 +691,7 @@ export function CreatorCampaignsUI({
                 {c.uploaded_video_url && (
                   <DetailRow
                     label="배포할 영상"
-                    value={<a href={c.uploaded_video_url} target="_blank" rel="noreferrer" className="text-brand-purple underline break-all">{c.uploaded_video_url}</a>}
+                    value={<a href={c.uploaded_video_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.uploaded_video_url}</a>}
                   />
                 )}
 
@@ -821,7 +821,7 @@ export function CreatorCampaignsUI({
                 <button
                   onClick={() => handleVideoSubmit(c.id)}
                   disabled={isPending}
-                  className="w-full rounded-xl bg-accent-500 py-2 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
+                  className="w-full rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
                 >
                   영상 제출하기
                 </button>
@@ -866,7 +866,7 @@ export function CreatorCampaignsUI({
                     rel="noreferrer"
                     download={assigned?.file_name ?? ""}
                     onClick={markDownloaded}
-                    className="rounded-lg bg-accent-500 px-3 py-2 text-xs font-semibold text-white hover:bg-accent-600"
+                    className="rounded-lg bg-accent-600 px-3 py-2 text-xs font-semibold text-white hover:bg-accent-700"
                   >
                     ⬇ 영상 다운로드(퍼가기)
                   </a>
@@ -939,7 +939,7 @@ export function CreatorCampaignsUI({
                   onClick={() => handleDeploySubmit(c.id)}
                   disabled={isPending || !deployLink.trim()}
                   className={[
-                    "w-full rounded-xl py-2 text-sm font-semibold text-white disabled:opacity-50",
+                    "w-full rounded-xl py-2 text-sm font-semibold text-gray-900 disabled:opacity-50",
                     participation.status === "deploy_rejected"
                       ? "bg-red-500 hover:bg-red-600"
                       : "bg-green-600 hover:bg-green-700",
@@ -969,7 +969,7 @@ export function CreatorCampaignsUI({
               <button
                 onClick={() => handleJoin(c.id, ptype)}
                 disabled={isPending}
-                className="w-full rounded-xl bg-gradient-to-r from-accent-400 to-accent-500 py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+                className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {slotLabel(c.campaign_type === "story_creation", ptype)} 신청하기
               </button>
@@ -980,7 +980,7 @@ export function CreatorCampaignsUI({
                 <div className="flex items-center gap-2 mb-3">
                   <div className="text-sm font-semibold text-gray-700">광고주와 채팅</div>
                   {myDMs.filter((m) => !m.read && m.from_role !== "creator").length > 0 && (
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-500 text-white text-[10px] font-bold">
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
                       {myDMs.filter((m) => !m.read && m.from_role !== "creator").length}
                     </span>
                   )}
@@ -1036,8 +1036,8 @@ export function CreatorCampaignsUI({
       {tab === "available" ? (
         availableEntries.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-200 py-14 text-center">
-            <p className="font-semibold text-gray-400">참여 가능한 캠페인이 없습니다</p>
-            <p className="mt-1 text-sm text-gray-400">현재 모집 중인 캠페인이 없습니다.</p>
+            <p className="font-semibold text-gray-500">참여 가능한 캠페인이 없습니다</p>
+            <p className="mt-1 text-sm text-gray-500">현재 모집 중인 캠페인이 없습니다.</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -1052,8 +1052,8 @@ export function CreatorCampaignsUI({
       ) : (
         myParticipationItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-gray-200 py-14 text-center">
-            <p className="font-semibold text-gray-400">참여 중인 캠페인이 없습니다</p>
-            <p className="mt-1 text-sm text-gray-400">캠페인에 신청하면 여기에 표시됩니다.</p>
+            <p className="font-semibold text-gray-500">참여 중인 캠페인이 없습니다</p>
+            <p className="mt-1 text-sm text-gray-500">캠페인에 신청하면 여기에 표시됩니다.</p>
           </div>
         ) : (
           <div className="space-y-4">

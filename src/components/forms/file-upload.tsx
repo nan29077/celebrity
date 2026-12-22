@@ -65,17 +65,17 @@ export function FileUpload({
       {fileName ? (
         <div className="flex items-center gap-2 rounded-xl border border-gray-300 bg-gray-50 px-3 py-2">
           {isVideo ? (
-            <IconFilm size={16} className="shrink-0 text-brand-purple" />
+            <IconFilm size={16} className="shrink-0 text-accent-600" />
           ) : (
-            <IconFile size={16} className="shrink-0 text-brand-purple" />
+            <IconFile size={16} className="shrink-0 text-accent-600" />
           )}
           <span className="flex-1 truncate text-sm text-gray-700">{fileName}</span>
-          {loading && <span className="text-xs text-gray-400">처리 중...</span>}
+          {loading && <span className="text-xs text-gray-500">처리 중...</span>}
           {!loading && (
             <button
               type="button"
               onClick={handleClear}
-              className="text-gray-400 hover:text-red-500"
+              className="text-gray-500 hover:text-red-500"
               aria-label="파일 제거"
             >
               <IconX size={14} />
@@ -83,10 +83,10 @@ export function FileUpload({
           )}
         </div>
       ) : (
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center hover:border-brand-purple hover:bg-purple-50/30 transition-colors">
-          <IconUpload size={24} className="mb-2 text-gray-400" />
+        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center hover:border-accent-600 hover:bg-purple-50/30 transition-colors">
+          <IconUpload size={24} className="mb-2 text-gray-500" />
           <span className="text-sm font-medium text-gray-600">{label}</span>
-          <span className="mt-1 text-xs text-gray-400">{hint}</span>
+          <span className="mt-1 text-xs text-gray-500">{hint}</span>
           <input
             ref={inputRef}
             type="file"

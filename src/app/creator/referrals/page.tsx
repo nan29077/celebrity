@@ -88,19 +88,19 @@ export default function CreatorReferralsPage() {
 
       {/* 내 추천 링크 */}
       <Card>
-        <h2 className="mb-3 font-bold text-white flex items-center gap-2">
-          <IconZap size={15} className="text-accent-400" />
+        <h2 className="mb-3 font-bold text-gray-900 flex items-center gap-2">
+          <IconZap size={15} className="text-accent-700" />
           내 추천 링크
         </h2>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-1 items-center gap-2 rounded-xl bg-gray-800 px-4 py-2.5 min-w-0 border border-gray-700">
-            <span className="truncate font-mono text-sm text-accent-300">{referralUrl}</span>
+          <div className="flex flex-1 items-center gap-2 rounded-xl bg-gray-50 px-4 py-2.5 min-w-0 border border-gray-200">
+            <span className="truncate font-mono text-sm text-accent-700">{referralUrl}</span>
           </div>
-          <div className="rounded-xl bg-accent-400/10 border border-accent-400/30 px-4 py-2.5">
-            <span className="font-bold text-accent-400">{user.referral_code}</span>
+          <div className="rounded-xl bg-accent-50 border border-accent-400/30 px-4 py-2.5">
+            <span className="font-bold text-accent-700">{user.referral_code}</span>
           </div>
         </div>
-        <p className="mt-2 text-xs text-gray-400">
+        <p className="mt-2 text-xs text-gray-500">
           이 링크로 가입하면 자동으로 추천 관계가 등록되고, 역할별 수당이 지급됩니다.
         </p>
       </Card>
@@ -115,11 +115,11 @@ export default function CreatorReferralsPage() {
 
       {/* 추천인 목록 */}
       <Card>
-        <h2 className="mb-4 font-bold text-white flex items-center gap-2">
-          <IconUsers size={15} className="text-accent-400" />
+        <h2 className="mb-4 font-bold text-gray-900 flex items-center gap-2">
+          <IconUsers size={15} className="text-accent-700" />
           추천인 목록
           {totalCount > 0 && (
-            <span className="ml-1 rounded-full bg-accent-400/10 border border-accent-400/20 px-2 py-0.5 text-xs font-bold text-accent-400">
+            <span className="ml-1 rounded-full bg-accent-50 border border-accent-400/20 px-2 py-0.5 text-xs font-bold text-accent-700">
               {totalCount}명
             </span>
           )}
@@ -140,23 +140,23 @@ export default function CreatorReferralsPage() {
                 <tr key={rel.id}>
                   <Td>{formatDate(rel.created_at)}</Td>
                   <Td>
-                    <div className="font-semibold text-white">
+                    <div className="font-semibold text-gray-900">
                       {referee?.name ?? "알 수 없음"}
                     </div>
-                    <div className="text-xs text-white/50">{referee?.email ?? ""}</div>
+                    <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
                   </Td>
                   <Td>
-                    <span className="text-sm text-white/60">
+                    <span className="text-sm text-gray-600">
                       {referee ? ROLE_LABELS[referee.role] : "-"}
                     </span>
                   </Td>
                   <Td>
                     {reward ? (
-                      <span className="font-bold text-green-400">
+                      <span className="font-bold text-green-700">
                         {formatKRW(reward.amount)}
                       </span>
                     ) : (
-                      <span className="text-xs text-white/40">수당 없음</span>
+                      <span className="text-xs text-gray-500">수당 없음</span>
                     )}
                   </Td>
                   <Td>
@@ -165,7 +165,7 @@ export default function CreatorReferralsPage() {
                         {REWARD_STATUS_LABELS[reward.status] ?? reward.status}
                       </Badge>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                      <span className="inline-flex items-center gap-1 text-xs text-gray-500">
                         <IconClock size={11} />
                         -
                       </span>

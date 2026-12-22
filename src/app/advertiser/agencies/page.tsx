@@ -20,7 +20,7 @@ export default function AgenciesPage() {
             <p className="text-sm text-gray-600">
               상위 실행사: <b>{nameOf(db, user.parent_advertiser_id)}</b>
             </p>
-            <p className="mt-1 text-xs text-gray-400">
+            <p className="mt-1 text-xs text-gray-500">
               나의 포인트 충전 시 관리자가 설정한 비율({rate}%)의 수수료가
               실행사 포인트 지갑에 적립됩니다.
             </p>
@@ -88,13 +88,13 @@ export default function AgenciesPage() {
         description={`추천한 대행사와 수수료(충전액의 ${rate}%) 내역을 확인하세요.`}
       />
 
-      <Card className="border-brand-purple/30 bg-brand-purple/5">
+      <Card className="border-accent-600/30 bg-accent-600/5">
         <div className="text-sm text-gray-600">내 추천 코드 (대행사 가입 시 입력)</div>
-        <div className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-brand-purple">
+        <div className="mt-1 font-mono text-2xl font-extrabold tracking-widest text-accent-600">
           {user.referral_code}
         </div>
-        <div className="mt-2 text-xs text-gray-400">
-          수수료율: <span className="font-semibold text-brand-purple">{rate}%</span>
+        <div className="mt-2 text-xs text-gray-500">
+          수수료율: <span className="font-semibold text-accent-600">{rate}%</span>
           {" "}· 소속 대행사가 포인트를 충전할 때 해당 비율이 내 포인트 지갑에 자동 적립됩니다.
         </div>
       </Card>
@@ -123,7 +123,7 @@ export default function AgenciesPage() {
                     <Td>{a.name}</Td>
                     <Td className="text-gray-500">{a.email}</Td>
                     <Td><StatusBadge status={a.status} /></Td>
-                    <Td className="text-xs text-gray-400">{formatDate(a.created_at)}</Td>
+                    <Td className="text-xs text-gray-500">{formatDate(a.created_at)}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -144,11 +144,11 @@ export default function AgenciesPage() {
 
                 {/* 충전 내역 */}
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
                     포인트 충전 내역
                   </p>
                   {charges.length === 0 ? (
-                    <p className="text-sm text-gray-400">충전 내역이 없습니다.</p>
+                    <p className="text-sm text-gray-500">충전 내역이 없습니다.</p>
                   ) : (
                     <Table>
                       <thead>
@@ -160,7 +160,7 @@ export default function AgenciesPage() {
                             <Td className="text-blue-600">+{formatKRW(t.amount)}</Td>
                             <Td className="text-gray-500">{formatKRW(t.balance_after)}</Td>
                             <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                            <Td className="text-xs text-gray-400">
+                            <Td className="text-xs text-gray-500">
                               {t.created_at.slice(0, 16).replace("T", " ")}
                             </Td>
                           </tr>
@@ -172,11 +172,11 @@ export default function AgenciesPage() {
 
                 {/* 수수료 적립 내역 */}
                 <div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
                     이 대행사로 인한 수수료 적립 ({rate}%)
                   </p>
                   {commission.txs.length === 0 ? (
-                    <p className="text-sm text-gray-400">아직 수수료 적립 내역이 없습니다.</p>
+                    <p className="text-sm text-gray-500">아직 수수료 적립 내역이 없습니다.</p>
                   ) : (
                     <Table>
                       <thead>
@@ -187,7 +187,7 @@ export default function AgenciesPage() {
                           <tr key={t.id}>
                             <Td className="text-green-600">+{formatKRW(t.amount)}</Td>
                             <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                            <Td className="text-xs text-gray-400">
+                            <Td className="text-xs text-gray-500">
                               {t.created_at.slice(0, 16).replace("T", " ")}
                             </Td>
                           </tr>

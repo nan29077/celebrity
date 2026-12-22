@@ -37,7 +37,7 @@ export default function AdminVideosPage() {
       {/* 승인 대기 – 카드형 */}
       <div>
         <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-gray-800">
-          <IconFilm size={16} className="text-brand-purple" />
+          <IconFilm size={16} className="text-accent-600" />
           승인 대기
           <span className="ml-1 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-bold text-yellow-700">
             {pending.length}건
@@ -58,7 +58,7 @@ export default function AdminVideosPage() {
                     {v.thumbnail_url ? (
                       <img src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="flex flex-col items-center gap-2 text-gray-400">
+                      <div className="flex flex-col items-center gap-2 text-gray-500">
                         <IconFilm size={32} />
                         <span className="text-xs">미리보기 없음</span>
                       </div>
@@ -76,19 +76,19 @@ export default function AdminVideosPage() {
 
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-gray-600">
                       <div className="flex items-center gap-1.5">
-                        <IconUsers size={12} className="shrink-0 text-gray-400" />
+                        <IconUsers size={12} className="shrink-0 text-gray-500" />
                         <span className="truncate">{creatorName}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <IconTag size={12} className="shrink-0 text-gray-400" />
+                        <IconTag size={12} className="shrink-0 text-gray-500" />
                         <span className="truncate">{PLATFORM_LABELS[v.platform]} {catName ? `· ${catName}` : ""}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <IconClock size={12} className="shrink-0 text-gray-400" />
+                        <IconClock size={12} className="shrink-0 text-gray-500" />
                         <span>{formatDuration(v.duration_seconds)}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-brand-purple">{formatKRW(v.price)}</span>
+                        <span className="font-semibold text-accent-600">{formatKRW(v.price)}</span>
                       </div>
                     </div>
 
@@ -101,14 +101,14 @@ export default function AdminVideosPage() {
                           </span>
                         ))}
                         {v.tags.length > 5 && (
-                          <span className="text-xs text-gray-400">+{v.tags.length - 5}개</span>
+                          <span className="text-xs text-gray-500">+{v.tags.length - 5}개</span>
                         )}
                       </div>
                     )}
 
                     {/* 저작권 */}
                     <div className="flex items-center gap-1.5 text-xs">
-                      <IconCheckCircle size={13} className={v.copyright_confirmed ? "text-green-500" : "text-red-400"} />
+                      <IconCheckCircle size={13} className={v.copyright_confirmed ? "text-green-500" : "text-red-700"} />
                       <span className={v.copyright_confirmed ? "text-green-700" : "text-red-500"}>
                         저작권 {v.copyright_confirmed ? "확인됨" : "미확인"}
                       </span>
@@ -122,7 +122,7 @@ export default function AdminVideosPage() {
                           href={v.original_video_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="break-all text-brand-purple underline"
+                          className="break-all text-accent-600 underline"
                         >
                           {v.original_video_url.length > 50
                             ? v.original_video_url.slice(0, 50) + "…"
@@ -181,14 +181,14 @@ export default function AdminVideosPage() {
                       <td className="px-4 py-3 font-medium text-gray-900 max-w-[180px] truncate">{v.title}</td>
                       <td className="px-4 py-3 text-gray-600">{nameOf(db, v.creator_id)}</td>
                       <td className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
-                      <td className="px-4 py-3 font-semibold text-brand-purple">{formatKRW(v.price)}</td>
+                      <td className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.price)}</td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(v.status)]}`}>
                           {statusLabel(v.status)}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-gray-500">{nameOf(db, v.sold_to_user_id) || "-"}</td>
-                      <td className="px-4 py-3 text-xs text-gray-400">{formatDate(v.created_at)}</td>
+                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(v.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

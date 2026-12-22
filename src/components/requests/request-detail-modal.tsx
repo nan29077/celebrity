@@ -143,13 +143,13 @@ export function RequestDetailModal({
               <span className={["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", statusColor].join(" ")}>
                 {statusLabel}
               </span>
-              <span className="text-xs text-gray-400">{PLATFORM_LABELS[request.platform]}</span>
+              <span className="text-xs text-gray-500">{PLATFORM_LABELS[request.platform]}</span>
             </div>
             <h2 className="text-lg font-bold text-gray-900 leading-tight">{request.title}</h2>
           </div>
           <button
             onClick={onClose}
-            className="shrink-0 rounded-xl p-1.5 text-gray-400 hover:bg-gray-100"
+            className="shrink-0 rounded-xl p-1.5 text-gray-500 hover:bg-gray-100"
           >
             X
           </button>
@@ -280,12 +280,12 @@ export function RequestDetailModal({
                   {videoFile ? (
                     <span className="text-sm text-gray-700 truncate">{videoFile.name}</span>
                   ) : (
-                    <span className="text-sm text-gray-400">클릭하여 영상 파일 선택</span>
+                    <span className="text-sm text-gray-500">클릭하여 영상 파일 선택</span>
                   )}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 text-xs text-gray-400">
+              <div className="flex items-center gap-2 text-xs text-gray-500">
                 <div className="flex-1 h-px bg-gray-200" />
                 또는 URL 직접 입력
                 <div className="flex-1 h-px bg-gray-200" />
@@ -310,7 +310,7 @@ export function RequestDetailModal({
               <button
                 onClick={handleUploadAndSubmit}
                 disabled={isPending || uploading || (!videoFile && !videoUrl.trim())}
-                className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full rounded-xl bg-accent-600 py-2.5 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {uploading ? "업로드 중..." : isPending ? "제출 중..." : "결과물 제출하기"}
               </button>

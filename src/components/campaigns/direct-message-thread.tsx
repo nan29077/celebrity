@@ -87,7 +87,7 @@ export function DirectMessageThread({
 
       {unreadCount > 0 && (
         <div className="mb-2 flex items-center gap-1.5 rounded-xl bg-accent-50 px-3 py-2 text-xs font-semibold text-accent-700 border border-accent-200">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-500 text-white text-[10px] font-bold">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
             {unreadCount}
           </span>
           읽지 않은 메시지가 있습니다
@@ -96,7 +96,7 @@ export function DirectMessageThread({
 
       <div className="flex flex-col gap-2 max-h-64 overflow-y-auto px-1 py-2 rounded-xl bg-gray-50 border border-gray-100">
         {messages.length === 0 ? (
-          <p className="text-center text-xs text-gray-400 py-8">아직 메시지가 없습니다. 첫 메시지를 보내보세요!</p>
+          <p className="text-center text-xs text-gray-500 py-8">아직 메시지가 없습니다. 첫 메시지를 보내보세요!</p>
         ) : (
           messages.map((m) => {
             const isMine = m.from_role === currentUserRole;
@@ -113,13 +113,13 @@ export function DirectMessageThread({
                     className={[
                       "rounded-2xl px-4 py-2 text-sm leading-relaxed",
                       isMine
-                        ? "bg-accent-500 text-white rounded-tr-sm"
+                        ? "bg-accent-600 text-white rounded-tr-sm"
                         : "bg-white text-gray-800 border border-gray-200 rounded-tl-sm shadow-sm",
                     ].join(" ")}
                   >
                     {m.content}
                   </div>
-                  <span className="text-[10px] text-gray-400 mt-0.5 px-1">
+                  <span className="text-[10px] text-gray-500 mt-0.5 px-1">
                     {formatTime(m.created_at)}
                     {isMine && (
                       <span className="ml-1">{m.read ? "읽음" : "전송됨"}</span>
@@ -150,7 +150,7 @@ export function DirectMessageThread({
         <button
           onClick={handleSend}
           disabled={isPending || !text.trim()}
-          className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50 shrink-0"
+          className="rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50 shrink-0"
         >
           전송
         </button>

@@ -17,14 +17,14 @@ export default async function AdminShortsMarketPage() {
   const pendingCount = items.filter((i) => i.status === "pending").length;
 
   return (
-    <div className="min-h-screen bg-[#14121a] px-4 py-8">
+    <div>
       <div className="mx-auto max-w-4xl">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-white">숏폼마켓 심사</h1>
-          <p className="mt-1 text-sm text-gray-400">
+        <div className="ws-title mb-6">
+          <h1 className="text-2xl font-bold text-gray-900">숏폼마켓 심사</h1>
+          <p className="mt-1 text-sm text-gray-500">
             크리에이터가 등록 신청한 숏폼을 승인하거나 거절하세요.
             {pendingCount > 0 && (
-              <span className="ml-2 rounded-full bg-brand-yellow/20 px-2 py-0.5 text-xs font-semibold text-brand-yellow">
+              <span className="ml-2 rounded-full bg-brand-yellow/20 px-2 py-0.5 text-xs font-semibold text-accent-700">
                 심사 대기 {pendingCount}건
               </span>
             )}

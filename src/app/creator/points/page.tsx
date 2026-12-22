@@ -42,7 +42,7 @@ export default function CreatorPointsPage() {
       <Card>
         <h2 className="mb-3 text-base font-bold">출금 신청</h2>
         {availableBalance === 0 ? (
-          <p className="text-sm text-white/50">출금 가능한 포인트가 없습니다. 캠페인에 참여하고 수익을 적립해보세요.</p>
+          <p className="text-sm text-gray-500">출금 가능한 포인트가 없습니다. 캠페인에 참여하고 수익을 적립해보세요.</p>
         ) : (
           <PayoutForm available={availableBalance} />
         )}
@@ -67,16 +67,16 @@ export default function CreatorPointsPage() {
                 const campaignTitle = t.related_id ? campaignMap[t.related_id] : null;
                 return (
                   <tr key={t.id}>
-                    <Td className="text-sm text-white/80">
+                    <Td className="text-sm text-gray-800">
                       {t.memo ?? (campaignTitle ?? "-")}
                     </Td>
-                    <Td className="font-semibold text-green-400">
+                    <Td className="font-semibold text-green-700">
                       +{formatKRW(t.amount)}
                     </Td>
                     <Td>
                       <Badge tone="green">적립 완료</Badge>
                     </Td>
-                    <Td className="text-xs text-white/50">
+                    <Td className="text-xs text-gray-500">
                       {formatDate(t.created_at)}
                     </Td>
                   </tr>
@@ -87,9 +87,9 @@ export default function CreatorPointsPage() {
         )}
       </Card>
 
-      <div className="text-center text-sm text-white/50">
+      <div className="text-center text-sm text-gray-500">
         전체 수익/출금 내역은{" "}
-        <a href="/creator/wallet" className="text-accent-400 underline font-semibold">
+        <a href="/creator/wallet" className="text-accent-700 underline font-semibold">
           수익 현황 페이지
         </a>
         에서 확인할 수 있습니다.

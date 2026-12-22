@@ -117,15 +117,15 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                 return (
                   <div key={step.status} className="flex flex-col items-center">
                     <div className="flex w-full items-center">
-                      {i > 0 && <div className={`h-0.5 w-10 ${isDone || isActive ? "bg-brand-purple" : "bg-gray-200"}`} />}
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg transition-all ${isActive ? "bg-brand-purple shadow-md ring-4 ring-brand-purple/20" : isDone ? "bg-brand-purple/20" : "bg-gray-100"}`}>
+                      {i > 0 && <div className={`h-0.5 w-10 ${isDone || isActive ? "bg-accent-600" : "bg-gray-200"}`} />}
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg transition-all ${isActive ? "bg-accent-600 shadow-md ring-4 ring-accent-600/20" : isDone ? "bg-accent-600/20" : "bg-gray-100"}`}>
                         <StatusIcon icon={step.icon} />
                       </div>
-                      {i < STATUS_TIMELINE.length - 1 && <div className={`h-0.5 w-10 ${isDone ? "bg-brand-purple" : "bg-gray-200"}`} />}
+                      {i < STATUS_TIMELINE.length - 1 && <div className={`h-0.5 w-10 ${isDone ? "bg-accent-600" : "bg-gray-200"}`} />}
                     </div>
                     <div className="mt-2 w-20 text-center">
-                      <div className={`text-xs font-semibold ${isActive ? "text-brand-purple" : isDone ? "text-brand-purple/70" : "text-gray-400"}`}>{step.label}</div>
-                      <div className="text-[10px] text-gray-400 leading-tight mt-0.5">{step.description}</div>
+                      <div className={`text-xs font-semibold ${isActive ? "text-accent-600" : isDone ? "text-accent-600/70" : "text-gray-500"}`}>{step.label}</div>
+                      <div className="text-[10px] text-gray-500 leading-tight mt-0.5">{step.description}</div>
                     </div>
                   </div>
                 );
@@ -138,7 +138,7 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
         )}
         <div className="mt-4 flex gap-4 text-sm">
           <div className="text-center">
-            <div className="text-2xl font-bold text-brand-purple">{allPts.length}</div>
+            <div className="text-2xl font-bold text-accent-600">{allPts.length}</div>
             <div className="text-xs text-gray-500">신청 크리에이터</div>
           </div>
           <div className="text-center">
@@ -160,7 +160,7 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
           <div><span className="text-gray-500">캠페인 유형</span><div className="font-medium">{CAMPAIGN_TYPE_LABELS[campaign.campaign_type]}</div></div>
           <div><span className="text-gray-500">플랫폼</span><div className="font-medium">{campaign.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")}</div></div>
           <div><span className="text-gray-500">배포 건수</span><div className="font-medium">{campaign.distribution_count}건</div></div>
-          <div><span className="text-gray-500">집행 금액</span><div className="font-bold text-brand-purple">{formatKRW(campaign.total_cost)}</div></div>
+          <div><span className="text-gray-500">집행 금액</span><div className="font-bold text-accent-600">{formatKRW(campaign.total_cost)}</div></div>
           {campaign.start_date && <div><span className="text-gray-500">시작 희망일</span><div className="font-medium">{campaign.start_date}</div></div>}
           {campaign.end_date && <div><span className="text-gray-500">종료 희망일</span><div className="font-medium">{campaign.end_date}</div></div>}
         </div>
@@ -187,8 +187,8 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
         <Card>
           <div className="font-semibold text-gray-800 mb-3">성과 추적</div>
           <div className="space-y-2 text-sm">
-            {campaign.utm_link && <div><span className="text-gray-500">UTM 링크</span><div className="font-medium break-all text-brand-purple">{campaign.utm_link}</div></div>}
-            {campaign.promo_code && <div><span className="text-gray-500">할인코드</span><div className="font-mono font-bold text-lg text-brand-purple">{campaign.promo_code}</div></div>}
+            {campaign.utm_link && <div><span className="text-gray-500">UTM 링크</span><div className="font-medium break-all text-accent-600">{campaign.utm_link}</div></div>}
+            {campaign.promo_code && <div><span className="text-gray-500">할인코드</span><div className="font-mono font-bold text-lg text-accent-600">{campaign.promo_code}</div></div>}
             {kpiGoals.length > 0 && (
               <div><span className="text-gray-500">목표 KPI</span><div className="mt-1 flex flex-wrap gap-1">{kpiGoals.map((k) => <Badge key={k} tone="purple">{k}</Badge>)}</div></div>
             )}
@@ -228,8 +228,8 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex items-center gap-2 text-sm">
                       <span className="text-gray-500">배포 링크:</span>
                       {pt.deploy_link
-                        ? <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="text-brand-purple underline font-medium break-all">게시물 확인하기</a>
-                        : <span className="text-gray-400">링크 없음</span>
+                        ? <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="text-accent-600 underline font-medium break-all">게시물 확인하기</a>
+                        : <span className="text-gray-500">링크 없음</span>
                       }
                     </div>
                     {pt.deploy_note && <p className="text-xs text-gray-500">{pt.deploy_note}</p>}
@@ -288,8 +288,8 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex items-center gap-2 text-sm">
                       <span className="text-gray-500">제출 영상:</span>
                       {pt.video_url
-                        ? <a href={pt.video_url} target="_blank" rel="noreferrer" className="text-brand-purple underline font-medium break-all">영상 확인하기</a>
-                        : <span className="text-gray-400">URL 없음</span>
+                        ? <a href={pt.video_url} target="_blank" rel="noreferrer" className="text-accent-600 underline font-medium break-all">영상 확인하기</a>
+                        : <span className="text-gray-500">URL 없음</span>
                       }
                     </div>
                     {pt.video_note && <p className="text-xs text-gray-500">{pt.video_note}</p>}

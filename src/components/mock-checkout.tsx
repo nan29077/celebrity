@@ -24,7 +24,7 @@ export function MockCheckout({
         Mock Payment
       </div>
       <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
-      <p className="mt-1 text-3xl font-extrabold text-brand-purple">{formatKRW(amount)}</p>
+      <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(amount)}</p>
       <p className="mt-2 text-xs text-gray-500">
         데모용 결제입니다. 실제 금액이 청구되지 않습니다.
       </p>

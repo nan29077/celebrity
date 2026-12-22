@@ -50,7 +50,7 @@ export default function AdvertiserPointsPage({
           </div>
           <SubmitButton>충전하기</SubmitButton>
         </form>
-        <p className="mt-2 text-xs text-gray-400">최소 1,000원부터 충전 가능합니다.</p>
+        <p className="mt-2 text-xs text-gray-500">최소 1,000원부터 충전 가능합니다.</p>
       </Card>
 
       <Card>
@@ -71,7 +71,7 @@ export default function AdvertiserPointsPage({
                   </Td>
                   <Td>{formatPoint(t.balance_after)}</Td>
                   <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                  <Td className="text-xs text-gray-400">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+                  <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
                 </tr>
               ))}
             </tbody>

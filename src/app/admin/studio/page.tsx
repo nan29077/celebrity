@@ -98,14 +98,14 @@ export default function AdminStudioPage() {
       className={[
         "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
         tab === key
-          ? "bg-accent-500 text-white shadow"
+          ? "bg-accent-600 text-white shadow"
           : "bg-gray-100 text-gray-600 hover:bg-gray-200",
       ].join(" ")}
     >
       {label}
       <span className={[
         "rounded-full px-1.5 py-0.5 text-xs font-bold",
-        tab === key ? "bg-white/30 text-white" : "bg-gray-200 text-gray-600",
+        tab === key ? "bg-gray-100 text-gray-900" : "bg-gray-200 text-gray-600",
       ].join(" ")}>{count}</span>
     </button>
   );
@@ -146,14 +146,14 @@ export default function AdminStudioPage() {
 
       {/* 탭 콘텐츠 */}
       {loading ? (
-        <div className="py-20 text-center text-sm text-gray-400">로딩 중...</div>
+        <div className="py-20 text-center text-sm text-gray-500">로딩 중...</div>
       ) : (
         <>
           {/* 승인 대기 */}
           {tab === "pending" && (
             <div>
               {pendingVideos.length === 0 ? (
-                <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-400">
+                <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-500">
                   승인 대기 중인 영상이 없습니다.
                 </div>
               ) : (
@@ -165,7 +165,7 @@ export default function AdminStudioPage() {
                         {v.thumbnail_url ? (
                           <img src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         ) : (
-                          <IconFilm size={28} className="text-gray-300" />
+                          <IconFilm size={28} className="text-gray-500" />
                         )}
                       </div>
                       <div>
@@ -175,7 +175,7 @@ export default function AdminStudioPage() {
                         </p>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="font-semibold text-brand-purple">{formatKRW(v.price)}</span>
+                        <span className="font-semibold text-accent-600">{formatKRW(v.price)}</span>
                         {v.studio_price && (
                           <span className="text-xs text-accent-600">셀러 스튜디오가 {formatKRW(v.studio_price)}</span>
                         )}
@@ -184,7 +184,7 @@ export default function AdminStudioPage() {
                         <button
                           onClick={() => handleAction(v.id, "approve")}
                           disabled={actionLoading === v.id + "approve"}
-                          className="flex-1 rounded-xl bg-accent-500 py-2 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50"
+                          className="flex-1 rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
                         >
                           ✓ 승인
                         </button>
@@ -207,7 +207,7 @@ export default function AdminStudioPage() {
           {tab === "approved" && (
             <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
               {approvedVideos.length === 0 ? (
-                <div className="py-16 text-center text-sm text-gray-400">셀러 스튜디오 판매 중인 영상이 없습니다.</div>
+                <div className="py-16 text-center text-sm text-gray-500">셀러 스튜디오 판매 중인 영상이 없습니다.</div>
               ) : (
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-left text-xs font-bold text-gray-500">
@@ -226,8 +226,8 @@ export default function AdminStudioPage() {
                         <td className="px-4 py-3 font-medium text-gray-900 max-w-[160px] truncate">{v.title}</td>
                         <td className="px-4 py-3 text-gray-600">{v.creator_name}</td>
                         <td className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform] ?? v.platform}</td>
-                        <td className="px-4 py-3 font-semibold text-brand-purple">{formatKRW(v.studio_price ?? v.price)}</td>
-                        <td className="px-4 py-3 text-xs text-gray-400">{v.studio_approved_at ? formatDate(v.studio_approved_at) : "-"}</td>
+                        <td className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.studio_price ?? v.price)}</td>
+                        <td className="px-4 py-3 text-xs text-gray-500">{v.studio_approved_at ? formatDate(v.studio_approved_at) : "-"}</td>
                         <td className="px-4 py-3">
                           <button
                             onClick={() => handleAction(v.id, "reject")}
@@ -249,7 +249,7 @@ export default function AdminStudioPage() {
           {tab === "requests" && (
             <div className="space-y-3">
               {requests.length === 0 ? (
-                <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-400">
+                <div className="rounded-2xl border border-gray-200 bg-white py-16 text-center text-sm text-gray-500">
                   셀러 스튜디오 의뢰가 없습니다.
                 </div>
               ) : (

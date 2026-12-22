@@ -10,7 +10,8 @@ export interface NavItem {
 export function navForRole(role: Role, advertiserType?: AdvertiserType | null): NavItem[] {
   if (role === "buyer") {
     return [
-      { href: "/buyer/mypage", label: "마이페이지", icon: "IconUser", group: "내 계정" },
+      { href: "/buyer/mypage", label: "대시보드", icon: "IconUser", group: "내 계정" },
+      { href: "/buyer/points", label: "포인트 내역", icon: "IconGem" },
       { href: "/buyer/purchases", label: "영상 구매 내역", icon: "IconFilm", group: "구매" },
       { href: "/buyer/downloads", label: "다운로드 가능 영상", icon: "IconDownload" },
       { href: "/buyer/custom-requests", label: "영상 제작 의뢰", icon: "IconClipboard", group: "의뢰" },
@@ -23,7 +24,7 @@ export function navForRole(role: Role, advertiserType?: AdvertiserType | null): 
       return [
         { href: "/admin", label: "대시보드", icon: "IconDashboard", group: "대시보드" },
         { href: "/admin/videos", label: "영상 승인", icon: "IconFilm", group: "콘텐츠 관리" },
-        { href: "/admin/requests", label: "영상의뢰", icon: "IconClipboard" },
+        { href: "/admin/requests", label: "영상 의뢰", icon: "IconClipboard" },
         { href: "/admin/campaigns", label: "캠페인 승인", icon: "IconMegaphone" },
         { href: "/admin/shorts-market", label: "숏폼마켓 심사", icon: "IconFilm", group: "숏폼마켓" },
         { href: "/admin/custom-requests", label: "맞춤 의뢰 (숏폼마켓)", icon: "IconClipboard", group: "숏폼마켓" },
@@ -46,7 +47,7 @@ export function navForRole(role: Role, advertiserType?: AdvertiserType | null): 
     case "creator":
       return [
         { href: "/creator", label: "대시보드", icon: "IconDashboard", group: "대시보드" },
-        { href: "/creator/videos", label: "영상판매", icon: "IconFilm", group: "콘텐츠" },
+        { href: "/creator/videos", label: "영상 판매", icon: "IconFilm", group: "콘텐츠" },
         { href: "/creator/shorts-market", label: "내 숏폼", icon: "IconVideo" },
         { href: "/creator/campaigns", label: "캠페인", icon: "IconMegaphone", group: "마케팅" },
         { href: "/creator/shorts-commerce", label: "쇼츠 커머스", icon: "IconShoppingBag" },

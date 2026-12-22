@@ -25,7 +25,7 @@ export default function AdminPaymentsPage() {
                 <Td>{formatKRW(p.amount)}</Td>
                 <Td><StatusBadge status={p.status} /></Td>
                 <Td className="text-gray-500">{p.provider}</Td>
-                <Td className="text-xs text-gray-400">{p.created_at.slice(0, 16).replace("T", " ")}</Td>
+                <Td className="text-xs text-gray-500">{p.created_at.slice(0, 16).replace("T", " ")}</Td>
               </tr>
             ))}
           </tbody>

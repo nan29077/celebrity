@@ -44,7 +44,7 @@ export function adminStats() {
   return {
     totalMembers: members.length,
     creators: members.filter((p) => p.role === "creator").length,
-    buyers: members.filter((p) => false /* buyer role removed */).length,
+    buyers: members.filter((p) => p.role === "buyer").length,
     advertisers: advertisers.length,
     executionCompanies: advertisers.filter((p) => p.advertiser_type === "execution_company").length,
     agencies: advertisers.filter((p) => p.advertiser_type === "agency").length,

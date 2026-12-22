@@ -64,13 +64,13 @@ export default function AdminProductCategoriesPage() {
                 </form>
               ))}
               {major.children.length === 0 && (
-                <span className="text-xs text-gray-400">하위 분류 없음</span>
+                <span className="text-xs text-gray-500">하위 분류 없음</span>
               )}
             </div>
           </Card>
         ))}
       </div>
-      <p className="text-xs text-gray-400">카테고리를 클릭하면 활성/비활성이 전환됩니다.</p>
+      <p className="text-xs text-gray-500">카테고리를 클릭하면 활성/비활성이 전환됩니다.</p>
     </div>
   );
 }

@@ -91,3 +91,26 @@ details.ref-faq > summary { list-style:none; }
 details.ref-faq > summary::-webkit-details-marker { display:none; }
 .ref-plus { transition:transform .2s ease; display:inline-block; }
 details[open] .ref-plus { transform:rotate(45deg); }
+
+
+.market-intro {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:var(--building-tint);
+}
+.market-intro::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:var(--building-bg) center / cover;
+  opacity:.48;
+  mask-image:linear-gradient(90deg,transparent 30%,black);
+}
+.market-intro:has(form)::before {
+  mask-image:linear-gradient(90deg,black,transparent 39% 61%,black);
+}
+@media(max-width:640px) {
+  .market-intro::before { opacity:.22; }
+}

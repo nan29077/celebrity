@@ -127,37 +127,37 @@ export default function AdminReferralsPage() {
 
       {/* 추천 트리: 크리에이터별 그룹 */}
       <Card>
-        <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-          <IconUsers size={15} className="text-purple-400" />
+        <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+          <IconUsers size={15} className="text-purple-700" />
           추천 트리 (크리에이터별)
         </h2>
         {creatorTree.length > 0 ? (
           <div className="space-y-3">
             {creatorTree.map(({ referrer, referees, totalReward }) => (
-              <details key={referrer.id} className="group rounded-xl border border-white/10 overflow-hidden">
-                <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-white/5 list-none">
+              <details key={referrer.id} className="group rounded-xl border border-gray-200 overflow-hidden">
+                <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-50 list-none">
                   <IconChevronRight
                     size={14}
-                    className="shrink-0 text-white/40 transition-transform group-open:rotate-90"
+                    className="shrink-0 text-gray-500 transition-transform group-open:rotate-90"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-white/80">{referrer.name}</div>
-                    <div className="text-xs text-white/40">{referrer.email}</div>
+                    <div className="font-semibold text-gray-800">{referrer.name}</div>
+                    <div className="text-xs text-gray-500">{referrer.email}</div>
                   </div>
                   <div className="flex items-center gap-4 text-sm">
-                    <span className="text-white/50">
+                    <span className="text-gray-500">
                       직접 추천{" "}
-                      <span className="font-bold text-white">{referees.length}명</span>
+                      <span className="font-bold text-gray-900">{referees.length}명</span>
                     </span>
-                    <span className="text-white/50">
+                    <span className="text-gray-500">
                       총 수당{" "}
-                      <span className="font-bold text-green-400">
+                      <span className="font-bold text-green-700">
                         {formatKRW(totalReward)}
                       </span>
                     </span>
                   </div>
                 </summary>
-                <div className="border-t border-white/10 px-4 py-2">
+                <div className="border-t border-gray-200 px-4 py-2">
                   {referees.length > 0 ? (
                     <Table>
                       <thead>
@@ -179,20 +179,20 @@ export default function AdminReferralsPage() {
                             <tr key={`${referrer.id}-${profile?.id ?? joinedAt}`}>
                               <Td>{formatDate(joinedAt)}</Td>
                               <Td>
-                                <div className="font-semibold text-white/80">
+                                <div className="font-semibold text-gray-800">
                                   {profile?.name ?? "알 수 없음"}
                                 </div>
-                                <div className="text-xs text-white/40">
+                                <div className="text-xs text-gray-500">
                                   {profile?.email ?? ""}
                                 </div>
                               </Td>
                               <Td>
                                 {reward ? (
-                                  <span className="font-bold text-green-400">
+                                  <span className="font-bold text-green-700">
                                     {formatKRW(reward.amount)}
                                   </span>
                                 ) : (
-                                  <span className="text-xs text-white/40">없음</span>
+                                  <span className="text-xs text-gray-500">없음</span>
                                 )}
                               </Td>
                               <Td>
@@ -201,7 +201,7 @@ export default function AdminReferralsPage() {
                                     {STATUS_LABELS[reward.status] ?? reward.status}
                                   </Badge>
                                 ) : (
-                                  <span className="text-xs text-white/40">-</span>
+                                  <span className="text-xs text-gray-500">-</span>
                                 )}
                               </Td>
                             </tr>
@@ -209,7 +209,7 @@ export default function AdminReferralsPage() {
                       </tbody>
                     </Table>
                   ) : (
-                    <p className="py-2 text-sm text-white/40">추천인 없음</p>
+                    <p className="py-2 text-sm text-gray-500">추천인 없음</p>
                   )}
                 </div>
               </details>
@@ -225,11 +225,11 @@ export default function AdminReferralsPage() {
 
       {/* 미지급 수당 */}
       <Card>
-        <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-          <IconUsers size={15} className="text-accent-400" />
+        <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+          <IconUsers size={15} className="text-accent-700" />
           지급 대기 수당
           {pending.length > 0 && (
-            <span className="ml-1 rounded-full bg-accent-500/20 px-2 py-0.5 text-xs font-bold text-accent-400">
+            <span className="ml-1 rounded-full bg-accent-50 px-2 py-0.5 text-xs font-bold text-accent-700">
               {pending.length}
             </span>
           )}
@@ -253,19 +253,19 @@ export default function AdminReferralsPage() {
                   <tr key={rw.id}>
                     <Td>{formatDate(rw.created_at)}</Td>
                     <Td>
-                      <div className="font-semibold text-white/80">
+                      <div className="font-semibold text-gray-800">
                         {referrer?.name ?? "-"}
                       </div>
-                      <div className="text-xs text-white/40">{referrer?.email ?? ""}</div>
+                      <div className="text-xs text-gray-500">{referrer?.email ?? ""}</div>
                     </Td>
                     <Td>
-                      <div className="font-semibold text-white/80">
+                      <div className="font-semibold text-gray-800">
                         {referee?.name ?? "-"}
                       </div>
-                      <div className="text-xs text-white/40">{referee?.email ?? ""}</div>
+                      <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
                     </Td>
                     <Td>
-                      <span className="font-bold text-green-400">
+                      <span className="font-bold text-green-700">
                         {formatKRW(rw.amount)}
                       </span>
                     </Td>
@@ -303,8 +303,8 @@ export default function AdminReferralsPage() {
       {/* 처리 완료 내역 */}
       {(paid.length > 0 || cancelled.length > 0) && (
         <Card>
-          <h2 className="mb-4 flex items-center gap-2 font-bold text-white">
-            <IconCheckCircle size={15} className="text-green-400" />
+          <h2 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
+            <IconCheckCircle size={15} className="text-green-700" />
             처리 완료 내역
           </h2>
           <Table>
@@ -332,23 +332,23 @@ export default function AdminReferralsPage() {
                     <tr key={rw.id}>
                       <Td>{formatDate(rw.created_at)}</Td>
                       <Td>
-                        <div className="font-semibold text-white/80">
+                        <div className="font-semibold text-gray-800">
                           {referrer?.name ?? "-"}
                         </div>
-                        <div className="text-xs text-white/40">
+                        <div className="text-xs text-gray-500">
                           {referrer?.email ?? ""}
                         </div>
                       </Td>
                       <Td>
-                        <div className="font-semibold text-white/80">
+                        <div className="font-semibold text-gray-800">
                           {referee?.name ?? "-"}
                         </div>
-                        <div className="text-xs text-white/40">
+                        <div className="text-xs text-gray-500">
                           {referee?.email ?? ""}
                         </div>
                       </Td>
                       <Td>
-                        <span className="font-bold text-white/70">
+                        <span className="font-bold text-gray-600">
                           {formatKRW(rw.amount)}
                         </span>
                       </Td>

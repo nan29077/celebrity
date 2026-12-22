@@ -96,7 +96,7 @@ export function CampaignCommentSection({
                     >
                       {roleLabel[cm.author_role] ?? cm.author_role}
                     </span>
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-[10px] text-gray-500">
                       {formatShortDateTime(cm.created_at)}
                     </span>
                   </div>
@@ -104,7 +104,7 @@ export function CampaignCommentSection({
                     className={[
                       "rounded-xl px-3 py-2 text-sm",
                       isMe
-                        ? "bg-accent-500 text-white"
+                        ? "bg-accent-600 text-white"
                         : "bg-white border border-gray-200 text-gray-800",
                     ].join(" ")}
                   >
@@ -116,7 +116,7 @@ export function CampaignCommentSection({
           })}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-400">
+        <div className="rounded-xl border border-dashed border-gray-200 p-4 text-center text-sm text-gray-500">
           아직 댓글이 없습니다. 첫 댓글을 남겨보세요!
         </div>
       )}
@@ -139,7 +139,7 @@ export function CampaignCommentSection({
         <button
           onClick={handleSend}
           disabled={isPending || !text.trim()}
-          className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           전송
         </button>

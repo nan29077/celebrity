@@ -17,15 +17,15 @@ export default function EditBroadcastPage({
   if (!broadcast) notFound();
 
   return (
-    <div className="min-h-screen bg-gray-950 px-4 py-8">
+    <div>
       <div className="mx-auto max-w-xl">
-        <div className="mb-6 flex items-center gap-3">
-          <Link href="/creator/live-commerce" className="text-gray-400 hover:text-gray-200">
+        <div className="ws-title mb-6 flex items-center gap-3">
+          <Link href="/creator/live-commerce" className="text-gray-500 hover:text-accent-600">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </Link>
-          <h1 className="text-lg font-bold text-white">방송 수정</h1>
+          <h1 className="text-lg font-bold text-gray-900">방송 수정</h1>
         </div>
 
         <EditBroadcastForm

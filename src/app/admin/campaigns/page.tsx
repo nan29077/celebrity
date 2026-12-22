@@ -46,7 +46,7 @@ export default function AdminCampaignsPage() {
                     {nameOf(db, c.advertiser_id)} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
                     {c.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")} · {c.distribution_count}건
                     {c.platform_distributions && Object.keys(c.platform_distributions).length > 0 && (
-                      <span className="ml-1 text-gray-400">
+                      <span className="ml-1 text-gray-500">
                         ({Object.entries(c.platform_distributions)
                           .filter(([, v]) => v > 0)
                           .map(([pl, v]) => `${PLATFORM_LABELS[pl as keyof typeof PLATFORM_LABELS]} ${v}건`)
@@ -55,9 +55,9 @@ export default function AdminCampaignsPage() {
                     )}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="flex w-full items-center justify-between gap-2 sm:block sm:w-auto sm:text-right">
                   <div className="text-sm text-gray-500">집행 금액</div>
-                  <div className="text-lg font-bold text-brand-purple">{formatKRW(c.total_cost)}</div>
+                  <div className="text-lg font-bold text-accent-600">{formatKRW(c.total_cost)}</div>
                 </div>
               </div>
 
@@ -65,7 +65,7 @@ export default function AdminCampaignsPage() {
                 <form action={reviewCampaignAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
                   <input type="hidden" name="id" value={c.id} />
                   <Input name="admin_memo" placeholder="관리자 메모 (선택)" className="max-w-xs" />
-                  <button name="decision" value="publish" className="rounded-xl bg-gradient-to-r from-brand-purple to-brand-pink px-4 py-2 text-sm font-semibold text-white">
+                  <button name="decision" value="publish" className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-2 text-sm font-semibold text-white">
                     승인 및 노출
                   </button>
                   <button name="decision" value="reject" className="rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white">
@@ -104,12 +104,12 @@ export default function AdminCampaignsPage() {
                           )}
                         </div>
                         {pt.deploy_link && (
-                          <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="mt-1 text-xs text-brand-purple underline block">
+                          <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="mt-1 text-xs text-accent-600 underline block">
                             배포 링크 확인
                           </a>
                         )}
                         {pt.video_url && (
-                          <a href={pt.video_url} target="_blank" rel="noreferrer" className="mt-1 text-xs text-brand-purple underline block">
+                          <a href={pt.video_url} target="_blank" rel="noreferrer" className="mt-1 text-xs text-accent-600 underline block">
                             제출 영상 확인
                           </a>
                         )}
