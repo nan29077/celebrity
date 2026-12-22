@@ -1,0 +1,38 @@
+.backdrop {
+  min-height: 100svh; display: grid; place-items: center; padding: 32px 18px;
+  background: linear-gradient(105deg,#fff3f8de,#fff9f7ce), url("/building/spring/wide.webp") center center / cover;
+  color: #2b222d; letter-spacing: -.024em;
+}
+.card { width: min(465px,100%); background: #fff; padding: 34px 38px; border-radius: 26px; box-shadow: 0 20px 80px #74355520; }
+.logo { display: block; text-align: center; font-size: 26px; }
+.card h1 { font-size: 23px; font-weight: 780; margin: 24px 0 16px; letter-spacing: -.043em; }
+.form { display: grid; gap: 15px; }
+.form label, .form legend { font-size: 14px; font-weight: 630; display: block; }
+.form input, .form select { display: block; width: 100%; border: 1px solid #e3dfe2; background: white; border-radius: 11px; padding: 0 13px; height: 46px; font-weight: 470; margin-top: 6px; font-size: 15px; }
+.form input:focus, .form select:focus { border-color: #ec4070; outline: 3px solid #fff0f4; }
+.form .submit { margin-top: 4px; width: 100%; height: 49px; background: linear-gradient(110deg,#ff596e,#f32c68); color: white; font-size: 16px; font-weight: 700; border-radius: 13px; }
+.form .submit:hover { filter: brightness(.94); }
+.password { position: relative; }
+.password input { padding-right: 44px; }
+.password button { position: absolute; bottom: 0; right: 0; height: 46px; width: 46px; display: grid; place-items: center; color: #887c83; }
+.link { margin-top: 18px; text-align: center; color: #776d76; font-size: 14px; }
+.link a { margin-left: 6px; font-weight: 690; color: #dc275b; }
+.demo { border-top: 1px solid #ede6ec; margin-top: 24px; padding-top: 22px; }
+.demo h2 { font-size: 16px; display: flex; align-items: center; gap: 9px; font-weight: 730; margin-bottom: 13px; }
+.demo h2 span { color: #cb2350; background: #fff0f4; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
+.demo form, .tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; }
+.demo button, .tabs button { display: flex; align-items: center; gap: 8px; border: 1px solid #e8e1e7; background: #fdfbfc; color: #433344; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 625; }
+.demo button:last-child { grid-column: 1/-1; }
+.demo button svg:first-child { color: #ec3766; }
+.demo button svg:last-child { color: #948994; margin-left: auto; }
+.demo button:hover, .tabs button:is(:hover,[aria-pressed=true]) { border-color: #ef3865; color: #d82356; background: #fff2f5; }
+.tabs { grid-template-columns: repeat(3,1fr); gap: 6px; margin: 7px 0; }
+.tabs button { justify-content: center; padding: 10px 0; }
+.form fieldset p { color: #776875; font-size: 13px; }
+@media(max-width:500px) {
+  .backdrop { padding: 16px 12px; }
+  .card { padding: 26px 20px; }
+  .demo button { gap: 6px; padding: 12px 8px; font-size: 13px; }
+  .demo button svg:last-child { display: none; }
+  .form input, .form select { font-size: 16px; }
+}

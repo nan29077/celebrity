@@ -1,0 +1,230 @@
+import { localSecret } from "../db";
+import { createHash, randomBytes } from "crypto";
+import type {
+  Database,
+  GiftCard,
+  GiftCardTransaction,
+  Payment,
+  ServiceOrder,
+  ServicePaymentSettings,
+  UserVirtualAccount,
+} from "../schema";
+import { genId } from "../crypto";
+import { audit } from "../services";
+import { DEFAULT_GIFT_CARD_AMOUNTS, GIFT_CARD_BRANDS, normalizePin } from "./catalog";
+
+// ===========================================================================
+// 서비스 이용대금 결제 도메인 로직 (서버 전용, db.tx() 내부에서 호출하는 동기 함수)
+// 외부 PG 호출(비동기)은 server action 에서 tx 바깥에 수행하고 결과만 여기에 반영한다.
+// ===========================================================================
+
+const now = () => new Date().toISOString();
+
+export function defaultServicePaymentSettings(db?: Database): ServicePaymentSettings {
+  return {
+    bank_transfer_enabled: true,
+    gift_card_enabled: true,
+    virtual_account_bank: "신한은행",
+    account_holder: db?.settings?.shorts_market_footer?.company_name || "셀러브리티",
+    deposit_deadline_hours: 72,
+    gift_card_brands: GIFT_CARD_BRANDS.map((b) => b.key),
+    gift_card_purchase_amounts: DEFAULT_GIFT_CARD_AMOUNTS,
+    notice: null,
+  };
+}
+
+export function getServicePaymentSettings(db: Database): ServicePaymentSettings {
+  return { ...defaultServicePaymentSettings(db), ...(db.settings.service_payment ?? {}) };
+}
+
+export function ensureServicePaymentCollections(db: Database): void {
+  if (!db.service_orders) db.service_orders = [];
+  if (!db.gift_cards) db.gift_cards = [];
+  if (!db.gift_card_transactions) db.gift_card_transactions = [];
+  if (!db.user_virtual_accounts) db.user_virtual_accounts = [];
+}
+
+/** 주문번호: SP + YYMMDD + 6자리 */
+export function genOrderNo(): string {
+  const d = new Date(Date.now() + 9 * 3600 * 1000); // KST
+  const ymd = d.toISOString().slice(2, 10).replace(/-/g, "");
+  const rand = randomBytes(4).readUInt32BE(0) % 1_000_000;
+  return `SP${ymd}${String(rand).padStart(6, "0")}`;
+}
+
+export function hashPin(pin: string): string {
+  const pepper = process.env.CELEBRITY_GIFT_CARD_PIN_PEPPER || localSecret("pin");
+  return createHash("sha256").update(`${pepper}:${normalizePin(pin)}`).digest("hex");
+}
+
+export function findGiftCardByPin(db: Database, pin: string): GiftCard | undefined {
+  const h = hashPin(pin);
+  return db.gift_cards.find((g) => g.pin_hash === h);
+}
+
+export function activeVirtualAccount(db: Database, userId: string): UserVirtualAccount | undefined {
+  return db.user_virtual_accounts.find((v) => v.user_id === userId && v.status === "active");
+}
+
+export function addGiftCardTx(
+  db: Database,
+  p: Omit<GiftCardTransaction, "id" | "created_at">
+): GiftCardTransaction {
+  const t: GiftCardTransaction = { id: genId(), created_at: now(), ...p };
+  db.gift_card_transactions.push(t);
+  return t;
+}
+
+/** 입금 기한이 지난 입금대기 주문을 만료 처리. @returns 변경 건수 */
+export function expireOverdueOrders(db: Database): number {
+  const t = Date.now();
+  let n = 0;
+  for (const o of db.service_orders) {
+    if (o.status === "awaiting_deposit" && o.deposit_deadline && new Date(o.deposit_deadline).getTime() < t) {
+      o.status = "expired";
+      o.updated_at = now();
+      const pay = o.payment_id ? db.payments.find((p) => p.id === o.payment_id) : undefined;
+      if (pay && pay.status === "pending") pay.status = "cancelled";
+      n++;
+    }
+  }
+  return n;
+}
+
+export function createMirrorPayment(
+  db: Database,
+  p: { userId: string; type: Payment["payment_type"]; amount: number; status: Payment["status"]; provider: string; providerPaymentId: string | null; metadata: Record<string, unknown> }
+): Payment {
+  const pay: Payment = {
+    id: genId(),
+    user_id: p.userId,
+    payment_type: p.type,
+    amount: p.amount,
+    status: p.status,
+    provider: p.provider,
+    provider_payment_id: p.providerPaymentId,
+    metadata_json: p.metadata,
+    created_at: now(),
+    paid_at: p.status === "paid" ? now() : null,
+  };
+  db.payments.push(pay);
+  return pay;
+}
+
+/**
+ * 결제 완료 후 비즈니스 효과.
+ * TODO: 서비스별 후속 처리(제작 의뢰 생성, 캠페인 크레딧 부여 등)를 여기에 연결한다.
+ */
+export function applyServiceOrderEffects(db: Database, order: ServiceOrder, actorId: string | null): void {
+  audit(db, {
+    actorId,
+    action: "service_order_paid",
+    targetTable: "service_orders",
+    targetId: order.id,
+    after: { order_no: order.order_no, method: order.method, amount: order.total_amount },
+  });
+}
+
+/** 입금 확인 → 결제 완료 (관리자 수동 확인 / PG 웹훅 공용). 멱등. */
+export function markOrderDeposited(
+  db: Database,
+  order: ServiceOrder,
+  p: { amount: number; depositorName?: string | null; providerTxId?: string | null; actorId: string | null }
+): { ok: boolean; message: string } {
+  if (order.status === "paid") return { ok: true, message: "이미 결제 완료된 주문입니다." };
+  if (order.status !== "awaiting_deposit" && order.status !== "expired") {
+    return { ok: false, message: "입금 대기 상태의 주문만 확인할 수 있습니다." };
+  }
+  order.deposited_amount = p.amount;
+  order.updated_at = now();
+  if (p.amount !== order.total_amount) {
+    order.admin_memo = [order.admin_memo, `입금액 불일치: ${p.amount.toLocaleString()}원 입금 (${now()})`]
+      .filter(Boolean)
+      .join("\n");
+    return { ok: false, message: `입금액(${p.amount.toLocaleString()}원)이 결제 금액과 다릅니다.` };
+  }
+  order.status = "paid";
+  order.paid_at = now();
+  if (p.providerTxId) order.provider_tx_id = p.providerTxId;
+  if (p.depositorName) order.depositor_name = p.depositorName;
+  const pay = order.payment_id ? db.payments.find((x) => x.id === order.payment_id) : undefined;
+  if (pay) {
+    pay.status = "paid";
+    pay.paid_at = now();
+    if (p.providerTxId) pay.provider_payment_id = p.providerTxId;
+  }
+  applyServiceOrderEffects(db, order, p.actorId);
+  return { ok: true, message: "입금이 확인되어 결제가 완료되었습니다." };
+}
+
+/** 주문 취소 (입금대기/견적대기만) */
+export function cancelOrder(
+  db: Database,
+  order: ServiceOrder,
+  p: { reason: string | null; actorId: string | null }
+): { ok: boolean; message: string } {
+  if (!["awaiting_deposit", "quote_requested", "expired"].includes(order.status)) {
+    return { ok: false, message: "취소할 수 없는 상태입니다." };
+  }
+  order.status = "cancelled";
+  order.cancel_reason = p.reason;
+  order.cancelled_at = now();
+  order.updated_at = now();
+  const pay = order.payment_id ? db.payments.find((x) => x.id === order.payment_id) : undefined;
+  if (pay && pay.status === "pending") pay.status = "cancelled";
+  audit(db, { actorId: p.actorId, action: "service_order_cancelled", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
+  return { ok: true, message: "주문이 취소되었습니다." };
+}
+
+/** 결제 완료 주문 환불. 상품권 결제분은 잔액 복원, 계좌이체분은 별도 송금 필요(메모 기록). */
+export function refundOrder(
+  db: Database,
+  order: ServiceOrder,
+  p: { reason: string | null; actorId: string | null }
+): { ok: boolean; message: string } {
+  if (order.status !== "paid") return { ok: false, message: "결제 완료된 주문만 환불할 수 있습니다." };
+  for (const u of order.gift_card_usages) {
+    const card = db.gift_cards.find((g) => g.id === u.gift_card_id);
+    if (!card) continue;
+    card.balance += u.amount;
+    if (card.status === "used") card.status = "active";
+    card.updated_at = now();
+    addGiftCardTx(db, { gift_card_id: card.id, user_id: order.user_id, type: "refund", amount: u.amount, balance_after: card.balance, order_id: order.id, provider_tx_id: u.provider_tx_id });
+  }
+  order.status = "refunded";
+  order.cancel_reason = p.reason;
+  order.cancelled_at = now();
+  order.updated_at = now();
+  const pay = order.payment_id ? db.payments.find((x) => x.id === order.payment_id) : undefined;
+  if (pay) pay.status = "refunded";
+  audit(db, { actorId: p.actorId, action: "service_order_refunded", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
+  return {
+    ok: true,
+    message: order.method === "gift_card" ? "환불되었습니다. 상품권 잔액이 복원되었습니다." : "환불 처리되었습니다. 계좌이체 금액은 별도 송금이 필요합니다.",
+  };
+}
+
+/** 상품권 차감 계획: 보유 카드 순서대로 total 을 채운다 */
+export function planGiftCardUsage(
+  cards: GiftCard[],
+  total: number
+): { ok: true; plan: { card: GiftCard; amount: number }[] } | { ok: false; shortage: number } {
+  let remaining = total;
+  const plan: { card: GiftCard; amount: number }[] = [];
+  for (const c of cards) {
+    if (remaining <= 0) break;
+    const use = Math.min(c.balance, remaining);
+    if (use > 0) {
+      plan.push({ card: c, amount: use });
+      remaining -= use;
+    }
+  }
+  if (remaining > 0) return { ok: false, shortage: remaining };
+  return { ok: true, plan };
+}
+
+export function isGiftCardUsable(card: GiftCard): boolean {
+  if (card.status !== "active" || card.balance <= 0) return false;
+  if (card.expires_at && new Date(card.expires_at).getTime() < Date.now()) return false;
+  return true;
+}

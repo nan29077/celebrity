@@ -1,0 +1,1061 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/cn";
+import {
+  SERVICE_CATALOG,
+  SERVICE_ORDER_STATUS_LABELS,
+  SERVICE_PAYMENT_METHOD_LABELS,
+  GIFT_CARD_STATUS_LABELS,
+  GIFT_CARD_SOURCE_LABELS,
+  computeServiceItems,
+  type ServiceDef,
+  type ServiceSelection,
+} from "@/lib/service-payment/catalog";
+import {
+  createBankTransferOrderAction,
+  payWithGiftCardsAction,
+  purchaseGiftCardAction,
+  verifyGiftCardPinAction,
+  cancelMyServiceOrderAction,
+  type GiftCardView,
+  type OrderSummary,
+  type PurchasedGiftCard,
+} from "@/lib/actions/service-payment-actions";
+import { Checkbox, CopyButton, Ico, InfoList, Modal, ServiceTile, StepHeader, Stepper, won } from "@/components/service-payment/ui";
+import type { OrderView, ServicePaymentPageData } from "./_types";
+
+type Method = "bank_transfer" | "gift_card";
+type Tone = "gray" | "green" | "yellow" | "red" | "blue" | "purple";
+
+interface SelState {
+  option_key: string | null;
+  channels: string[];
+  quantity: number;
+  note: string;
+}
+
+const toneCls: Record<Tone, string> = {
+  gray: "bg-white/10 text-white/60",
+  green: "bg-green-500/15 text-green-400",
+  yellow: "bg-accent-500/15 text-accent-400",
+  red: "bg-red-500/15 text-red-400",
+  blue: "bg-blue-500/15 text-blue-400",
+  purple: "bg-purple-500/15 text-purple-300",
+};
+
+function Pill({ tone, children }: { tone: Tone; children: React.ReactNode }) {
+  return <span className={cn("inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold", toneCls[tone])}>{children}</span>;
+}
+
+const METHOD_TONE: Record<string, Tone> = { bank_transfer: "blue", gift_card: "green", quote: "purple" };
+
+function defaultSel(def: ServiceDef): SelState {
+  if (def.pricing.kind === "options") return { option_key: def.pricing.options[0]?.key ?? null, channels: [], quantity: 1, note: "" };
+  if (def.pricing.kind === "sns") return { option_key: null, channels: [def.pricing.channels[0].key], quantity: 1, note: "" };
+  return { option_key: null, channels: [], quantity: 1, note: "" };
+}
+
+function formatPinInput(v: string) {
+  const n = v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+  return n.match(/.{1,4}/g)?.join("-") ?? "";
+}
+
+export function ServicePaymentClient({ data }: { data: ServicePaymentPageData }) {
+  const router = useRouter();
+  const { settings } = data;
+  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const [method, setMethod] = useState<Method>(settings.bank_transfer_enabled || !settings.gift_card_enabled ? "bank_transfer" : "gift_card");
+  const [selected, setSelected] = useState<Record<string, SelState>>({});
+  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // 계좌이체 입력
+  const [depositor, setDepositor] = useState(data.userName);
+  const [receiptType, setReceiptType] = useState<"none" | "income" | "expense">("none");
+  const [receiptId, setReceiptId] = useState("");
+  const [memo, setMemo] = useState("");
+
+  // 상품권
+  const [brand, setBrand] = useState(settings.gift_card_brands[0]?.key ?? "");
+  const [buyAmount, setBuyAmount] = useState(settings.gift_card_purchase_amounts[1] ?? settings.gift_card_purchase_amounts[0] ?? 0);
+  const [pin, setPin] = useState("");
+  const [applied, setApplied] = useState<GiftCardView[]>([]);
+
+  // 모달
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [buyConfirm, setBuyConfirm] = useState(false);
+  const [purchased, setPurchased] = useState<PurchasedGiftCard | null>(null);
+  const [result, setResult] = useState<{ method: Method; summary: OrderSummary } | null>(null);
+  const [detail, setDetail] = useState<OrderView | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<OrderView | null>(null);
+
+  // 내역
+  const [historyTab, setHistoryTab] = useState<"orders" | "cards">("orders");
+  const [showCount, setShowCount] = useState(10);
+
+  const selections: ServiceSelection[] = useMemo(
+    () =>
+      SERVICE_CATALOG.filter((s) => selected[s.key]).map((s) => ({
+        service_key: s.key,
+        option_key: selected[s.key].option_key,
+        channels: selected[s.key].channels,
+        quantity: selected[s.key].quantity,
+        note: selected[s.key].note || null,
+      })),
+    [selected]
+  );
+  const calc = useMemo(() => (selections.length ? computeServiceItems(selections) : null), [selections]);
+  const total = calc && calc.ok ? calc.total : 0;
+  const quoteOnly = !!calc && calc.ok && calc.payable.length === 0;
+  const appliedSum = applied.reduce((s, c) => s + c.balance, 0);
+  const shortage = Math.max(0, total - appliedSum);
+
+  const ownedUsable = data.giftCards.filter((g) => g.usable && !applied.some((a) => a.id === g.id));
+
+  const notify = (ok: boolean, text: string) => {
+    setFlash({ ok, text });
+    window.setTimeout(() => setFlash((f) => (f?.text === text ? null : f)), 5000);
+  };
+
+  const run = (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    startTransition(async () => {
+      try {
+        await fn();
+      } catch {
+        notify(false, "처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+      } finally {
+        setBusy(null);
+      }
+    });
+  };
+
+  const toggle = (def: ServiceDef) =>
+    setSelected((prev) => {
+      const next = { ...prev };
+      if (next[def.key]) delete next[def.key];
+      else next[def.key] = defaultSel(def);
+      return next;
+    });
+
+  const patch = (key: string, p: Partial<SelState>) => setSelected((prev) => ({ ...prev, [key]: { ...prev[key], ...p } }));
+
+  const resetSelection = () => {
+    setSelected({});
+    setMemo("");
+    setApplied([]);
+  };
+
+  // --- 결제 실행 -------------------------------------------------------------
+  const submitPayment = () => {
+    if (!calc) return notify(false, "이용하실 서비스를 선택하세요.");
+    if (!calc.ok) return notify(false, calc.message);
+    if (method === "bank_transfer") {
+      run("pay", async () => {
+        const r = await createBankTransferOrderAction({
+          selections,
+          depositor_name: depositor,
+          cash_receipt_type: receiptType,
+          cash_receipt_identifier: receiptId,
+          memo,
+        });
+        if (!r.ok || !r.data) return notify(false, r.message);
+        setResult({ method, summary: r.data });
+        resetSelection();
+        router.refresh();
+      });
+    } else {
+      if (!quoteOnly && shortage > 0) return notify(false, `상품권 잔액이 ${won(shortage)} 부족합니다. 상품권을 추가로 등록해주세요.`);
+      run("pay", async () => {
+        const r = await payWithGiftCardsAction({ selections, gift_card_ids: applied.map((a) => a.id), memo });
+        if (!r.ok || !r.data) return notify(false, r.message);
+        setResult({ method, summary: r.data });
+        resetSelection();
+        router.refresh();
+      });
+    }
+  };
+
+  const applyPin = () =>
+    run("pin", async () => {
+      const r = await verifyGiftCardPinAction(pin);
+      if (!r.ok || !r.data) return notify(false, r.message);
+      const card = r.data;
+      setApplied((prev) => (prev.some((p) => p.id === card.id) ? prev : [...prev, card]));
+      setPin("");
+      notify(true, r.message);
+      router.refresh();
+    });
+
+  const buyGiftCard = () =>
+    run("buy", async () => {
+      const r = await purchaseGiftCardAction({ brand, amount: buyAmount });
+      setBuyConfirm(false);
+      if (!r.ok || !r.data) return notify(false, r.message);
+      setPurchased(r.data);
+      router.refresh();
+    });
+
+  const confirmCancel = () => {
+    if (!cancelTarget) return;
+    const id = cancelTarget.id;
+    run("cancel", async () => {
+      const r = await cancelMyServiceOrderAction(id);
+      setCancelTarget(null);
+      setDetail(null);
+      notify(r.ok, r.message);
+      router.refresh();
+    });
+  };
+
+  const brandLabel = settings.gift_card_brands.find((b) => b.key === brand)?.label ?? "";
+  const payLabel = quoteOnly ? "견적 요청하기" : method === "bank_transfer" ? "계좌이체 결제" : "상품권으로 결제";
+  const payDisabled = pending || !calc || !calc.ok || (method === "gift_card" && !quoteOnly && (shortage > 0 || applied.length === 0));
+  const methodDisabled = (m: Method) => (m === "bank_transfer" ? !settings.bank_transfer_enabled : !settings.gift_card_enabled);
+
+  return (
+    <div className="mx-auto max-w-[1200px] space-y-6 pb-10">
+      {/* 헤더 */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-black tracking-tight text-white sm:text-[32px]">서비스 이용대금 결제</h1>
+          <p className="mt-2 text-sm text-white/50">크리에이터 활동에 필요한 서비스 이용대금을 결제하고, 캠페인 및 다양한 서비스를 이용하세요.</p>
+        </div>
+        <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white/80 hover:bg-white/10">
+          <Ico.Help size={18} />
+          결제 이용 안내
+        </button>
+      </div>
+
+      {flash && (
+        <div className={cn("flex items-start gap-2 rounded-xl border px-4 py-3 text-sm", flash.ok ? "border-green-500/30 bg-green-500/10 text-green-300" : "border-red-500/30 bg-red-500/10 text-red-300")} role="status">
+          {flash.ok ? <Ico.CheckCircle size={18} className="mt-px shrink-0" /> : <Ico.Alert size={18} className="mt-px shrink-0" />}
+          <span className="flex-1">{flash.text}</span>
+          <button type="button" onClick={() => setFlash(null)} className="opacity-60 hover:opacity-100" aria-label="닫기">
+            <Ico.X size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* 결제 방법 탭 */}
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-white/10 sm:grid-cols-2">
+        {(
+          [
+            { key: "bank_transfer", title: "계좌이체 결제", desc: "계좌로 입금하여 결제", icon: Ico.Card },
+            { key: "gift_card", title: "상품권 결제", desc: "상품권을 구매하거나 코드를 등록하여 결제", icon: Ico.Gift },
+          ] as const
+        ).map((t) => {
+          const active = method === t.key;
+          const disabled = methodDisabled(t.key);
+          const I = t.icon;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              disabled={disabled}
+              onClick={() => setMethod(t.key)}
+              className={cn(
+                "flex items-center gap-5 px-6 py-5 text-left transition sm:px-10",
+                active ? "bg-white text-black" : "bg-white/[0.03] text-white hover:bg-white/[0.06]",
+                disabled && "cursor-not-allowed opacity-40"
+              )}
+              aria-pressed={active}
+            >
+              <I size={30} className={active ? "text-black" : "text-white/80"} />
+              <span>
+                <span className="block text-lg font-extrabold">{t.title}</span>
+                <span className={cn("block text-sm", active ? "text-black/60" : "text-white/45")}>{disabled ? "현재 이용할 수 없습니다" : t.desc}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 본문 2단 */}
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-white/10">
+        {/* 1. 서비스 선택 */}
+        <section className="lg:pr-8">
+          <StepHeader n={1} title="서비스 선택" desc="이용하실 서비스를 선택하세요. (복수 선택 가능)" />
+          <div className="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+            {SERVICE_CATALOG.map((def) => {
+              const sel = selected[def.key];
+              const [price, unit] = def.priceLabel.split(" / ");
+              const item = sel && calc && calc.ok ? calc.items.find((i) => i.service_key === def.key) : undefined;
+              return (
+                <div key={def.key} className={cn("transition", sel && "bg-accent-400/[0.04]")}>
+                  <button type="button" onClick={() => toggle(def)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.03]" aria-pressed={!!sel}>
+                    <Checkbox checked={!!sel} />
+                    <ServiceTile icon={def.icon} tile={def.tile} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-bold text-white">{def.name}</span>
+                      <span className="block truncate text-xs text-white/45">{def.description}</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-white/75 sm:hidden">{def.priceLabel}</span>
+                    </span>
+                    <span className="hidden shrink-0 text-right text-[13px] text-white/80 sm:block">
+                      <span className="font-semibold">{price}</span>
+                      {unit && <span className="text-white/45"> / {unit}</span>}
+                    </span>
+                  </button>
+
+                  {sel && (
+                    <div className="space-y-3 px-4 pb-4 sm:pl-[88px]">
+                      {def.pricing.kind === "options" && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {def.pricing.options.map((o) => (
+                            <button
+                              key={o.key}
+                              type="button"
+                              onClick={() => patch(def.key, { option_key: o.key })}
+                              className={cn(
+                                "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                                sel.option_key === o.key ? "border-accent-400 bg-accent-400/15 text-accent-300" : "border-white/15 text-white/60 hover:border-white/30"
+                              )}
+                            >
+                              {o.label} · {won(o.price)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {def.pricing.kind === "sns" && (
+                        <div>
+                          <div className="mb-1.5 text-xs text-white/45">배포 채널 (채널당 {won(def.pricing.perChannel)})</div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {def.pricing.channels.map((c) => {
+                              const on = sel.channels.includes(c.key);
+                              return (
+                                <button
+                                  key={c.key}
+                                  type="button"
+                                  onClick={() => patch(def.key, { channels: on ? sel.channels.filter((x) => x !== c.key) : [...sel.channels, c.key] })}
+                                  className={cn(
+                                    "inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                                    on ? "border-accent-400 bg-accent-400/15 text-accent-300" : "border-white/15 text-white/60 hover:border-white/30"
+                                  )}
+                                >
+                                  {on && <Ico.Check size={12} />}
+                                  {c.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      {def.pricing.kind === "quote" ? (
+                        <div className="space-y-2">
+                          <textarea
+                            value={sel.note}
+                            onChange={(e) => patch(def.key, { note: e.target.value.slice(0, 500) })}
+                            rows={2}
+                            placeholder="원하시는 서비스 범위나 일정 등을 간단히 적어주세요. (선택)"
+                            className="w-full resize-none rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none"
+                          />
+                          <p className="text-xs text-blue-300/80">견적 요청으로 접수되며, 확정 금액은 담당자가 안내드립니다.</p>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-white/45">{def.pricing.kind === "sns" ? "크리에이터 수" : "수량"}</span>
+                            <Stepper value={sel.quantity} max={def.maxQuantity} onChange={(v) => patch(def.key, { quantity: v })} unit={def.pricing.unit} />
+                          </div>
+                          <div className="text-sm text-white/60">
+                            소계 <span className="ml-1 font-extrabold text-white">{item ? won(item.amount) : "-"}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* 합계 + 결제 버튼 */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4">
+            <div className="text-sm text-white/55">
+              {calc && calc.ok ? (
+                <>
+                  선택 {calc.items.length}건
+                  {calc.quotes.length > 0 && <span className="text-blue-300/80"> (견적 요청 {calc.quotes.length}건)</span>}
+                  <div className="mt-0.5 text-xl font-black text-white">
+                    {won(total)}
+                    <span className="ml-1 text-xs font-medium text-white/40">결제 금액</span>
+                  </div>
+                </>
+              ) : calc && !calc.ok ? (
+                <span className="text-red-300">{calc.message}</span>
+              ) : (
+                "선택된 서비스가 없습니다."
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={submitPayment}
+              disabled={payDisabled}
+              className="h-12 min-w-[200px] rounded-xl bg-accent-400 px-6 text-base font-extrabold text-black transition hover:bg-accent-300 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {busy === "pay" ? "처리 중..." : payLabel}
+            </button>
+          </div>
+        </section>
+
+        {/* 우측: 결제 수단별 */}
+        <section className="space-y-8 lg:pl-8">
+          {method === "bank_transfer" ? (
+            <>
+              <div>
+                <StepHeader n={2} title="입금 정보" desc="회원 전용 고정식 가상계좌로 입금하면 자동으로 확인됩니다." />
+                <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  {data.virtualAccount ? (
+                    <div className="rounded-xl bg-black/30 p-4">
+                      <div className="flex items-center gap-2 text-xs text-white/45">
+                        <Ico.Bank size={14} />
+                        내 전용 가상계좌
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-bold text-white/70">{data.virtualAccount.bank_name}</span>
+                        <span className="font-mono text-xl font-black tracking-wide text-white">{data.virtualAccount.account_no}</span>
+                        <CopyButton text={data.virtualAccount.account_no.replace(/-/g, "")} label="계좌 복사" />
+                      </div>
+                      <div className="mt-1 text-xs text-white/45">예금주 {data.virtualAccount.account_holder}</div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/55">
+                      <div className="flex items-center gap-2 font-semibold text-white/80">
+                        <Ico.Bank size={16} />
+                        가상계좌 미발급
+                      </div>
+                      <p className="mt-1 text-[13px]">
+                        첫 계좌이체 결제 신청 시 회원 전용 고정식 가상계좌가 발급됩니다. ({settings.virtual_account_bank} · 예금주 {settings.account_holder})
+                      </p>
+                    </div>
+                  )}
+
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-white/80">입금자명</span>
+                    <input
+                      value={depositor}
+                      onChange={(e) => setDepositor(e.target.value.slice(0, 20))}
+                      placeholder="실제 입금하실 분의 이름"
+                      className="h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 text-sm text-white placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none"
+                    />
+                  </label>
+
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold text-white/80">현금영수증</span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          ["none", "미발행"],
+                          ["income", "소득공제"],
+                          ["expense", "지출증빙"],
+                        ] as const
+                      ).map(([k, l]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => setReceiptType(k)}
+                          className={cn(
+                            "h-10 rounded-xl border text-sm font-semibold transition",
+                            receiptType === k ? "border-accent-400 bg-accent-400/15 text-accent-300" : "border-white/15 text-white/60 hover:border-white/30"
+                          )}
+                        >
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                    {receiptType !== "none" && (
+                      <input
+                        value={receiptId}
+                        onChange={(e) => setReceiptId(e.target.value.replace(/[^\d-]/g, "").slice(0, 13))}
+                        inputMode="numeric"
+                        placeholder={receiptType === "income" ? "휴대폰 번호 (예: 010-1234-5678)" : "사업자등록번호 10자리"}
+                        className="mt-2 h-11 w-full rounded-xl border border-white/15 bg-black/30 px-3 text-sm text-white placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none"
+                      />
+                    )}
+                  </div>
+
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-white/80">
+                      요청사항 <span className="font-normal text-white/35">(선택)</span>
+                    </span>
+                    <textarea
+                      value={memo}
+                      onChange={(e) => setMemo(e.target.value.slice(0, 500))}
+                      rows={2}
+                      placeholder="서비스 진행 관련 요청사항을 남겨주세요."
+                      className="w-full resize-none rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <StepHeader n={3} title="입금 안내" desc="결제 신청 후 아래 기준에 따라 처리됩니다." />
+                <InfoList
+                  items={[
+                    <>결제 신청 후 <b className="text-white/80">{settings.deposit_deadline_hours}시간 이내</b>에 결제 금액과 동일한 금액을 입금해주세요.</>,
+                    "입금 기한이 지나면 주문은 자동으로 만료되며, 다시 신청해야 합니다.",
+                    "입금이 확인되면 결제 완료로 변경되고 서비스가 진행됩니다.",
+                    "가상계좌는 셀러브리티 서비스 이용대금 납부 전용이며, 그 외 목적의 입금은 제한됩니다.",
+                  ]}
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <StepHeader n={2} title="상품권 구매" desc="구매하실 상품권 종류와 금액을 선택하세요." />
+                <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold text-white/80">상품권 종류 선택</span>
+                    <div className="relative flex h-12 items-center rounded-xl border border-white/15 bg-black/30">
+                      <span className="flex h-full w-12 items-center justify-center border-r border-white/10 text-white/70">
+                        <Ico.Gift size={20} />
+                      </span>
+                      <select
+                        value={brand}
+                        onChange={(e) => setBrand(e.target.value)}
+                        className="h-full flex-1 appearance-none bg-transparent px-3 pr-10 text-sm font-semibold text-white focus:outline-none [&>option]:bg-[#141414]"
+                      >
+                        {settings.gift_card_brands.map((b) => (
+                          <option key={b.key} value={b.key}>
+                            {b.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Ico.Chevron size={18} className="pointer-events-none absolute right-3 text-white/50" />
+                    </div>
+                  </div>
+                  <div>
+                    <span className="mb-1.5 block text-sm font-semibold text-white/80">구매 금액 선택</span>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {settings.gift_card_purchase_amounts.map((a) => (
+                        <button
+                          key={a}
+                          type="button"
+                          onClick={() => setBuyAmount(a)}
+                          className={cn(
+                            "h-11 rounded-xl border text-sm font-bold transition",
+                            buyAmount === a ? "border-accent-400 bg-accent-400/15 text-accent-300" : "border-white/15 text-white/70 hover:border-white/30"
+                          )}
+                        >
+                          {won(a)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBuyConfirm(true)}
+                    disabled={!brand || !buyAmount || pending}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-400 text-base font-extrabold text-black transition hover:bg-accent-300 disabled:opacity-40"
+                  >
+                    <Ico.Cart size={20} />
+                    상품권 구매하기
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <StepHeader n={3} title="상품권 사용하기" desc="보유하고 있는 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요." />
+                <div className="flex gap-2">
+                  <input
+                    value={pin}
+                    onChange={(e) => setPin(formatPinInput(e.target.value))}
+                    onKeyDown={(e) => e.key === "Enter" && pin.length >= 19 && applyPin()}
+                    placeholder="상품권 PIN 번호를 입력하세요 (예: XXXX-XXXX-XXXX-XXXX)"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-4 font-mono text-sm tracking-wide text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-white/30 focus:border-accent-400/60 focus:outline-none"
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <button
+                    type="button"
+                    onClick={applyPin}
+                    disabled={pin.length < 19 || pending}
+                    className="h-12 shrink-0 rounded-xl bg-accent-400 px-5 text-sm font-extrabold text-black transition hover:bg-accent-300 disabled:opacity-40"
+                  >
+                    {busy === "pin" ? "확인 중..." : "상품권 사용하기"}
+                  </button>
+                </div>
+                <div className="mt-3">
+                  <InfoList
+                    items={[
+                      "상품권 PIN 번호는 대소문자를 구분하지 않습니다.",
+                      "사용 가능한 상품권만 결제가 이루어집니다.",
+                      "사용 완료된 상품권은 재사용이 불가능합니다.",
+                      "결제 후 남은 잔액은 상품권에 보관되어 다음 결제에 사용할 수 있습니다.",
+                    ]}
+                  />
+                </div>
+
+                {/* 적용 현황 */}
+                <div className="mt-4 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="font-bold text-white/80">적용 상품권</span>
+                    <span className="text-xs text-white/40">{applied.length}장</span>
+                  </div>
+                  {applied.length === 0 ? (
+                    <p className="text-[13px] text-white/40">PIN 번호를 입력하거나 아래 보유 상품권을 적용하세요.</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {applied.map((c) => (
+                        <li key={c.id} className="flex items-center gap-3 rounded-lg bg-black/30 px-3 py-2 text-sm">
+                          <Ico.Gift size={16} className="shrink-0 text-accent-400" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-semibold text-white">{c.brand_label}</span>
+                            <span className="block font-mono text-[11px] text-white/40">{c.pin_masked}</span>
+                          </span>
+                          <span className="text-right font-bold text-white">{won(c.balance)}</span>
+                          <button type="button" onClick={() => setApplied((p) => p.filter((x) => x.id !== c.id))} className="rounded p-1 text-white/40 hover:bg-white/10 hover:text-white" aria-label="적용 해제">
+                            <Ico.X size={14} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {ownedUsable.length > 0 && (
+                    <div>
+                      <div className="mb-1.5 text-xs text-white/40">보유 상품권</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ownedUsable.map((g) => (
+                          <button
+                            key={g.id}
+                            type="button"
+                            onClick={() => setApplied((p) => [...p, { id: g.id, brand: g.brand, brand_label: g.brand_label, balance: g.balance, face_value: g.face_value, pin_masked: g.pin_masked }])}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs text-white/70 hover:border-accent-400/60 hover:text-white"
+                          >
+                            <Ico.Plus size={12} />
+                            {g.brand_label} {won(g.balance)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <dl className="space-y-1 border-t border-white/10 pt-3 text-sm">
+                    <div className="flex justify-between text-white/55">
+                      <dt>결제 금액</dt>
+                      <dd className="font-semibold text-white">{won(total)}</dd>
+                    </div>
+                    <div className="flex justify-between text-white/55">
+                      <dt>상품권 잔액 합계</dt>
+                      <dd className="font-semibold text-white">{won(appliedSum)}</dd>
+                    </div>
+                    <div className="flex justify-between">
+                      <dt className="text-white/55">{shortage > 0 ? "부족 금액" : "결제 후 상품권 잔액"}</dt>
+                      <dd className={cn("font-extrabold", shortage > 0 ? "text-red-400" : "text-green-400")}>{won(shortage > 0 ? shortage : appliedSum - total)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </>
+          )}
+        </section>
+      </div>
+
+      {/* 내역 */}
+      <section>
+        <div className="flex">
+          {(
+            [
+              ["orders", "결제 내역", data.orders.length],
+              ["cards", "상품권 등록 내역", data.giftCards.length],
+            ] as const
+          ).map(([k, l, n]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setHistoryTab(k)}
+              className={cn(
+                "h-11 min-w-[150px] border px-5 text-sm font-bold transition first:rounded-tl-xl last:rounded-tr-xl",
+                historyTab === k ? "border-white bg-white text-black" : "border-white/10 bg-white/[0.03] text-white/55 hover:text-white"
+              )}
+            >
+              {l} <span className="ml-1 text-xs opacity-60">{n}</span>
+            </button>
+          ))}
+        </div>
+        <div className="overflow-x-auto rounded-b-2xl rounded-tr-2xl border border-white/10 bg-white/[0.03]">
+          {historyTab === "orders" ? (
+            data.orders.length === 0 ? (
+              <p className="px-6 py-14 text-center text-sm text-white/40">결제 내역이 없습니다.</p>
+            ) : (
+              <table className="w-full min-w-[860px] text-left text-sm">
+                <thead className="bg-white/[0.03] text-xs text-white/45">
+                  <tr>
+                    <th className="px-4 py-3 text-center font-semibold">No.</th>
+                    <th className="px-4 py-3 font-semibold">결제일시</th>
+                    <th className="px-4 py-3 font-semibold">결제방법</th>
+                    <th className="px-4 py-3 font-semibold">서비스 항목</th>
+                    <th className="px-4 py-3 text-right font-semibold">결제 금액</th>
+                    <th className="px-4 py-3 font-semibold">상태</th>
+                    <th className="px-4 py-3 font-semibold">비고</th>
+                    <th className="px-4 py-3" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.orders.slice(0, showCount).map((o, i) => {
+                    const st = SERVICE_ORDER_STATUS_LABELS[o.status] ?? { label: o.status, tone: "gray" as Tone };
+                    return (
+                      <tr key={o.id} className="border-t border-white/[0.06] text-white/70 hover:bg-white/[0.02]">
+                        <td className="px-4 py-3 text-center text-white/40">{i + 1}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-white/55">{o.paid_at ?? o.created_at}</td>
+                        <td className="px-4 py-3">
+                          <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
+                        </td>
+                        <td className="max-w-[220px] truncate px-4 py-3 text-white/80">
+                          {o.items[0]?.service_name}
+                          {o.items.length > 1 && <span className="text-white/40"> 외 {o.items.length - 1}건</span>}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-white">{o.method === "quote" && o.total_amount === 0 ? "-" : won(o.total_amount)}</td>
+                        <td className="px-4 py-3">
+                          <Pill tone={st.tone}>{st.label}</Pill>
+                        </td>
+                        <td className="max-w-[260px] truncate px-4 py-3 text-xs text-white/50">{remarkOf(o)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                          <button type="button" onClick={() => setDetail(o)} className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-white/70 hover:bg-white/10">
+                            상세
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )
+          ) : data.giftCards.length === 0 ? (
+            <p className="px-6 py-14 text-center text-sm text-white/40">등록된 상품권이 없습니다.</p>
+          ) : (
+            <table className="w-full min-w-[820px] text-left text-sm">
+              <thead className="bg-white/[0.03] text-xs text-white/45">
+                <tr>
+                  <th className="px-4 py-3 text-center font-semibold">No.</th>
+                  <th className="px-4 py-3 font-semibold">등록일시</th>
+                  <th className="px-4 py-3 font-semibold">상품권 종류</th>
+                  <th className="px-4 py-3 font-semibold">PIN 번호</th>
+                  <th className="px-4 py-3 text-right font-semibold">액면가</th>
+                  <th className="px-4 py-3 text-right font-semibold">잔액</th>
+                  <th className="px-4 py-3 font-semibold">등록 경로</th>
+                  <th className="px-4 py-3 font-semibold">상태</th>
+                  <th className="px-4 py-3 font-semibold">유효기간</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.giftCards.slice(0, showCount).map((g, i) => {
+                  const st = GIFT_CARD_STATUS_LABELS[g.status] ?? { label: g.status, tone: "gray" as Tone };
+                  return (
+                    <tr key={g.id} className="border-t border-white/[0.06] text-white/70">
+                      <td className="px-4 py-3 text-center text-white/40">{i + 1}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-white/55">{g.registered_at}</td>
+                      <td className="px-4 py-3 text-white/80">{g.brand_label}</td>
+                      <td className="px-4 py-3 font-mono text-xs text-white/55">{g.pin_masked}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">{won(g.face_value)}</td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-white">{won(g.balance)}</td>
+                      <td className="px-4 py-3 text-white/55">{GIFT_CARD_SOURCE_LABELS[g.source] ?? g.source}</td>
+                      <td className="px-4 py-3">
+                        <Pill tone={st.tone}>{st.label}</Pill>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-white/45">{g.expires_at?.slice(0, 10) ?? "-"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </div>
+        {(historyTab === "orders" ? data.orders.length : data.giftCards.length) > showCount && (
+          <div className="mt-3 text-center">
+            <button type="button" onClick={() => setShowCount((c) => c + 10)} className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/70 hover:bg-white/10">
+              더보기
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* ── 모달: 결제 이용 안내 ── */}
+      <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title="결제 이용 안내" wide>
+        <div className="space-y-5 text-sm text-white/65">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <div className="flex items-center gap-2 font-bold text-white">
+                <Ico.Card size={18} /> 계좌이체 결제
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed">
+                회원별로 발급되는 고정식 가상계좌에 결제 금액을 입금하면 자동으로 확인되어 결제가 완료됩니다. 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
+              </p>
+            </div>
+            <div className="rounded-xl bg-white/[0.04] p-4">
+              <div className="flex items-center gap-2 font-bold text-white">
+                <Ico.Gift size={18} /> 상품권 결제
+              </div>
+              <p className="mt-2 text-[13px] leading-relaxed">
+                상품권을 구매하거나 보유한 상품권의 PIN 번호를 등록해 결제합니다. 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
+              </p>
+            </div>
+          </div>
+          <div>
+            <div className="mb-2 font-bold text-white">이용 절차</div>
+            <ol className="grid gap-2 sm:grid-cols-4">
+              {["서비스 선택", "결제 수단 선택", "입금 또는 상품권 사용", "결제 완료 · 서비스 진행"].map((s, i) => (
+                <li key={s} className="rounded-xl border border-white/10 px-3 py-2 text-[13px]">
+                  <span className="mr-1 font-black text-accent-400">{i + 1}</span>
+                  {s}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <InfoList
+            items={[
+              "쇼츠 커머스 광고, 풀케어 패키지는 견적 요청으로 접수되며 담당자가 확정 금액을 안내합니다. 확정된 견적은 계좌이체로 결제할 수 있습니다.",
+              "입금 대기 중인 주문은 결제 내역에서 직접 취소할 수 있습니다.",
+              "결제 완료 후 취소·환불은 서비스 진행 상황에 따라 이용약관 기준으로 처리됩니다.",
+              "서비스 이용대금은 실제 서비스 이용에 따른 대금이며, 거래 근거 없는 입금은 제한됩니다.",
+            ]}
+          />
+          {settings.notice && <p className="whitespace-pre-line rounded-xl border border-accent-400/20 bg-accent-400/[0.06] p-4 text-[13px] text-accent-100/80">{settings.notice}</p>}
+          <a href="/terms" target="_blank" className="inline-block text-[13px] font-semibold text-accent-400 underline">
+            서비스 이용약관 전문 보기
+          </a>
+        </div>
+      </Modal>
+
+      {/* ── 모달: 상품권 구매 확인 ── */}
+      <Modal open={buyConfirm} onClose={() => setBuyConfirm(false)} title="상품권 구매">
+        <div className="space-y-4">
+          <div className="rounded-xl bg-white/[0.04] p-4">
+            <div className="flex items-center justify-between text-sm text-white/55">
+              <span>상품권</span>
+              <span className="font-semibold text-white">{brandLabel}</span>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-sm text-white/55">
+              <span>결제 금액</span>
+              <span className="text-xl font-black text-white">{won(buyAmount)}</span>
+            </div>
+          </div>
+          <InfoList
+            tone="amber"
+            items={["구매한 상품권은 내 계정에 자동 등록되며, PIN 번호는 구매 직후 1회만 표시됩니다.", "결제 연동 준비 중으로 현재는 테스트 결제로 처리됩니다."]}
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setBuyConfirm(false)} className="h-11 rounded-xl border border-white/15 text-sm font-semibold text-white/70 hover:bg-white/10">
+              취소
+            </button>
+            <button type="button" onClick={buyGiftCard} disabled={pending} className="h-11 rounded-xl bg-accent-400 text-sm font-extrabold text-black hover:bg-accent-300 disabled:opacity-40">
+              {busy === "buy" ? "결제 중..." : `${won(buyAmount)} 결제하기`}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* ── 모달: 상품권 구매 완료 ── */}
+      <Modal open={!!purchased} onClose={() => setPurchased(null)} title="상품권 구매 완료">
+        {purchased && (
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-gradient-to-br from-accent-400 to-orange-500 p-5 text-black">
+              <div className="flex items-center justify-between text-sm font-bold">
+                <span>{purchased.brand_label}</span>
+                <Ico.Gift size={20} />
+              </div>
+              <div className="mt-3 text-2xl font-black">{won(purchased.face_value)}</div>
+              <div className="mt-3 font-mono text-lg font-bold tracking-wider">{purchased.pin}</div>
+              {purchased.expires_at && <div className="mt-1 text-xs font-semibold opacity-70">유효기간 {purchased.expires_at.slice(0, 10)}까지</div>}
+            </div>
+            <div className="flex items-center justify-between gap-2 text-[13px] text-white/55">
+              <span>PIN 번호는 지금만 확인할 수 있습니다. 필요하면 복사해두세요.</span>
+              <CopyButton text={purchased.pin} label="PIN 복사" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setPurchased(null)} className="h-11 rounded-xl border border-white/15 text-sm font-semibold text-white/70 hover:bg-white/10">
+                닫기
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const p = purchased;
+                  setApplied((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, { id: p.id, brand: p.brand, brand_label: p.brand_label, balance: p.balance, face_value: p.face_value, pin_masked: p.pin_masked }]));
+                  setPurchased(null);
+                }}
+                className="h-11 rounded-xl bg-accent-400 text-sm font-extrabold text-black hover:bg-accent-300"
+              >
+                바로 결제에 적용
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* ── 모달: 결제 결과 ── */}
+      <Modal open={!!result} onClose={() => setResult(null)}>
+        {result && <ResultView method={result.method} s={result.summary} onClose={() => setResult(null)} />}
+      </Modal>
+
+      {/* ── 모달: 주문 상세 ── */}
+      <Modal open={!!detail} onClose={() => setDetail(null)} title="결제 상세" wide>
+        {detail && <DetailView o={detail} onCancel={() => setCancelTarget(detail)} />}
+      </Modal>
+
+      {/* ── 모달: 취소 확인 ── */}
+      <Modal open={!!cancelTarget} onClose={() => setCancelTarget(null)} title="주문 취소">
+        {cancelTarget && (
+          <div className="space-y-4">
+            <p className="text-sm text-white/65">
+              주문번호 <b className="font-mono text-white">{cancelTarget.order_no}</b>을(를) 취소하시겠습니까?
+              {cancelTarget.method === "bank_transfer" && " 취소 후 입금하시면 자동으로 확인되지 않습니다."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setCancelTarget(null)} className="h-11 rounded-xl border border-white/15 text-sm font-semibold text-white/70 hover:bg-white/10">
+                닫기
+              </button>
+              <button type="button" onClick={confirmCancel} disabled={pending} className="h-11 rounded-xl bg-red-500 text-sm font-extrabold text-white hover:bg-red-600 disabled:opacity-40">
+                {busy === "cancel" ? "취소 중..." : "주문 취소"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function remarkOf(o: OrderView): string {
+  if (o.status === "awaiting_deposit") return `입금기한 ${o.deposit_deadline ?? "-"}`;
+  if (o.status === "cancelled" || o.status === "refunded") return o.cancel_reason ?? "-";
+  if (o.status === "expired") return "입금 기한 만료";
+  if (o.method === "gift_card" && o.gift_card_usages.length) {
+    const u = o.gift_card_usages[0];
+    return `${u.brand_label} (PIN: ${u.pin_masked})${o.gift_card_usages.length > 1 ? ` 외 ${o.gift_card_usages.length - 1}장` : ""}`;
+  }
+  if (o.status === "quote_requested") return o.admin_notice ?? "담당자 견적 안내 예정";
+  return "-";
+}
+
+function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; onClose: () => void }) {
+  const isQuote = s.status === "quote_requested";
+  const awaiting = s.status === "awaiting_deposit";
+  return (
+    <div className="space-y-5 text-center">
+      <div className={cn("mx-auto flex h-14 w-14 items-center justify-center rounded-full", awaiting ? "bg-accent-400/15 text-accent-400" : isQuote ? "bg-blue-500/15 text-blue-400" : "bg-green-500/15 text-green-400")}>
+        {awaiting ? <Ico.Clock size={28} /> : <Ico.CheckCircle size={28} />}
+      </div>
+      <div>
+        <h3 className="text-xl font-black text-white">{awaiting ? "입금을 기다리고 있어요" : isQuote ? "견적 요청이 접수되었어요" : "결제가 완료되었어요"}</h3>
+        <p className="mt-1 font-mono text-xs text-white/40">주문번호 {s.order_no}</p>
+      </div>
+
+      {awaiting && (
+        <div className="space-y-2 rounded-xl bg-white/[0.04] p-4 text-left text-sm">
+          <Row k="입금 금액" v={<span className="text-lg font-black text-accent-400">{won(s.total_amount)}</span>} />
+          <Row k="입금 은행" v={s.bank_name} />
+          <Row k="계좌번호" v={<span className="flex items-center gap-2"><span className="font-mono font-bold text-white">{s.account_no}</span>{s.account_no && <CopyButton text={s.account_no.replace(/-/g, "")} />}</span>} />
+          <Row k="예금주" v={s.account_holder} />
+          <Row k="입금 기한" v={<span className="text-red-300">{s.deposit_deadline ? kstLabel(s.deposit_deadline) : "-"}</span>} />
+        </div>
+      )}
+
+      {method === "gift_card" && s.status === "paid" && (
+        <div className="space-y-2 rounded-xl bg-white/[0.04] p-4 text-left text-sm">
+          <Row k="결제 금액" v={<span className="text-lg font-black text-white">{won(s.total_amount)}</span>} />
+          {s.gift_card_usages?.map((u, i) => (
+            <Row key={i} k={`${u.brand} ${u.pin_masked.slice(-4)}`} v={`-${won(u.amount)}`} />
+          ))}
+        </div>
+      )}
+
+      {s.quote_order_no && !isQuote && <p className="text-[13px] text-blue-300/80">견적 서비스는 별도 주문({s.quote_order_no})으로 접수되었습니다.</p>}
+
+      <button type="button" onClick={onClose} className="h-11 w-full rounded-xl bg-accent-400 text-sm font-extrabold text-black hover:bg-accent-300">
+        확인
+      </button>
+    </div>
+  );
+}
+
+function kstLabel(iso: string) {
+  return new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
+}
+
+function Row({ k, v }: { k: string; v: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-white/45">{k}</span>
+      <span className="text-right text-white/85">{v ?? "-"}</span>
+    </div>
+  );
+}
+
+const RECEIPT_LABELS: Record<string, string> = { none: "미발행", income: "소득공제", expense: "지출증빙" };
+
+function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
+  const st = SERVICE_ORDER_STATUS_LABELS[o.status] ?? { label: o.status, tone: "gray" as Tone };
+  return (
+    <div className="space-y-5 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-white/60">{o.order_no}</span>
+        <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
+        <Pill tone={st.tone}>{st.label}</Pill>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-white/10">
+        <table className="w-full min-w-[480px] text-left text-[13px]">
+          <thead className="bg-white/[0.04] text-white/45">
+            <tr>
+              <th className="px-3 py-2 font-semibold">서비스</th>
+              <th className="px-3 py-2 font-semibold">옵션</th>
+              <th className="px-3 py-2 text-right font-semibold">단가 × 수량</th>
+              <th className="px-3 py-2 text-right font-semibold">금액</th>
+            </tr>
+          </thead>
+          <tbody>
+            {o.items.map((it, i) => (
+              <tr key={i} className="border-t border-white/[0.06] text-white/75">
+                <td className="px-3 py-2">
+                  {it.service_name}
+                  {it.note && <div className="mt-0.5 text-xs text-white/40">{it.note}</div>}
+                </td>
+                <td className="px-3 py-2 text-white/55">{it.option_label ?? "-"}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right text-white/55">{it.is_quote ? "견적" : `${won(it.unit_price)} × ${it.quantity}${it.unit_label}`}</td>
+                <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-white">{it.is_quote ? "-" : won(it.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-white/10">
+              <td colSpan={3} className="px-3 py-2.5 text-right text-white/55">합계</td>
+              <td className="px-3 py-2.5 text-right text-base font-black text-white">{o.total_amount ? won(o.total_amount) : "-"}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div className="space-y-2 rounded-xl bg-white/[0.04] p-4">
+        <Row k="신청일시" v={o.created_at} />
+        {o.paid_at && <Row k="결제일시" v={o.paid_at} />}
+        {o.virtual_account && (
+          <>
+            <Row k="입금 계좌" v={<span className="flex items-center gap-2"><span>{o.virtual_account.bank_name} <span className="font-mono">{o.virtual_account.account_no}</span></span>{o.status === "awaiting_deposit" && <CopyButton text={o.virtual_account.account_no.replace(/-/g, "")} />}</span>} />
+            <Row k="예금주" v={o.virtual_account.account_holder} />
+            <Row k="입금자명" v={o.depositor_name} />
+            {o.deposit_deadline && <Row k="입금 기한" v={o.deposit_deadline} />}
+            {o.cash_receipt && <Row k="현금영수증" v={`${RECEIPT_LABELS[o.cash_receipt.type] ?? "-"}${o.cash_receipt.identifier ? ` (${o.cash_receipt.identifier.replace(/^(\d{3})\d+(\d{4})$/, "$1****$2")})` : ""}`} />}
+          </>
+        )}
+        {o.gift_card_usages.map((u, i) => (
+          <Row key={i} k={i === 0 ? "사용 상품권" : ""} v={`${u.brand_label} ${u.pin_masked} · ${won(u.amount)}`} />
+        ))}
+        {o.memo && <Row k="요청사항" v={<span className="whitespace-pre-line">{o.memo}</span>} />}
+        {o.admin_notice && <Row k="담당자 안내" v={<span className="whitespace-pre-line text-blue-300">{o.admin_notice}</span>} />}
+        {o.cancel_reason && <Row k="취소 사유" v={o.cancel_reason} />}
+      </div>
+
+      {(o.status === "awaiting_deposit" || o.status === "quote_requested") && (
+        <button type="button" onClick={onCancel} className="h-10 w-full rounded-xl border border-red-500/40 text-sm font-semibold text-red-300 hover:bg-red-500/10">
+          {o.status === "quote_requested" ? "견적 요청 취소" : "주문 취소"}
+        </button>
+      )}
+    </div>
+  );
+}
