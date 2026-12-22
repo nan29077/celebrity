@@ -4,119 +4,21 @@ import { Brand } from "@/components/brand";
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useLiveRoom } from "@/components/use-live-room";
 import type { LiveBroadcast, Product } from "@/lib/schema";
+import { LivePurchase, type LiveBuyer } from "./LivePurchase";
 
-// ─── 더미 채팅 생성기 ─────────────────────────────────────────────────────────
-const CHAT_USERS = ["나비사랑", "파란하늘77", "구름위달빛", "봄날여행자", "햇살가득", "달빛소나타", "뭉게구름77", "별빛여행", "초록바람", "은하수길"];
-const CHAT_MSGS  = [
-  "안녕하세요! 방송 시작했어요?",
-  "이 제품 실제로 써봤는데 진짜 좋아요 ✨",
-  "가격이 얼마예요?",
-  "배송 얼마나 걸리나요?",
-  "와 진짜 예쁘다",
-  "재고 얼마나 남았어요?",
-  "구매했어요! 기대되네요 😊",
-  "사이즈 어떻게 선택하나요?",
-  "할인 코드 있나요?",
-  "영상 화질 너무 좋다!",
-  "언제까지 이 가격이에요?",
-  "바로 사러 가야겠다!",
-  "리뷰 영상도 올려주세요",
-  "색상 다양하게 있나요?",
-  "친구한테 공유했어요!",
-];
-
-function makeDummyChat(id: number) {
-  const user = CHAT_USERS[id % CHAT_USERS.length];
-  const msg  = CHAT_MSGS[id % CHAT_MSGS.length];
-  const mins = Math.floor(id / 3);
-  const secs = (id * 13) % 60;
-  const time = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-  return { id, user, msg, time };
-}
-
-type ChatMsg = { id: number; user: string; msg: string; time: string };
-
-// ─── 구매 모달 ────────────────────────────────────────────────────────────────
-function PurchaseModal({
-  product,
-  isLoggedIn,
-  onClose,
-}: {
-  product: Product;
-  isLoggedIn: boolean;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-sm rounded-2xl bg-white shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="p-5">
-          <div className="flex gap-4 mb-4">
-
-            <MediaImage product src={product.main_image_url} alt={product.name}
-              className="h-20 w-20 rounded-xl object-cover shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-gray-900 leading-snug">{product.name}</p>
-              <p className="mt-1 text-xs text-gray-500 line-clamp-2">{product.summary}</p>
-              <div className="mt-2">
-                {product.retail_price > product.price && (
-                  <span className="text-xs text-gray-500 line-through mr-1">
-                    {product.retail_price.toLocaleString()}원
-                  </span>
-                )}
-                <span className="text-base font-extrabold text-accent-500">
-                  {product.price.toLocaleString()}원
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {isLoggedIn ? (
-            <>
-              <p className="text-xs text-gray-500 mb-4">라이브 방송 특가로 구매하실 수 있습니다.</p>
-              <button
-                type="button"
-                onClick={() => alert("결제 기능은 준비 중입니다.")}
-                className="w-full rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition"
-              >
-                바로 구매하기 ({product.price.toLocaleString()}원)
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="text-xs text-gray-500 mb-4">구매하려면 구매자(buyer) 계정으로 로그인하세요.</p>
-              <Link
-                href="/login"
-                className="block w-full rounded-xl bg-accent-600 py-3 text-center text-sm font-bold text-white hover:bg-accent-700 transition"
-              >
-                로그인하러 가기
-              </Link>
-              <Link
-                href="/signup/buyer"
-                className="block mt-2 w-full rounded-xl border border-gray-200 py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50 transition"
-              >
-                구매자 회원가입
-              </Link>
-            </>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full border-t border-gray-100 py-3 text-sm text-gray-500 hover:text-gray-600 transition"
-        >
-          닫기
-        </button>
-      </div>
-    </div>
-  );
+/** 채팅 목록이 바뀌면 마지막 글로 내린다. 위로 올려 읽는 중이면 그대로 둔다. */
+function followChat(list: HTMLDivElement | null) {
+  if (!list) return;
+  let follow = true;
+  const onScroll = () => { follow = list.scrollHeight - list.scrollTop - list.clientHeight < 60; };
+  const observer = new MutationObserver(() => { if (follow) list.scrollTop = list.scrollHeight; });
+  list.scrollTop = list.scrollHeight;
+  list.addEventListener("scroll", onScroll, { passive: true });
+  observer.observe(list, { childList: true });
+  return () => { observer.disconnect(); list.removeEventListener("scroll", onScroll); };
 }
 
 // ─── 메인 클라이언트 컴포넌트 ─────────────────────────────────────────────────
@@ -125,20 +27,27 @@ export default function LiveRoomClient({
   products,
   embedUrl,
   isLoggedIn,
+  buyer,
+  canModerate,
 }: {
   broadcast: LiveBroadcast;
   products: Product[];
   embedUrl: string;
   isLoggedIn: boolean;
+  buyer: LiveBuyer | null;
+  canModerate: boolean;
 }) {
-  const [chats, setChats] = useState<ChatMsg[]>(() =>
-    Array.from({ length: 10 }, (_, i) => makeDummyChat(i))
-  );
+  const router = useRouter();
+  const room = useLiveRoom(broadcast.id, broadcast.status);
+  const chats = room.messages.map((m) => ({
+    id: m.id,
+    user: m.mine ? "나" : m.host ? `${m.name} (방송자)` : m.name,
+    msg: m.text,
+    time: new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+  }));
+  const viewerCount = room.watching;
   const [chatInput, setChatInput] = useState("");
   const [purchaseTarget, setPurchaseTarget] = useState<Product | null>(null);
-  const [viewerCount, setViewerCount] = useState(1247);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const nextChatId = useRef(10);
 
   // ── 풀스크린 상태 ──────────────────────────────────────────────────────────
   const videoContainerRef = useRef<HTMLDivElement>(null);       // 데스크톱용
@@ -183,27 +92,20 @@ export default function LiveRoomClient({
     }
   };
 
-  // 더미 채팅 자동 생성
+  // 크리에이터가 방송을 시작하거나 끝내면 화면을 새로 받는다.
   useEffect(() => {
-    if (broadcast.status !== "live") return;
-    const interval = setInterval(() => {
-      const newMsg = makeDummyChat(nextChatId.current++);
-      setChats((prev) => [...prev.slice(-49), newMsg]);
-      setViewerCount((n) => n + Math.floor(Math.random() * 5) - 2);
-    }, 2400);
-    return () => clearInterval(interval);
-  }, [broadcast.status]);
+    if (room.status !== broadcast.status) router.refresh();
+  }, [room.status, broadcast.status, router]);
 
-  // 채팅 자동 스크롤 (채팅 메시지 div 내부만 스크롤)
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [chats]);
-
-  const sendChat = () => {
-    if (!chatInput.trim()) return;
-    const msg: ChatMsg = { id: nextChatId.current++, user: "나", msg: chatInput.trim(), time: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }) };
-    setChats((prev) => [...prev.slice(-49), msg]);
+  const sendChat = async () => {
+    const text = chatInput.trim();
+    if (!text) return;
     setChatInput("");
+    if (!await room.send(text)) setChatInput(text);
+  };
+  // 한글을 조합하는 중에 누른 Enter는 글자를 완성하는 입력이다.
+  const sendOnEnter = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) void sendChat();
   };
 
   // ── 공통 비디오 오버레이 버튼 & 풀스크린 UI ─────────────────────────────
@@ -271,7 +173,8 @@ export default function LiveRoomClient({
                     type="text"
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                    maxLength={200}
+                    onKeyDown={sendOnEnter}
                     placeholder="채팅 입력..."
                     className="flex-1 rounded-xl border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
                   />
@@ -421,7 +324,8 @@ export default function LiveRoomClient({
                       type="text"
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                      maxLength={200}
+                    onKeyDown={sendOnEnter}
                       placeholder="채팅 입력..."
                       className="flex-1 rounded-xl border border-gray-700 bg-gray-800/80 px-3 py-2 text-xs text-white placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
                     />
@@ -660,15 +564,17 @@ export default function LiveRoomClient({
                 </svg>
                 <h2 className="text-sm font-bold text-gray-900">실시간 채팅</h2>
                 {broadcast.status === "live" && (
-                  <span className="ml-auto text-xs text-gray-500">{chats.length}개 메시지</span>
+                  <span className="ml-auto text-xs text-gray-500">{room.total}개 메시지</span>
                 )}
               </div>
-              <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0 custom-scrollbar">
+              <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0 custom-scrollbar" ref={followChat}>
                 {broadcast.status === "scheduled" ? (
                   <div className="flex h-full items-center justify-center">
                     <p className="text-xs text-gray-600">방송 시작 후 채팅이 활성화됩니다.</p>
                   </div>
-                ) : (
+                ) : chats.length === 0 ? (
+                  <p className="py-10 text-center text-xs text-gray-500">{broadcast.status === "live" ? "첫 채팅을 남겨 보세요." : "남겨진 채팅이 없습니다."}</p>
+                  ) : (
                   chats.map((c) => (
                     <div key={c.id} className="flex gap-2">
                       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-700">
@@ -678,15 +584,16 @@ export default function LiveRoomClient({
                         <div className="flex items-baseline gap-1.5">
                           <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-700" : "text-gray-700"}`}>{c.user}</span>
                           <span className="text-xs text-gray-600">{c.time}</span>
+                          {canModerate && <button type="button" onClick={() => room.remove(c.id)} className="ml-auto text-xs text-gray-500 hover:text-red-700">삭제</button>}
                         </div>
                         <p className="text-xs text-gray-500 break-words">{c.msg}</p>
                       </div>
                     </div>
                   ))
                 )}
-                <div ref={chatEndRef} />
               </div>
               <div className="border-t border-gray-200 p-3 shrink-0">
+                {room.error && <p role="alert" className="mb-2 text-xs text-red-700">{room.error}</p>}
                 {broadcast.status === "live" ? (
                   isLoggedIn ? (
                     <div className="flex gap-2">
@@ -694,7 +601,8 @@ export default function LiveRoomClient({
                         type="text"
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                        maxLength={200}
+                    onKeyDown={sendOnEnter}
                         placeholder="채팅 입력..."
                         className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
                       />
@@ -732,7 +640,7 @@ export default function LiveRoomClient({
 
             {/* ── 좌측: 영상 + 방송 정보 (sticky) ──────────────────────────── */}
             <div className="w-full lg:w-[65%]">
-              <div className="sticky top-[57px] z-10 space-y-4 bg-gray-950 pb-4">
+              <div className="sticky top-[57px] z-10 space-y-4 bg-[#f9f8fb] pb-4">
 
                 {/* 영상 플레이어 (풀스크린 컨테이너) */}
                 <div
@@ -819,17 +727,19 @@ export default function LiveRoomClient({
                   </svg>
                   <h2 className="text-sm font-bold text-gray-900">실시간 채팅</h2>
                   {broadcast.status === "live" && (
-                    <span className="ml-auto text-xs text-gray-500">{chats.length}개 메시지</span>
+                    <span className="ml-auto text-xs text-gray-500">{room.total}개 메시지</span>
                   )}
                 </div>
 
                 {/* 채팅 메시지 */}
-                <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto p-3 space-y-2 min-h-0 custom-scrollbar" ref={followChat}>
                   {broadcast.status === "scheduled" ? (
                     <div className="flex h-full items-center justify-center">
                       <p className="text-xs text-gray-600">방송 시작 후 채팅이 활성화됩니다.</p>
                     </div>
-                  ) : (
+                  ) : chats.length === 0 ? (
+                    <p className="py-10 text-center text-xs text-gray-500">{broadcast.status === "live" ? "첫 채팅을 남겨 보세요." : "남겨진 채팅이 없습니다."}</p>
+                    ) : (
                     chats.map((c) => (
                       <div key={c.id} className="flex gap-2">
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-400/20 text-xs font-bold text-accent-700">
@@ -839,17 +749,18 @@ export default function LiveRoomClient({
                           <div className="flex items-baseline gap-1.5">
                             <span className={`text-xs font-semibold ${c.user === "나" ? "text-accent-700" : "text-gray-700"}`}>{c.user}</span>
                             <span className="text-xs text-gray-600">{c.time}</span>
+                          {canModerate && <button type="button" onClick={() => room.remove(c.id)} className="ml-auto text-xs text-gray-500 hover:text-red-700">삭제</button>}
                           </div>
                           <p className="text-xs text-gray-500 break-words">{c.msg}</p>
                         </div>
                       </div>
                     ))
                   )}
-                  <div ref={chatEndRef} />
                 </div>
 
                 {/* 채팅 입력 */}
                 <div className="border-t border-gray-200 p-3 shrink-0">
+                {room.error && <p role="alert" className="mb-2 text-xs text-red-700">{room.error}</p>}
                   {broadcast.status === "live" ? (
                     isLoggedIn ? (
                       <div className="flex gap-2">
@@ -857,7 +768,8 @@ export default function LiveRoomClient({
                           type="text"
                           value={chatInput}
                           onChange={(e) => setChatInput(e.target.value)}
-                          onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                          maxLength={200}
+                    onKeyDown={sendOnEnter}
                           placeholder="채팅 입력..."
                           className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
                         />
@@ -891,7 +803,7 @@ export default function LiveRoomClient({
                     </svg>
                     <h2 className="text-sm font-bold text-gray-900">방송 상품 ({products.length})</h2>
                   </div>
-                  <div className="max-h-80 overflow-y-auto divide-y divide-gray-800 custom-scrollbar">
+                  <div className="max-h-80 overflow-y-auto divide-y divide-gray-200 custom-scrollbar">
                     {products.map((product) => (
                       <ProductCard key={product.id} product={product} onBuy={() => setPurchaseTarget(product)} />
                     ))}
@@ -911,9 +823,12 @@ export default function LiveRoomClient({
 
       {/* 구매 모달 */}
       {purchaseTarget && (
-        <PurchaseModal
+        <LivePurchase
+          key={purchaseTarget.id}
+          broadcast={broadcast}
           product={purchaseTarget}
           isLoggedIn={isLoggedIn}
+          buyer={buyer}
           onClose={() => setPurchaseTarget(null)}
         />
       )}
@@ -949,7 +864,7 @@ function ProductCard({ product, onBuy }: { product: Product; onBuy: () => void }
           onClick={onBuy}
           className="mt-2 w-full rounded-lg bg-accent-600 py-1.5 text-xs font-bold text-white hover:bg-accent-700 transition"
         >
-          구매하기
+          {product.stock > 0 ? "구매하기" : "품절"}
         </button>
       </div>
     </div>

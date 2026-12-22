@@ -165,11 +165,14 @@ export default async function AdminSettingsPage() {
 
       {/* 영상 판매 수수료 */}
       <Card>
-        <h2 className="text-lg font-bold text-gray-900">영상 판매 수수료</h2>
+        <h2 className="text-lg font-bold text-gray-900">영상 판매와 맞춤 의뢰 수수료</h2>
         <form action={updateVideoSaleAction} className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="플랫폼 수수료율(%)" hint="판매자 정산율 = 100% - 수수료율">
               <Input type="number" name="platform_fee_rate" defaultValue={s.video_sale_platform_fee_rate} min={0} max={100} />
+            </Field>
+            <Field label="맞춤 의뢰 수수료율(%)" hint="구매자가 예치한 금액에서 뺍니다. 저장한 뒤 작업자를 선정하는 의뢰부터 적용됩니다.">
+              <Input type="number" name="custom_request_fee_rate" defaultValue={s.custom_request_fee_rate ?? 0} min={0} max={100} />
             </Field>
             <div className="flex items-end">
               <label className="flex items-center gap-2 text-sm text-gray-600">

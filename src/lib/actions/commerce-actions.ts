@@ -6,6 +6,8 @@ import { z } from "zod";
 import { tx, getDb } from "../db";
 import { requirePartner, requireRole } from "../auth";
 import { genId } from "../crypto";
+import { changeOrderStatus } from "../product-orders";
+import { FREE_SHIPPING_FROM } from "../commerce";
 import { isLink, isWebUrl, wholeNumber } from "../input";
 import { audit } from "../services";
 import { youtubeId } from "../youtube";
@@ -108,6 +110,7 @@ const productSchema = z.object({
   additional_image_urls: z.string().optional(),
   shipping_fee_type: z.enum(["free", "fixed", "conditional"]).default("conditional"),
   shipping_fee: z.coerce.number().int().min(0).default(0),
+  free_shipping_from: z.coerce.number().int().min(0).default(FREE_SHIPPING_FROM),
   shipping_info: z.string().optional(),
   brand: z.string().optional(),
   manufacturer: z.string().optional(),
@@ -141,6 +144,7 @@ export async function createProductAction(
     additional_image_urls: fd.get("additional_image_urls") || undefined,
     shipping_fee_type: fd.get("shipping_fee_type") || "conditional",
     shipping_fee: fd.get("shipping_fee") || 0,
+    free_shipping_from: fd.get("free_shipping_from") || undefined,
     shipping_info: fd.get("shipping_info") || undefined,
     brand: fd.get("brand") || undefined,
     manufacturer: fd.get("manufacturer") || undefined,
@@ -193,6 +197,7 @@ export async function createProductAction(
       additional_image_urls: additional,
       shipping_fee_type: d.shipping_fee_type,
       shipping_fee: d.shipping_fee,
+      free_shipping_from: d.free_shipping_from,
       shipping_info: d.shipping_info ?? "",
       brand: d.brand ?? null,
       manufacturer: d.manufacturer ?? null,
@@ -438,13 +443,10 @@ export async function setOrderStatusAction(fd: FormData): Promise<void> {
   if (!["paid", "preparing", "shipped", "delivered", "cancelled"].includes(status)) return;
   tx((db) => {
     const o = db.product_orders.find((x) => x.id === id);
-    if (!o || o.status === status || ["delivered", "cancelled"].includes(o.status)) return; // 끝난 주문은 되돌리지 않는다.
-    audit(db, { actorId: admin.id, action: "order_status", targetTable: "product_orders", targetId: id, before: { status: o.status }, after: { status } });
-    o.status = status;
-    if (status === "delivered" && !o.shipped_at) o.shipped_at = now();
-    o.updated_at = now();
+    if (o) changeOrderStatus(db, o, status, admin.id);
   });
   revalidatePath("/admin/products/orders");
+  revalidatePath("/buyer/orders");
 }
 
 // ===========================================================================

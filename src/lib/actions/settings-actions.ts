@@ -30,7 +30,9 @@ export async function updateNicknameAction(
     }
   });
   revalidatePath("/creator", "layout");
+  revalidatePath("/buyer", "layout");
   revalidatePath("/creator/settings");
+  revalidatePath("/buyer/settings");
   return {
     ok: true,
     message: nickname ? "닉네임이 저장되었습니다." : "닉네임이 해제되어 실제 이름으로 표시됩니다.",
@@ -81,5 +83,6 @@ export async function changePasswordAction(
     await setSession(updated); // 지금 쓰는 화면은 로그인을 유지한다.
   }
   revalidatePath("/creator/settings");
+  revalidatePath("/buyer/settings");
   return outcome;
 }

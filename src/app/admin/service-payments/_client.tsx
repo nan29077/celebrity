@@ -89,7 +89,7 @@ export function AdminServicePaymentsClient({
   settings: ServicePaymentSettings;
   stats: { awaitingCount: number; awaitingAmount: number; monthPaid: number; quoteCount: number; giftBalance: number };
   webhookConfigured: boolean;
-  providers: { va: string; gift: string; pay: string };
+  providers: { va: string; gift: string; pay: string; mail: string };
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -350,9 +350,14 @@ export function AdminServicePaymentsClient({
                 </label>
               ))}
             </div>
+            <label className="block text-sm">
+              <span className="mb-1 block text-gray-600">회사 입금 계좌번호</span>
+              <input value={form.deposit_account_no} onChange={(e) => setForm({ ...form, deposit_account_no: e.target.value })} placeholder="예: 110-000-000000" className={inputCls} />
+              <span className="mt-1 block text-xs text-gray-500">온라인 결제를 연동하기 전까지 회원에게 이 계좌를 안내합니다. 입금은 결제 내역과 이용대금 화면에서 확인해 주세요.</span>
+            </label>
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-sm">
-                <span className="mb-1 block text-gray-600">가상계좌 발급 은행</span>
+                <span className="mb-1 block text-gray-600">은행</span>
                 <input value={form.virtual_account_bank} onChange={(e) => setForm({ ...form, virtual_account_bank: e.target.value })} className={inputCls} />
               </label>
               <label className="block text-sm">
@@ -397,15 +402,16 @@ export function AdminServicePaymentsClient({
             <h3 className="font-bold text-gray-900">결제 연동 상태</h3>
             {(
               [
-                ["가상계좌", providers.va, "CELEBRITY_VIRTUAL_ACCOUNT_PROVIDER"],
-                ["상품권", providers.gift, "CELEBRITY_GIFT_CARD_PROVIDER"],
-                ["상품권 구매 결제", providers.pay, "CELEBRITY_PAYMENT_PROVIDER"],
+                ["온라인 결제", providers.pay],
+                ["가상계좌", providers.va],
+                ["상품권", providers.gift],
+                ["안내 메일", providers.mail],
               ] as const
-            ).map(([l, v, env]) => (
-              <div key={env} className="flex items-center justify-between gap-2">
+            ).map(([l, v]) => (
+              <div key={l} className="flex items-center justify-between gap-2">
                 <span className="text-gray-600">{l}</span>
                 <span className="flex items-center gap-2">
-                  <Pill tone={v === "mock" ? "yellow" : "green"}>{v === "mock" ? "테스트(mock)" : v}</Pill>
+                  <Pill tone={v === "토스페이먼츠" || v === "설정됨" ? "green" : "yellow"}>{v}</Pill>
                 </span>
               </div>
             ))}
@@ -417,7 +423,7 @@ export function AdminServicePaymentsClient({
               POST /api/webhooks/service-payment/deposit
               <div className="mt-2"><CopyButton text="/api/webhooks/service-payment/deposit" label="경로 복사" /></div>
             </div>
-            <InfoList items={["PG 계약 후 환경변수로 프로바이더를 교체하면 화면·로직 수정 없이 실결제로 전환됩니다.", "웹훅은 CELEBRITY_SERVICE_PAYMENT_WEBHOOK_SECRET 설정 시 활성화됩니다."]} />
+            <InfoList items={["토스페이먼츠와 계약한 뒤 서버에 키 두 개를 설정하면 카드 결제가 켜집니다. 방법은 README의 공개 전 설정에 있습니다.", "웹훅은 CELEBRITY_SERVICE_PAYMENT_WEBHOOK_SECRET 설정 시 활성화됩니다."]} />
           </div>
         </div>
       )}

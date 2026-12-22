@@ -6,10 +6,10 @@ const WINDOW = 10 * 60 * 1000;
 const failures = new Map<string, { count: number; until: number }>();
 
 /** 더 시도할 수 없으면 남은 분, 시도할 수 있으면 0 */
-export function loginWait(key: string): number {
+export function loginWait(key: string, limit = LIMIT): number {
   const entry = failures.get(key);
   if (!entry || entry.until <= Date.now()) return 0;
-  return entry.count >= LIMIT ? Math.ceil((entry.until - Date.now()) / 60_000) : 0;
+  return entry.count >= limit ? Math.ceil((entry.until - Date.now()) / 60_000) : 0;
 }
 
 export function loginFailed(key: string): void {

@@ -119,7 +119,7 @@ export default async function CreatorDashboard() {
         [Clapperboard, "등록 영상", myVideos.length + "개", "/creator/videos"],
       ]} />
       <div className="dash-charts">
-        <Trend title="수익 추이" unit="원" rows={db.wallet_transactions.filter(t => t.user_id === user.id && t.amount > 0)} />
+        <Trend title="수익 추이" unit="원" rows={db.wallet_transactions.filter(t => t.user_id === user.id && t.amount > 0 && t.status !== "cancelled")} />
         <Breakdown title="영상 현황" href="/creator/videos" total={myVideos.length} data={[
           ["판매 중", videoStats.available], ["승인 대기", videoStats.pending_review],
           ["판매 완료", videoStats.sold], ["반려", videoStats.rejected],

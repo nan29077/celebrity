@@ -8,6 +8,8 @@ import { genId, genReferralCode, hashPassword, verifyPassword } from "../crypto"
 import { loginFailed, loginSucceeded, loginWait } from "../login-limit";
 import { setSession, clearSession } from "../session";
 import { audit, createReferralRewardRecord } from "../services";
+import { sendVerification } from "../verification";
+import { paymentMode } from "../payment/provider";
 import type { Payment, Profile } from "../schema";
 import type { ActionState } from "@/components/form";
 import { roleHome } from "../routes";
@@ -139,7 +141,7 @@ export async function signupAction(
         payment_type: "signup_fee",
         amount: fee.signup_fee_amount,
         status: "pending",
-        provider: process.env.CELEBRITY_PAYMENT_PROVIDER || "mock",
+        provider: paymentMode(),
         provider_payment_id: null,
         metadata_json: {},
         created_at: now(),
@@ -161,7 +163,10 @@ export async function signupAction(
     return { ok: true };
   });
 
-  if (result.ok && created) await setSession(created);
+  if (result.ok && created) {
+    await setSession(created);
+    void sendVerification(created);
+  }
   if (result.ok && redirectTo) redirect(redirectTo);
   return result;
 }

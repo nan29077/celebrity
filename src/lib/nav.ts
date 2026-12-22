@@ -14,9 +14,11 @@ export function navForRole(role: Role): NavItem[] {
       { href: "/buyer/points", label: "포인트 충전·내역", icon: "IconGem" },
       { href: "/buyer/purchases", label: "영상 구매 내역", icon: "IconFilm", group: "구매" },
       { href: "/buyer/downloads", label: "구매 영상 열기", icon: "IconDownload" },
+      { href: "/buyer/orders", label: "상품 주문 내역", icon: "IconPackage" },
       { href: "/buyer/custom-requests", label: "영상 제작 의뢰", icon: "IconClipboard", group: "의뢰" },
       { href: "/buyer/wishlist", label: "찜한 영상", icon: "IconHeart", group: "기타" },
       { href: "/buyer/inquiries", label: "문의하기", icon: "IconMessageSquare" },
+      { href: "/buyer/settings", label: "설정", icon: "IconSettings" },
     ];
   }
   switch (role) {

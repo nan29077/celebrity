@@ -37,6 +37,14 @@ const nextConfig = {
         ],
       },
       {
+        // 토스페이먼츠 결제창과 카드사 화면을 열어야 하므로 결제 화면에서만 프레임과 폼 제한을 푼다.
+        source: "/payment/:path*",
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" },
+        ],
+      },
+      {
         source: "/_next/static/(.*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },

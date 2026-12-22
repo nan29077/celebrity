@@ -38,6 +38,16 @@ export function creatorCommission(product: Product): number {
   return Math.floor((product.price * (product.commission_rate || 0)) / 100);
 }
 
+/** 조건부 무료배송의 기준 금액. 상품에 정하지 않았으면 3만원 */
+export const FREE_SHIPPING_FROM = 30_000;
+
+/** 주문 금액에 붙는 배송비 */
+export function shippingFee(product: Pick<Product, "shipping_fee_type" | "shipping_fee" | "free_shipping_from">, amount: number): number {
+  if (product.shipping_fee_type === "free") return 0;
+  if (product.shipping_fee_type === "conditional" && amount >= (product.free_shipping_from ?? FREE_SHIPPING_FROM)) return 0;
+  return product.shipping_fee;
+}
+
 /** 상품이 판매 가능한지 (진열 + 판매중 + 재고) */
 export function isSellable(p: Product): boolean {
   return p.display_status === "displayed" && p.sell_status === "selling";

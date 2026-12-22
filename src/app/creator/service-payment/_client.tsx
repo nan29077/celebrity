@@ -550,11 +550,11 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   <button
                     type="button"
                     onClick={() => setBuyConfirm(true)}
-                    disabled={!brand || !buyAmount || pending}
+                    disabled={!brand || !buyAmount || pending || !settings.gift_card_purchase_enabled}
                     className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-600 text-base font-extrabold text-white transition hover:bg-accent-700 disabled:opacity-40"
                   >
                     <Ico.Cart size={20} />
-                    상품권 구매하기
+                    {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
                   </button>
                 </div>
               </div>

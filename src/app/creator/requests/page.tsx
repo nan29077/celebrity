@@ -9,6 +9,8 @@ export default async function CreatorRequestsPage() {
   const user = await requirePartner();
   const db = getDb();
 
+  const fee = db.settings.custom_request_fee_rate ?? 0;
+
   const openRequests = db.custom_video_requests.filter(
     (r) =>
       r.status === "open" &&
@@ -26,7 +28,7 @@ export default async function CreatorRequestsPage() {
     <div className="space-y-6">
       <PageHeader
         title="제작 의뢰"
-        description="공개 의뢰에 참여하고, 내 작업 결과물을 제출하세요."
+        description={`공개 의뢰에 참여하고, 내 작업 결과물을 제출하세요.${fee ? ` 구매자 맞춤 의뢰는 정산할 때 플랫폼 수수료 ${fee}%를 뺍니다.` : ""}`}
       />
       <CreatorRequestsUI
         openRequests={openRequests}

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
 import { genId } from "../crypto";
+import { isUploadPath } from "../uploads";
 import { youtubeId } from "../youtube";
 import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
 import {
@@ -18,6 +19,7 @@ import {
 } from "../services";
 import { displayName } from "../schema";
 import type {
+  Database,
   ShortsMarketItem,
   ShortsMarketCategory,
   ShortsMarketPaymentSource,
@@ -39,6 +41,7 @@ const submitSchema = z.object({
     "반려동물", "자연/아웃도어",
   ] as [ShortsMarketCategory, ...ShortsMarketCategory[]]),
   tags: z.string().optional(), // "#태그1 #태그2" 형식
+  original_file: z.string().refine((v) => !v || isUploadPath(v), "원본 파일을 다시 올려 주세요."),
   price: z.coerce.number().int("가격은 원 단위로 입력하세요.").min(1000, "최소 1,000원 이상이어야 합니다.").max(500000),
 });
 
@@ -55,6 +58,7 @@ export async function submitShortsMarketAction(
     youtube_url: formData.get("youtube_url"),
     category: formData.get("category"),
     tags: formData.get("tags"),
+    original_file: formData.get("original_file") ?? "",
     price: formData.get("price"),
   });
 
@@ -85,6 +89,7 @@ export async function submitShortsMarketAction(
     youtube_url: d.youtube_url,
     embed_url: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
     thumbnail_url: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+    original_file: d.original_file || null,
     category: d.category,
     tags,
     price: d.price,
@@ -98,12 +103,40 @@ export async function submitShortsMarketAction(
     updated_at: now(),
   };
 
-  tx((db) => {
+  const added = tx((db) => {
     if (!db.shorts_market_items) db.shorts_market_items = [];
+    if (fileInUse(db, item.original_file)) return false;
     db.shorts_market_items.push(item);
+    return true;
   });
+  if (!added) return { ok: false, message: "이미 다른 숏폼에 쓴 파일입니다. 다시 올려 주세요." };
 
   redirect("/creator/shorts-market");
+}
+
+function fileInUse(db: Database, file: string | null | undefined): boolean {
+  return !!file && db.shorts_market_items.some((i) => i.original_file === file);
+}
+
+/** 크리에이터: 등록한 숏폼의 원본 파일을 넣거나 바꾼다. 판매 내용이 달라지므로 다시 심사한다. */
+export async function setShortsFileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requirePartner();
+  const file = formData.get("original_file");
+  if (!isUploadPath(file)) return { ok: false, message: "파일을 먼저 올려 주세요." };
+  const saved = tx((db) => {
+    const item = db.shorts_market_items?.find((i) => i.id === formData.get("id") && i.creator_id === user.id);
+    if (!item || fileInUse(db, file)) return false;
+    item.original_file = file;
+    item.status = "pending";
+    item.reject_reason = null;
+    item.updated_at = now();
+    audit(db, { actorId: user.id, action: "set_shorts_file", targetTable: "shorts_market_items", targetId: item.id });
+    return true;
+  });
+  if (!saved) return { ok: false, message: "파일을 저장하지 못했습니다. 다시 올려 주세요." };
+  revalidatePath("/creator/shorts-market");
+  revalidatePath("/shorts-market");
+  return { ok: true, message: "원본 파일을 저장하고 심사를 요청했습니다." };
 }
 
 // 관리자 숏츠 승인

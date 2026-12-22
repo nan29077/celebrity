@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { OriginalFileInput } from "@/components/shorts-market/file-input";
 import { submitShortsMarketAction } from "@/lib/actions/shorts-market-actions";
 import { initialActionState, SubmitButton, keepInput } from "@/components/form";
 import { Input, Textarea, Select, Label } from "@/components/ui";
@@ -34,6 +35,7 @@ function ArrowLeftIcon() {
 
 export default function CreatorShortsNewPage() {
   const [state, action] = useActionState(submitShortsMarketAction, initialActionState);
+  const [busy, setBusy] = useState(false);
 
   return (
     <div>
@@ -89,6 +91,13 @@ export default function CreatorShortsNewPage() {
             <p className="mt-1 text-xs text-gray-500">YouTube Shorts, 일반 동영상 링크 모두 지원합니다.</p>
           </div>
 
+          {/* 원본 파일 */}
+          <div>
+            <Label>원본 영상 파일</Label>
+            <OriginalFileInput onBusy={setBusy} />
+            <p className="mt-1 text-xs text-gray-500">구매자가 내려받을 파일입니다. 올리지 않으면 구매자는 YouTube 영상 주소를 엽니다.</p>
+          </div>
+
           {/* 카테고리 */}
           <div>
             <Label htmlFor="category" required>카테고리</Label>
@@ -135,7 +144,7 @@ export default function CreatorShortsNewPage() {
             </div>
           )}
 
-          <SubmitButton size="lg" className="w-full">등록 신청하기</SubmitButton>
+          <fieldset disabled={busy}><SubmitButton size="lg" className="w-full">등록 신청하기</SubmitButton></fieldset>
         </form>
       </div>
     </div>

@@ -79,6 +79,7 @@ export function selectCreator(db: Database, actor: Profile, applicationId: strin
     if (balance < price) return "points";
     addBuyerPointTx(db, { buyerId: req.buyer_id, type: "spend", amount: -price, memo: `맞춤 의뢰 작업비 예치: ${req.title}` });
     req.escrow_amount = price;
+    req.fee_rate = db.settings.custom_request_fee_rate ?? 0; // 이후 정책이 바뀌어도 선정 당시 수수료를 적용한다.
     setOriginStatus(db, req, "in_progress");
   }
   for (const other of db.custom_video_applications) {
@@ -105,14 +106,16 @@ export function reviewDelivery(db: Database, actor: Profile, deliveryId: string,
     delivery.status = "approved";
     req.status = "completed";
     const accepted = db.custom_video_applications.find((a) => a.request_id === req.id && a.status === "accepted");
+    const price = req.escrow_amount ?? accepted?.proposed_price ?? req.budget;
+    const fee = Math.floor((price * (req.fee_rate ?? 0)) / 100);
     addWalletTx(db, {
       userId: creatorId,
       type: "custom_video",
-      amount: req.escrow_amount ?? accepted?.proposed_price ?? req.budget,
+      amount: price - fee,
       status: "available",
       relatedTable: "custom_video_requests",
       relatedId: req.id,
-      memo: `제작 의뢰 완료 정산: ${req.title}`,
+      memo: `제작 의뢰 완료 정산: ${req.title}${fee ? ` (수수료 ${req.fee_rate}% ${fee.toLocaleString("ko-KR")}원 제외)` : ""}`,
     });
     setOriginStatus(db, req, "completed");
   } else return false;

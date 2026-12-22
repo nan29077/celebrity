@@ -160,6 +160,9 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
           </div>
 
           <p className="line-clamp-1 text-xs text-gray-500">{item.description}</p>
+          <p className="text-xs">{item.original_file
+            ? <a href={item.original_file} target="_blank" rel="noreferrer" className="font-semibold text-accent-700">원본 파일 확인하기</a>
+            : <span className="text-gray-500">원본 파일 없음 (YouTube 주소 제공)</span>}</p>
 
           {item.reject_reason && localStatus === "rejected" && (
             <p className="rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">

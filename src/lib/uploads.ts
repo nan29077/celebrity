@@ -9,6 +9,11 @@ export const VIDEO_TYPES: Record<string, string> = {
 export const MAX_UPLOAD_MB = 100;
 export const UPLOAD_PATH = /^\/uploads\/[\w-]+\.[a-z0-9]+$/;
 
+/** 저장된 업로드 파일 주소인지. 영상 확장자만 허용한다. */
+export function isUploadPath(value: unknown): value is string {
+  return typeof value === "string" && UPLOAD_PATH.test(value) && Object.hasOwn(VIDEO_TYPES, value.split(".").pop()!);
+}
+
 /** 문제가 없으면 null */
 export function uploadError(file: { name: string; size: number }): string | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";

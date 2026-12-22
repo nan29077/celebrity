@@ -1,4 +1,5 @@
 import { genId } from "./crypto";
+import { paymentMode } from "./payment/provider";
 import type {
   AuditLog,
   BuyerPointTransaction,
@@ -93,6 +94,18 @@ export function makeWalletTxAvailable(db: Database, txId: string): boolean {
   w.available_balance += txn.amount;
   w.updated_at = now();
   txn.status = "available";
+  txn.updated_at = now();
+  return true;
+}
+
+/** 아직 지급되지 않은 수익을 취소한다. */
+export function cancelWalletTx(db: Database, txId: string): boolean {
+  const txn = db.wallet_transactions.find((t) => t.id === txId);
+  if (!txn || txn.status !== "pending") return false;
+  const w = ensureWallet(db, txn.user_id);
+  w.pending_balance -= txn.amount;
+  w.updated_at = now();
+  txn.status = "cancelled";
   txn.updated_at = now();
   return true;
 }
@@ -217,7 +230,7 @@ export function createPayment(
     payment_type: params.paymentType,
     amount: params.amount,
     status: "pending",
-    provider: process.env.CELEBRITY_PAYMENT_PROVIDER || "mock",
+    provider: paymentMode(),
     provider_payment_id: null,
     metadata_json: params.metadata ?? {},
     created_at: now(),

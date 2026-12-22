@@ -4,7 +4,7 @@ import { getDb } from "@/lib/db";
 import { roleHome } from "@/lib/routes";
 import { ROLE_LABELS } from "@/lib/schema";
 import { Card, LinkButton } from "@/components/ui";
-import { MockCheckout } from "@/components/mock-checkout";
+import { Checkout } from "@/components/checkout";
 
 function IconPartyPopper({ size = 24, className, strokeWidth = 2 }: { size?: number; className?: string; strokeWidth?: number }) {
   return (
@@ -74,11 +74,7 @@ export default async function ActivatePage() {
         {roleName} 프로그램 구입비 결제
       </h1>
       <div>
-        <MockCheckout
-          paymentId={payment.id}
-          amount={payment.amount}
-          orderName={`${roleName} 프로그램 구입비`}
-        />
+        <Checkout db={db} user={user} payment={payment} orderName={`${roleName} 프로그램 구입비`} next="/payment/activate" />
       </div>
     </div>
   );

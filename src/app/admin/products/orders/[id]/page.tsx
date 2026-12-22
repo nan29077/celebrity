@@ -57,6 +57,8 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
               <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">판매 크리에이터</dt><dd className="text-gray-900">{o.creator_name}</dd></div>
               <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">수수료율</dt><dd className="text-gray-900">{o.commission_rate}%</dd></div>
               <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">크리에이터 적립</dt><dd className="font-semibold text-accent-600">{formatKRW(o.creator_commission)}</dd></div>
+              {o.shipping_fee !== undefined && <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">배송비</dt><dd className="text-gray-900">{formatKRW(o.shipping_fee)}</dd></div>}
+              <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">판매 경로</dt><dd className="text-gray-900">{o.broadcast_id ? "라이브 방송" : "쇼츠"}</dd></div>
               <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">카페24 주문번호</dt><dd className="text-gray-900">{o.cafe24_order_no ?? "미연동"}</dd></div>
               {o.tracking_no && (
                 <div className="flex gap-3"><dt className="w-24 shrink-0 text-gray-500">운송장</dt><dd className="text-gray-900">{o.courier} {o.tracking_no}</dd></div>
@@ -80,7 +82,7 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
                     // eslint-disable-next-line @next/next/no-img-element
                     <MediaImage product src={o.product_image} alt="" className="h-10 w-10 rounded object-cover" />
                   ) : <div className="h-10 w-10 rounded bg-gray-100" />}
-                  <span className="font-medium text-gray-900">{o.product_name}</span>
+                  <span className="font-medium text-gray-900">{o.product_name}{o.option && <span className="block text-xs font-normal text-gray-500">{o.option}</span>}</span>
                 </div>
               </Td>
               <Td className="font-mono text-xs">{product?.product_code ?? "-"}</Td>
@@ -119,6 +121,12 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
               <SubmitButton>발송 처리</SubmitButton>
             </form>
           )}
+          <form action={setOrderStatusAction} className="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
+            <input type="hidden" name="order_id" value={o.id} />
+            <input type="hidden" name="status" value="cancelled" />
+            <SubmitButton size="sm" variant="danger">주문 취소</SubmitButton>
+            <span className="text-xs text-gray-500">{o.buyer_id ? "결제한 포인트와 재고를 되돌립니다. 취소한 주문은 되돌릴 수 없습니다." : "취소한 주문은 되돌릴 수 없습니다."}</span>
+          </form>
         </Card>
       )}
     </div>

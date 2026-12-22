@@ -58,10 +58,14 @@ export async function updateLiveBroadcastStatusAction(id: string, status: LiveBr
     const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
     if (b) {
       b.status = status;
+      if (status === "live") b.started_at ??= new Date().toISOString();
+      b.ended_at = status === "ended" ? new Date().toISOString() : undefined;
       b.updated_at = new Date().toISOString();
     }
   });
   revalidatePath("/creator/live-commerce");
+  revalidatePath(`/live/${id}`);
+  revalidatePath("/live-market");
   return { success: true };
 }
 

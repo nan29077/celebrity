@@ -1,0 +1,43 @@
+import { Card } from "@/components/ui";
+import { MockCheckout } from "@/components/mock-checkout";
+import { TossCheckout } from "@/components/toss-checkout";
+import { formatKRW } from "@/lib/money";
+import { paymentMode } from "@/lib/payment/provider";
+import { getServicePaymentSettings } from "@/lib/service-payment/core";
+import type { Database, Payment, Profile } from "@/lib/schema";
+
+/** 서버 설정에 맞는 결제 화면을 고른다. */
+export function Checkout({ db, user, payment, orderName, next }: {
+  db: Database;
+  user: Profile;
+  payment: Payment;
+  orderName: string;
+  next: string;
+}) {
+  const mode = paymentMode();
+  // 최고관리자의 광고 예산은 회사 내부 금액이라 결제하지 않고 등록한다.
+  if (user.role === "admin" && mode !== "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} internal />;
+  if (mode === "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} />;
+  if (mode === "toss") {
+    return <TossCheckout clientKey={process.env.CELEBRITY_TOSS_CLIENT_KEY!} paymentId={payment.id} amount={payment.amount} orderName={orderName} next={next} />;
+  }
+  const { deposit_account_no: account, virtual_account_bank: bank, account_holder: holder } = getServicePaymentSettings(db);
+  return (
+    <Card>
+      <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
+      <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(payment.amount)}</p>
+      {account ? (
+        <>
+          <p className="mt-4 break-keep text-sm text-gray-600">아래 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다.</p>
+          <dl className="mt-3 grid gap-2 rounded-xl bg-gray-50 p-4 text-sm">
+            <div className="flex justify-between gap-3"><dt className="text-gray-500">계좌</dt><dd className="font-bold text-gray-900">{bank} {account}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-gray-500">예금주</dt><dd className="font-bold text-gray-900">{holder}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-gray-500">입금자명</dt><dd className="font-bold text-gray-900">{user.name}</dd></div>
+          </dl>
+        </>
+      ) : (
+        <p className="mt-4 break-keep text-sm text-gray-600">온라인 결제를 준비하고 있습니다. 결제가 필요하면 관리자에게 문의해 주세요.</p>
+      )}
+    </Card>
+  );
+}

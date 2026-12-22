@@ -116,7 +116,7 @@ export function AdminProductForm({
       {/* 배송 정보 */}
       <Card>
         <h2 className="mb-4 text-base font-bold">배송 정보</h2>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="배송비 유형">
             <Select name="shipping_fee_type" defaultValue="conditional">
               <option value="free">무료배송</option>
@@ -126,6 +126,9 @@ export function AdminProductForm({
           </Field>
           <Field label="배송비" hint="원">
             <Input type="number" name="shipping_fee" min={0} defaultValue={3000} />
+          </Field>
+          <Field label="무료배송 기준 금액" hint="원 · 조건부무료일 때 이 금액 이상이면 무료">
+            <Input type="number" name="free_shipping_from" min={0} defaultValue={30000} />
           </Field>
           <Field label="배송 안내">
             <Input name="shipping_info" placeholder="예: 3만원 이상 무료배송" />

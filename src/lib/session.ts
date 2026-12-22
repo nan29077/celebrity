@@ -6,7 +6,7 @@ import type { Profile } from "./schema";
 
 const COOKIE_NAME = process.env.NODE_ENV === "production" ? "celebrity_session" : "celebrity_preview_3070";
 
-function getSecret(): string {
+export function getSecret(): string {
   return process.env.CELEBRITY_SESSION_SECRET?.trim() || localSecret("session");
 }
 

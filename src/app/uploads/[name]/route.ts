@@ -4,17 +4,28 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest } from "next/server";
 import { requireApiUser } from "@/lib/api-auth";
+import { getDb } from "@/lib/db";
+import type { Profile } from "@/lib/schema";
 import { UPLOAD_PATH, VIDEO_TYPES } from "@/lib/uploads";
 
 // 새 업로드는 data/celebrity/uploads, 예전 업로드는 public/uploads에 있다.
 const DIRECTORIES = [["data", "celebrity", "uploads"], ["public", "uploads"]];
+
+/** 숏폼 마켓의 원본은 판매자, 구매자, 최고관리자만 연다. */
+function canOpen(user: Profile, path: string): boolean {
+  if (user.role === "admin") return true;
+  const db = getDb();
+  const item = db.shorts_market_items?.find((i) => i.original_file === path);
+  return !item || item.creator_id === user.id
+    || !!db.shorts_market_purchases?.some((p) => p.item_id === item.id && p.buyer_id === user.id && p.status === "completed");
+}
 
 export async function GET(req: NextRequest, props: { params: Promise<{ name: string }> }) {
   const auth = await requireApiUser();
   if (!auth.ok) return auth.res;
   const { name } = await props.params;
   const type = VIDEO_TYPES[name.split(".").pop() ?? ""];
-  if (!type || !UPLOAD_PATH.test(`/uploads/${name}`)) return new Response("Not found", { status: 404 });
+  if (!type || !UPLOAD_PATH.test(`/uploads/${name}`) || !canOpen(auth.user, `/uploads/${name}`)) return new Response("Not found", { status: 404 });
 
   for (const parts of DIRECTORIES) {
     const path = join(process.cwd(), ...parts, name);
@@ -24,6 +35,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ name: str
     const headers: Record<string, string> = {
       "Content-Type": type,
       "Accept-Ranges": "bytes",
+      ...(req.nextUrl.searchParams.has("download") && { "Content-Disposition": `attachment; filename="celebrity-${name}"` }),
       "Cache-Control": "private, max-age=3600",
       "Content-Security-Policy": "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'",
     };

@@ -17,7 +17,9 @@ export default async function ShortsMarketDetailPage({
 
   return (
     <ShortsDetailClient
-      item={{ ...item, admin_memo: null }}
+      item={{ ...item, admin_memo: null, original_file: null }}
+      hasFile={!!item.original_file}
+      own={user?.id === item.creator_id}
       role={user?.role ?? null}
       purchaseId={purchase?.id ?? null}
       wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}

@@ -19,5 +19,6 @@ export async function GET(_: NextRequest, props: { params: Promise<{ id: string 
     return purchase.url;
   });
   if (!url) return NextResponse.json({ error: "열 수 있는 구매 영상이 없습니다." }, { status: 404 });
-  return NextResponse.redirect(url, { status: 303, headers: { "Cache-Control": "no-store" } });
+  // 원본 파일은 앱 안의 상대 경로다.
+  return new NextResponse(null, { status: 303, headers: { Location: url, "Cache-Control": "no-store" } });
 }

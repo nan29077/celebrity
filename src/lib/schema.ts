@@ -57,6 +57,7 @@ export interface Profile {
   role: Role;
   advertiser_type: AdvertiserType | null;
   parent_advertiser_id: string | null; // 대행사 -> 상위 실행사
+  email_verified_at?: string | null; // 메일 링크로 주소를 확인한 시각
   referral_code: string; // 본인 추천 코드
   referred_by_user_id: string | null; // 나를 가입시킨 추천인
   status: UserStatus;
@@ -150,6 +151,7 @@ export interface AppSettings {
   video_pricing_tiers: VideoPricingTier[];
   distribution_rates: DistributionRate[];
   video_sale_platform_fee_rate: number; // 영상 판매 플랫폼 수수료 %
+  custom_request_fee_rate?: number; // 맞춤 의뢰 플랫폼 수수료 %. 없으면 0
   video_auto_approve: boolean; // 영상 등록 시 자동 판매 여부(false=관리자 승인 대기)
   member_video_sale_price_tiers: MemberVideoSalePriceTier[]; // 영상 길이별 판매 가격 (셀러 스튜디오)
   // 추천인 제도
@@ -256,6 +258,7 @@ export interface Wallet {
 export type WalletTxType =
   | "video_sale"
   | "custom_video"
+  | "product_commission"
   | "campaign_reward"
   | "signup_referral"
   | "advertiser_commission"
@@ -449,6 +452,7 @@ export interface CustomVideoRequest {
   current_submissions?: number;         // 현재 제출 수
   reference_url?: string | null;        // 참고 URL
   escrow_amount?: number;              // 작업자 선정 때 구매자 포인트에서 미리 받아 둔 금액
+  fee_rate?: number;                   // 선정 당시의 플랫폼 수수료율 %
   custom_request_id?: string;           // 구매자 맞춤 의뢰(custom_requests)에서 넘어온 경우 원본 id
   submitted_video_url?: string | null;  // 크리에이터가 제출한 영상 파일 경로
   created_at: string;
@@ -847,6 +851,7 @@ export interface Product {
   // 배송
   shipping_fee_type: "free" | "fixed" | "conditional"; // 무료/유료/조건부무료
   shipping_fee: number;            // 배송비(유료/조건부)
+  free_shipping_from?: number;     // 조건부무료 기준 금액. 없으면 3만원
   shipping_info: string;           // 배송 안내 문구
   // 부가 정보
   brand: string | null;
@@ -930,9 +935,16 @@ export interface ProductOrder {
   creator_id: string;            // 판매한 크리에이터
   creator_name: string;          // 크리에이터명 스냅샷
   shorts_link_id: string | null; // 판매 유입 쇼츠
+  // 라이브 방송에서 들어온 주문
+  broadcast_id?: string;
+  buyer_id?: string;             // 구매자 계정. 샘플 주문에는 없다
+  request_id?: string;           // 중복 주문 방지
+  wallet_tx_id?: string | null;  // 크리에이터 수수료 거래
+  option?: string;               // 선택한 옵션 (예: "색상: 블랙")
+  shipping_fee?: number;         // 배송비. 결제 금액은 amount + shipping_fee
   quantity: number;
   unit_price: number;            // 판매 단가
-  amount: number;                // 결제 금액 (unit_price * quantity)
+  amount: number;                // 상품 금액 (unit_price * quantity)
   commission_rate: number;       // 크리에이터 수수료율 %
   creator_commission: number;    // 크리에이터 적립액
   // 구매자/배송지 정보
@@ -990,10 +1002,11 @@ export interface ShortsMarketItem {
   youtube_url: string;            // 입력받은 YouTube URL (일반 URL 또는 embed URL)
   embed_url: string;              // YouTube embed URL (변환)
   thumbnail_url: string;          // YouTube 썸네일
+  original_file?: string | null;  // 구매자가 받는 원본 파일(/uploads/...). 없으면 YouTube 주소를 연다
   category: ShortsMarketCategory;
   tags: string[];                 // 예: ["#바이럴", "#댄스"]
   price: number;                  // 원 단위
-  views: number;                  // 조회수 (더미 데이터 및 추후 집계용)
+  views: number;                  // 조회수
   status: ShortsMarketStatus;
   reject_reason: string | null;   // 거절 시 이유
   admin_memo: string | null;      // 관리자 메모
@@ -1046,6 +1059,8 @@ export interface LiveBroadcast {
   status: LiveBroadcastStatus;
   products: string[];         // 연동된 Product.id 목록
   broadcast_url: string;      // 고유 방송 링크 (/live/[id])
+  started_at?: string;        // 처음 방송을 시작한 시각
+  ended_at?: string;
   created_at: string;
   updated_at: string;
 }
@@ -1278,6 +1293,7 @@ export interface ServicePaymentSettings {
   gift_card_enabled: boolean;
   virtual_account_bank: string;     // 가상계좌 발급 은행
   account_holder: string;           // 예금주 표기
+  deposit_account_no: string;       // 회사 입금 계좌. 가상계좌와 온라인 결제가 없을 때 안내한다
   deposit_deadline_hours: number;   // 입금 기한 (시간)
   gift_card_brands: string[];       // 사용 가능 상품권 브랜드 key
   gift_card_purchase_amounts: number[];

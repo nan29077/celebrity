@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
+import { ResetLink } from "./_reset-link";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/date";
 import Link from "next/link";
@@ -98,7 +99,7 @@ export default async function MemberDetailPage(
               </span>
             </div>
             <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-gray-500">
-              <span className="flex items-center gap-1.5"><IconMail size={13} />{member.email}</span>
+              <span className="flex items-center gap-1.5"><IconMail size={13} />{member.email}{member.email_verified_at && <span className="text-xs text-green-700">확인됨</span>}</span>
               {member.phone && <span>{member.phone}</span>}
               <span className="flex items-center gap-1.5"><IconCalendar size={13} />가입 {formatDate(member.created_at)}</span>
               {referrer && (
@@ -135,6 +136,7 @@ export default async function MemberDetailPage(
             )}
           </div>
         </div>
+        {(member.status === "active" || member.status === "pending") && member.role !== "advertiser" && <ResetLink userId={member.id} />}
       </Card>
 
       {/* 서비스 이용대금 결제 */}

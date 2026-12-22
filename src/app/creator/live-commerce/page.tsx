@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { LIVE_BROADCAST_STATUS_LABELS } from "@/lib/schema";
+import { roomTotals } from "@/lib/live-room";
+import { LIVE_BROADCAST_STATUS_LABELS, type Database, type LiveBroadcast } from "@/lib/schema";
 import { updateLiveBroadcastStatusAction } from "@/lib/actions/live-actions";
 import { PageHeader, Card } from "@/components/ui";
-import { CopyButton, KakaoShareButton, ChatModalButton } from "./LiveCommerceClientButtons";
+import { CopyButton, ShareButton, ChatModalButton } from "./LiveCommerceClientButtons";
 
 function StatusBadge({ status }: { status: "scheduled" | "live" | "ended" }) {
   const styles = {
@@ -20,15 +21,11 @@ function StatusBadge({ status }: { status: "scheduled" | "live" | "ended" }) {
   );
 }
 
-/** 더미 방송 통계 (종료된 방송 결과 요약용) */
-function endedStats(id: string) {
-  // ID 문자열을 해시해서 결정론적 더미 수치 생성
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) & 0xffff;
-  const viewers = 312 + (h % 4688);      // 312~5000
-  const sales   = 3 + (h % 97);          // 3~100
-  const minutes = 30 + ((h >> 4) % 90);  // 30~120
-  return { viewers, sales, minutes };
+/** 종료된 방송의 실제 결과 */
+function endedStats(db: Database, b: LiveBroadcast) {
+  const orders = db.product_orders.filter((o) => o.broadcast_id === b.id && o.status !== "cancelled");
+  const minutes = b.started_at && b.ended_at ? Math.max(1, Math.round((Date.parse(b.ended_at) - Date.parse(b.started_at)) / 60_000)) : null;
+  return { viewers: roomTotals(b.id).viewers, sales: orders.reduce((sum, o) => sum + o.quantity, 0), minutes };
 }
 
 const TABS = [
@@ -141,7 +138,7 @@ export default async function LiveCommercePage(
         <div className="space-y-4">
           {tabBroadcasts.map((b) => {
             const linkedProducts = products.filter((p) => b.products.includes(p.id));
-            const stats = b.status === "ended" ? endedStats(b.id) : null;
+            const stats = b.status === "ended" ? endedStats(db, b) : null;
 
             return (
               <Card key={b.id} className="border-gray-200 bg-white">
@@ -176,11 +173,11 @@ export default async function LiveCommercePage(
                       <div className="text-xs text-gray-500">총 시청자</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-base font-bold text-accent-700">{stats.sales}</div>
+                      <div className="text-base font-bold text-accent-700">{stats.sales.toLocaleString()}개</div>
                       <div className="text-xs text-gray-500">상품 판매</div>
                     </div>
                     <div className="text-center">
-                      <div className="text-base font-bold text-gray-900">{stats.minutes}분</div>
+                      <div className="text-base font-bold text-gray-900">{stats.minutes === null ? "-" : `${stats.minutes}분`}</div>
                       <div className="text-xs text-gray-500">방송 시간</div>
                     </div>
                   </div>
@@ -188,9 +185,9 @@ export default async function LiveCommercePage(
 
                 {/* 액션 버튼 영역 */}
                 <div className="mt-3 flex flex-wrap items-center gap-2 pt-3 border-t border-gray-200">
-                  {/* 공통: 링크 복사 + 카카오 공유 */}
+                  {/* 공통: 링크 복사 + 공유 */}
                   <CopyButton url={b.broadcast_url} />
-                  <KakaoShareButton url={b.broadcast_url} title={b.title} />
+                  <ShareButton url={b.broadcast_url} title={b.title} />
 
                   {/* 방송 중/예정: 관리 버튼 */}
                   {(b.status === "live" || b.status === "scheduled") && (
@@ -221,7 +218,7 @@ export default async function LiveCommercePage(
                       </Link>
 
                       {/* 채팅 관리 (클라이언트 컴포넌트) */}
-                      {b.status === "live" && <ChatModalButton broadcastTitle={b.title} />}
+                      {b.status === "live" && <ChatModalButton broadcastId={b.id} broadcastTitle={b.title} />}
                     </>
                   )}
 

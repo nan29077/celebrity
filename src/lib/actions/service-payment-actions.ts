@@ -7,7 +7,7 @@ import { getCurrentUser } from "../auth";
 import { genId } from "../crypto";
 import { audit } from "../services";
 import { displayName, type Database, type GiftCard, type Profile, type ServiceOrder, type ServicePaymentSettings, type UserVirtualAccount } from "../schema";
-import { getPaymentProvider } from "../payment/provider";
+import { mockAllowed } from "../payment/provider";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
 import { getGiftCardProvider } from "../payment/gift-card-provider";
 import {
@@ -115,10 +115,26 @@ function pushQuoteOrder(db: Database, userId: string, quotes: ComputedServiceIte
   return o;
 }
 
-async function ensureVirtualAccount(user: Profile, settings: ServicePaymentSettings): Promise<UserVirtualAccount> {
+/** 회사 계좌를 회원의 입금 계좌로 저장한다. 계좌가 바뀌면 새 번호로 고친다. */
+function companyAccount(user: Profile, settings: ServicePaymentSettings): UserVirtualAccount | null {
+  if (!settings.deposit_account_no) return null;
+  const account = { bank_name: settings.virtual_account_bank, account_no: settings.deposit_account_no, account_holder: settings.account_holder };
+  return tx((db) => {
+    ensureServicePaymentCollections(db);
+    const existing = activeVirtualAccount(db, user.id);
+    if (existing) return Object.assign(existing, account, { provider: "manual", provider_ref: null });
+    const va: UserVirtualAccount = { id: genId(), user_id: user.id, ...account, provider: "manual", provider_ref: null, status: "active", created_at: now() };
+    db.user_virtual_accounts.push(va);
+    return va;
+  });
+}
+
+async function ensureVirtualAccount(user: Profile, settings: ServicePaymentSettings): Promise<UserVirtualAccount | null> {
   const existing = activeVirtualAccount(snapshot(), user.id);
-  if (existing) return existing;
   const provider = getVirtualAccountProvider();
+  // 모의 가상계좌는 실제로 없는 번호다. 운영에서는 관리자가 등록한 회사 계좌로 안내한다.
+  if (provider.name === "mock" && !mockAllowed()) return companyAccount(user, settings);
+  if (existing) return existing;
   const issued = await provider.issueFixedAccount({
     userId: user.id,
     holderName: settings.account_holder,
@@ -222,6 +238,7 @@ export async function createBankTransferOrderAction(input: {
   }
 
   const va = await ensureVirtualAccount(user, settings);
+  if (!va) return { ok: false, message: "입금 계좌를 준비하고 있습니다. 관리자에게 문의해 주세요." };
   const orderNo = genOrderNo();
   const deadline = new Date(Date.now() + settings.deposit_deadline_hours * 3600 * 1000).toISOString();
   const vaProvider = getVirtualAccountProvider();
@@ -544,28 +561,19 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
     return { ok: false, message: `상품권은 1일 최대 ${GIFT_CARD_DAILY_PURCHASE_LIMIT.toLocaleString()}원까지 구매할 수 있습니다.` };
   }
 
-  // 1) 구매 결제 (카드 등 PG — 현재 mock)
+  // 1) 구매 결제. 상품권 발행사와 카드 결제를 연동하기 전까지는 테스트 결제만 있다.
+  if (!mockAllowed()) return { ok: false, message: "상품권 구매는 준비 중입니다. 계좌이체를 이용해 주세요." };
   const pay = tx((db) =>
     createMirrorPayment(db, {
       userId: user.id,
       type: "gift_card_purchase",
       amount,
       status: "pending",
-      provider: process.env.CELEBRITY_PAYMENT_PROVIDER || "mock",
+      provider: "mock",
       providerPaymentId: null,
       metadata: { brand: input.brand },
     })
   );
-  const payProvider = getPaymentProvider();
-  const confirmed = await payProvider.confirm({ paymentId: pay.id, amount, orderName: `${giftCardBrandLabel(input.brand)} ${amount.toLocaleString()}원` });
-  if (!confirmed.success) {
-    tx((db) => {
-      const p = db.payments.find((x) => x.id === pay.id);
-      if (p) { p.status = "failed"; p.provider_payment_id = confirmed.providerPaymentId; }
-    });
-    revalidateAll();
-    return { ok: false, message: "상품권 구매 결제에 실패했습니다." };
-  }
 
   // 2) 상품권 발행
   const gcProvider = getGiftCardProvider();
@@ -576,7 +584,7 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
     const p = db.payments.find((x) => x.id === pay.id)!;
     p.status = "paid";
     p.paid_at = now();
-    p.provider_payment_id = confirmed.providerPaymentId;
+    p.provider_payment_id = `mock_${pay.id}`;
     const c: GiftCard = {
       id: genId(),
       brand: input.brand,
@@ -598,7 +606,7 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
     };
     db.gift_cards.push(c);
     p.metadata_json.gift_card_id = c.id;
-    addGiftCardTx(db, { gift_card_id: c.id, user_id: user.id, type: "purchase", amount, balance_after: amount, order_id: null, provider_tx_id: confirmed.providerPaymentId });
+    addGiftCardTx(db, { gift_card_id: c.id, user_id: user.id, type: "purchase", amount, balance_after: amount, order_id: null, provider_tx_id: `mock_${pay.id}` });
     audit(db, { actorId: user.id, action: "gift_card_purchased", targetTable: "gift_cards", targetId: c.id, after: { brand: c.brand, amount } });
     return c;
   });
@@ -693,6 +701,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
   if (!owner) return { ok: false, message: "회원을 찾을 수 없습니다." };
   const settings = getServicePaymentSettings(db0);
   const va = await ensureVirtualAccount(owner, settings);
+  if (!va) return { ok: false, message: "결제 설정에서 입금받을 회사 계좌번호를 먼저 등록해 주세요." };
   const deadline = new Date(Date.now() + settings.deposit_deadline_hours * 3600 * 1000).toISOString();
   const vaProvider = getVirtualAccountProvider();
   const reg = await vaProvider.registerDepositRequest({ orderNo: o0.order_no, amount: amt, accountNo: va.account_no, dueDate: deadline, customerName: owner.name });
@@ -793,6 +802,7 @@ const settingsSchema = z.object({
   gift_card_enabled: z.boolean(),
   virtual_account_bank: z.string().trim().min(1, "발급 은행을 입력하세요.").max(30),
   account_holder: z.string().trim().min(1, "예금주를 입력하세요.").max(50),
+  deposit_account_no: z.string().trim().regex(/^[\d-]*$/, "계좌번호는 숫자와 -만 입력하세요.").max(40),
   deposit_deadline_hours: z.number().int().min(1).max(720),
   gift_card_brands: z.array(z.string()).min(0),
   gift_card_purchase_amounts: z.array(z.number().int().min(1000).max(1_000_000)).min(1, "구매 금액을 1개 이상 입력하세요.").max(8),

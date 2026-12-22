@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { purchaseShortsMarketAction } from "@/lib/actions/shorts-market-actions";
@@ -58,7 +58,7 @@ function formatViews(n: number) {
 }
 
 // ── 구매 모달 ────────────────────────────────────────────────────────────────
-function PurchaseModal({ item, role, purchaseId, onClose }: { item: ShortsMarketItem; role: Role | null; purchaseId: string | null; onClose: () => void }) {
+function PurchaseModal({ item, hasFile, role, purchaseId, onClose }: { item: ShortsMarketItem; hasFile: boolean; role: Role | null; purchaseId: string | null; onClose: () => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -83,9 +83,9 @@ function PurchaseModal({ item, role, purchaseId, onClose }: { item: ShortsMarket
             <CheckCircleIcon />
             <h2 className="text-xl font-bold text-gray-900">구매 완료!</h2>
             <p className="break-keep text-sm text-gray-500">
-              아래 버튼으로 원본 영상을 여세요. 구매한 영상은 내 계정에도 보관됩니다.
+              {hasFile ? "아래 버튼으로 원본 파일을 받으세요." : "아래 버튼으로 원본 영상을 여세요."} 구매한 영상은 내 계정에도 보관됩니다.
             </p>
-            <OpenVideoButton id={purchaseId} available className="mt-2 px-6 py-3" />
+            <OpenVideoButton id={purchaseId} available file={hasFile} className="mt-2 px-6 py-3" />
             {role === "buyer" && <Link href="/buyer/purchases" className="text-sm font-semibold text-accent-700">구매 내역 보기</Link>}
           </div>
         ) : (
@@ -94,6 +94,7 @@ function PurchaseModal({ item, role, purchaseId, onClose }: { item: ShortsMarket
             <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
               <p className="text-sm font-semibold text-gray-900">{item.title}</p>
               <p className="mt-1 text-xs text-gray-500">{item.description}</p>
+              <p className="mt-2 text-xs font-semibold text-gray-700">{hasFile ? "구매하면 원본 영상 파일을 내려받을 수 있습니다." : "구매하면 원본 YouTube 영상 주소를 열 수 있습니다."}</p>
             </div>
             <div className="mt-4 flex items-center justify-between">
               <span className="text-sm text-gray-500">결제 금액</span>
@@ -126,13 +127,23 @@ function PurchaseModal({ item, role, purchaseId, onClose }: { item: ShortsMarket
 }
 
 // ── 메인 클라이언트 컴포넌트 ────────────────────────────────────────────────
-export function ShortsDetailClient({ item, role, purchaseId, wished }: {
+export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wished }: {
   item: ShortsMarketItem;
+  hasFile: boolean;
+  own: boolean;
   role: Role | null;
   purchaseId: string | null;
   wished: boolean;
 }) {
   const [showModal, setShowModal] = useState(false);
+
+  // 조회수는 한 탭에서 영상마다 한 번만 센다. 판매자 본인은 세지 않는다.
+  useEffect(() => {
+    const key = `viewed:${item.id}`;
+    if (own || sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    void fetch(`/api/shorts-market/${item.id}/view`, { method: "POST" }).catch(() => undefined);
+  }, [item.id, own]);
 
   return (
     <div className="min-h-screen bg-[#f9f8fb] pb-20">
@@ -206,7 +217,7 @@ export function ShortsDetailClient({ item, role, purchaseId, wished }: {
                 </span>
               </div>
               {purchaseId ? (
-                <OpenVideoButton id={purchaseId} available className="mt-4 w-full py-3" />
+                <OpenVideoButton id={purchaseId} available file={hasFile} className="mt-4 w-full py-3" />
               ) : role ? (
                 <button
                   onClick={() => setShowModal(true)}
@@ -233,7 +244,7 @@ export function ShortsDetailClient({ item, role, purchaseId, wished }: {
       </div>
 
       {showModal && (
-        <PurchaseModal item={item} role={role} purchaseId={purchaseId} onClose={() => setShowModal(false)} />
+        <PurchaseModal item={item} hasFile={hasFile} role={role} purchaseId={purchaseId} onClose={() => setShowModal(false)} />
       )}
     </div>
   );

@@ -26,6 +26,7 @@ export function defaultServicePaymentSettings(db?: Database): ServicePaymentSett
     gift_card_enabled: true,
     virtual_account_bank: "신한은행",
     account_holder: db?.settings?.shorts_market_footer?.company_name || "셀러브리티",
+    deposit_account_no: "",
     deposit_deadline_hours: 72,
     gift_card_brands: GIFT_CARD_BRANDS.map((b) => b.key),
     gift_card_purchase_amounts: DEFAULT_GIFT_CARD_AMOUNTS,

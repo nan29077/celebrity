@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { useLiveRoom } from "@/components/use-live-room";
 
 // ─── 링크 복사 버튼 ────────────────────────────────────────────────────────
 export function CopyButton({ url }: { url: string }) {
@@ -27,12 +29,16 @@ export function CopyButton({ url }: { url: string }) {
   );
 }
 
-// ─── 카카오 공유 버튼 ──────────────────────────────────────────────────────
-export function KakaoShareButton({ url, title }: { url: string; title: string }) {
-  const handleShare = () => {
+// ─── 공유 버튼 ─────────────────────────────────────────────────────────────
+/** 휴대폰에서는 카카오톡 등 설치된 앱으로 공유하고, 공유 창이 없는 브라우저에서는 링크를 복사한다. */
+export function ShareButton({ url, title }: { url: string; title: string }) {
+  const [copied, setCopied] = useState(false);
+  const handleShare = async () => {
     const full = `${window.location.origin}${url}`;
-    const shareUrl = `https://sharer.kakao.com/talk/friends/picker/link?app_key=DEMO&link_ver=4.0&template_object=%7B%22object_type%22%3A%22text%22%2C%22text%22%3A%22${encodeURIComponent(title)}%22%2C%22link%22%3A%7B%22web_url%22%3A%22${encodeURIComponent(full)}%22%7D%7D`;
-    window.open(shareUrl, "_blank", "noopener,noreferrer");
+    if (navigator.share) return void navigator.share({ title, url: full }).catch(() => undefined);
+    await navigator.clipboard.writeText(full);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
   return (
     <button
@@ -44,35 +50,14 @@ export function KakaoShareButton({ url, title }: { url: string; title: string })
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 3C6.477 3 2 6.477 2 10.667c0 2.711 1.68 5.09 4.2 6.472l-1.062 4.002c-.094.355.38.629.666.393L10.87 18.9c.371.05.75.077 1.13.077 5.523 0 10-3.477 10-7.41C22 6.477 17.523 3 12 3z" />
       </svg>
-      카카오 공유
+      {copied ? "링크 복사됨" : "카카오톡 등 공유"}
     </button>
   );
 }
 
 // ─── 채팅 관리 모달 ────────────────────────────────────────────────────────
-const DUMMY_CHATS = [
-  { id: 1, user: "나비사랑",    msg: "안녕하세요! 언제 방송 시작해요?",       time: "10:23" },
-  { id: 2, user: "파란하늘77",  msg: "이 제품 사이즈가 어떻게 되나요?",       time: "10:24" },
-  { id: 3, user: "구름위의달",  msg: "저도 궁금해요!",                         time: "10:24" },
-  { id: 4, user: "봄날",        msg: "배송은 얼마나 걸려요?",                  time: "10:25" },
-  { id: 5, user: "햇살가득",    msg: "써봤는데 진짜 좋아요! 추천합니다",       time: "10:25" },
-  { id: 6, user: "달빛여행자",  msg: "재고 얼마나 남았나요?",                  time: "10:26" },
-  { id: 7, user: "뭉게뭉게",    msg: "구매했어요! 잘 부탁드려요 ✨",           time: "10:27" },
-];
-
-export function ChatModalButton({ broadcastTitle }: { broadcastTitle: string }) {
+export function ChatModalButton(props: { broadcastId: string; broadcastTitle: string }) {
   const [open, setOpen] = useState(false);
-  const [chats, setChats] = useState(DUMMY_CHATS);
-  const [chatInput, setChatInput] = useState("");
-  const nextIdRef = useRef(DUMMY_CHATS.length + 1);
-
-  const sendChat = () => {
-    if (!chatInput.trim()) return;
-    const now = new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
-    setChats((prev) => [...prev, { id: nextIdRef.current++, user: "나 (크리에이터)", msg: chatInput.trim(), time: now }]);
-    setChatInput("");
-  };
-
   return (
     <>
       <button
@@ -86,65 +71,55 @@ export function ChatModalButton({ broadcastTitle }: { broadcastTitle: string }) 
         채팅 관리
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white border border-gray-200 overflow-hidden shadow-2xl">
-            {/* 헤더 */}
-            <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
-              <div>
-                <h3 className="font-bold text-gray-900 text-sm">채팅 관리</h3>
-                <p className="text-xs text-gray-500 mt-0.5 truncate max-w-[200px]">{broadcastTitle}</p>
-              </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-gray-500 hover:text-gray-500">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-                </svg>
-              </button>
-            </div>
-            {/* 채팅 목록 */}
-            <div className="h-64 overflow-y-auto p-4 space-y-3">
-              {chats.map((c) => (
-                <div key={c.id} className="flex items-start gap-2">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-50 text-xs font-bold text-accent-700">
-                    {c.user[0]}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-xs font-semibold text-gray-500">{c.user}</span>
-                      <span className="text-xs text-gray-600">{c.time}</span>
-                    </div>
-                    <p className="text-xs text-gray-500 mt-0.5">{c.msg}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {/* 채팅 입력창 + 보내기 버튼 */}
-            <div className="border-t border-gray-200 px-4 py-3">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendChat()}
-                  placeholder="채팅 입력..."
-                  className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={sendChat}
-                  className="flex shrink-0 items-center gap-1 rounded-xl bg-accent-600 px-3 py-2 text-xs font-bold text-white hover:bg-accent-700 transition"
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"/>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                  </svg>
-                  보내기
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {open && <ChatModal {...props} onClose={() => setOpen(false)} />}
     </>
+  );
+}
+
+function ChatModal({ broadcastId, broadcastTitle, onClose }: { broadcastId: string; broadcastTitle: string; onClose: () => void }) {
+  const room = useLiveRoom(broadcastId, "live");
+  const [text, setText] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { list.current?.scrollTo(0, list.current.scrollHeight); }, [room.messages.length]);
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    const value = text.trim();
+    if (value && await room.send(value)) setText("");
+  }
+
+  return (
+    <div role="dialog" aria-label="채팅 관리" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-gray-900">채팅 관리</h3>
+            <p className="mt-0.5 truncate text-xs text-gray-500">{broadcastTitle} · {room.watching.toLocaleString()}명 시청 중</p>
+          </div>
+          <button type="button" aria-label="닫기" onClick={onClose} className="p-1 text-gray-500 hover:text-gray-900"><X size={16} /></button>
+        </div>
+        <div ref={list} className="h-64 space-y-3 overflow-y-auto p-4">
+          {room.messages.length === 0 && <p className="py-20 text-center text-xs text-gray-500">아직 채팅이 없습니다.</p>}
+          {room.messages.map((m) => (
+            <div key={m.id} className="text-xs">
+              <div className="flex items-baseline gap-2">
+                <span className={`font-semibold ${m.host ? "text-accent-700" : "text-gray-700"}`}>{m.name}{m.host && " (방송자)"}</span>
+                <span className="text-gray-500">{new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
+                <button type="button" onClick={() => room.remove(m.id)} className="ml-auto shrink-0 text-gray-500 hover:text-red-700">삭제</button>
+              </div>
+              <p className="mt-0.5 break-words text-gray-600">{m.text}</p>
+            </div>
+          ))}
+        </div>
+        <form onSubmit={send} className="border-t border-gray-200 px-4 py-3">
+          {room.error && <p role="alert" className="mb-2 text-xs text-red-700">{room.error}</p>}
+          <div className="flex gap-2">
+            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="채팅 입력..." aria-label="채팅"
+              className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none" />
+            <button className="shrink-0 rounded-xl bg-accent-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-accent-700">보내기</button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

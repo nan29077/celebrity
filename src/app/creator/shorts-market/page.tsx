@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { ShortsFileForm } from "@/components/shorts-market/file-form";
 import type { ShortsMarketStatus } from "@/lib/schema";
 
 const STATUS_LABELS: Record<ShortsMarketStatus, string> = {
@@ -77,7 +78,7 @@ export default async function CreatorShortsMarketPage() {
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between gap-2">
+                <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                   <div className="flex items-start justify-between gap-2">
                     <p className="line-clamp-2 text-sm font-semibold text-gray-900">{item.title}</p>
                     <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[item.status]}`}>
@@ -98,6 +99,10 @@ export default async function CreatorShortsMarketPage() {
                       거절 사유: {item.reject_reason}
                     </p>
                   )}
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-semibold text-accent-700">{item.original_file ? "원본 파일 등록됨 · 바꾸기" : "원본 파일 올리기"}</summary>
+                    <ShortsFileForm id={item.id} approved={item.status === "approved"} />
+                  </details>
                 </div>
               </div>
             ))}

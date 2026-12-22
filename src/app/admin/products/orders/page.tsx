@@ -57,7 +57,7 @@ export default async function AdminOrdersPage() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <MediaImage product src={o.product_image} alt="" className="h-9 w-9 rounded object-cover" />
                     ) : <div className="h-9 w-9 rounded bg-gray-100" />}
-                    <span className="max-w-[160px] truncate font-medium text-gray-900">{o.product_name}</span>
+                    <span className="max-w-[160px] truncate font-medium text-gray-900">{o.product_name}{o.option && <small className="block truncate font-normal text-gray-500">{o.option}</small>}</span>
                   </div>
                 </Td>
                 <Td>{o.quantity}</Td>

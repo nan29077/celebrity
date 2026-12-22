@@ -64,11 +64,6 @@ function creatorGradient(name: string): string {
   return palettes[hash % palettes.length];
 }
 
-function fakeFollowers(name: string): number {
-  const hash = name.split("").reduce((s, c) => s + c.charCodeAt(0), 0);
-  return (hash % 50 + 5) * 1000;
-}
-
 // ── TOP5 그리드 카드 ──────────────────────────────────────────────────────────
 function Top5Card({ item, rank }: { item: ShortsMarketItem; rank: number }) {
   return (
@@ -249,7 +244,7 @@ export default async function ShortsMarketPage({
 
   // ── 신규 크리에이터 스포트라이트 ─────────────────────────────────────────
   const seenCreators = new Set<string>();
-  const spotlightCreators: { name: string; videoCount: number; followers: number }[] = [];
+  const spotlightCreators: { name: string; videoCount: number; views: number }[] = [];
   [...allItems]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .forEach((item) => {
@@ -259,7 +254,7 @@ export default async function ShortsMarketPage({
         spotlightCreators.push({
           name: item.creator_name,
           videoCount: count,
-          followers: fakeFollowers(item.creator_name),
+          views: allItems.reduce((sum, i) => i.creator_name === item.creator_name ? sum + i.views : sum, 0),
         });
       }
     });
@@ -463,7 +458,7 @@ export default async function ShortsMarketPage({
                       <p className="mt-0.5 text-xs text-gray-500">{creator.videoCount}개 영상</p>
                     </div>
                     <span className="rounded-full bg-purple-50 px-3 py-1 text-xs font-medium text-purple-700">
-                      {formatViews(creator.followers)} 팔로워
+                      조회 {formatViews(creator.views)}
                     </span>
                   </div>
                 ))}

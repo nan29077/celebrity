@@ -12,7 +12,7 @@ let connection: DatabaseSync | undefined;
 const revisions = new WeakMap<Database, number>();
 
 // 로컬 단일 서비스용 저장소. 도메인 객체와 기존 액션의 동기식 경계를 유지한다.
-function store(): DatabaseSync {
+export function store(): DatabaseSync {
   if (connection) return connection;
   mkdirSync(directory, { recursive: true });
   const { DatabaseSync } = process.getBuiltinModule("node:sqlite");

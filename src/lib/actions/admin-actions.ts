@@ -55,6 +55,7 @@ export async function updateVideoSaleAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   tx((db) => {
     db.settings.video_sale_platform_fee_rate = Math.min(100, num(fd, "platform_fee_rate"));
+    db.settings.custom_request_fee_rate = Math.min(100, num(fd, "custom_request_fee_rate"));
     db.settings.video_auto_approve = bool(fd, "video_auto_approve");
     db.settings.updated_at = now();
     audit(db, { actorId: admin.id, action: "update_video_sale", targetTable: "settings" });

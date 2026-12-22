@@ -1,3 +1,4 @@
+import { mockAllowed } from "@/lib/payment/provider";
 import type { Metadata } from "next";
 import { requirePartner } from "@/lib/auth";
 import { getDb, tx } from "@/lib/db";
@@ -93,6 +94,7 @@ export default async function CreatorServicePaymentPage() {
       account_holder: settings.account_holder,
       deposit_deadline_hours: settings.deposit_deadline_hours,
       gift_card_brands: GIFT_CARD_BRANDS.filter((b) => settings.gift_card_brands.includes(b.key)),
+      gift_card_purchase_enabled: mockAllowed(),
       gift_card_purchase_amounts: settings.gift_card_purchase_amounts,
       notice: settings.notice,
     },

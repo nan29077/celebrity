@@ -1,3 +1,5 @@
+import { mailReady } from "@/lib/mail";
+import { mockAllowed, paymentMode } from "@/lib/payment/provider";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { displayName } from "@/lib/schema";
@@ -81,9 +83,11 @@ export default async function AdminServicePaymentsPage(props: { searchParams?: P
       stats={stats}
       webhookConfigured={!!process.env.CELEBRITY_SERVICE_PAYMENT_WEBHOOK_SECRET}
       providers={{
-        va: process.env.CELEBRITY_VIRTUAL_ACCOUNT_PROVIDER || "mock",
-        gift: process.env.CELEBRITY_GIFT_CARD_PROVIDER || "mock",
-        pay: process.env.CELEBRITY_PAYMENT_PROVIDER || "mock",
+        // 가상계좌와 상품권은 모의 기능뿐이라 운영에서는 쓰지 않는다.
+        va: mockAllowed() ? "테스트" : "회사 계좌로 대신함",
+        gift: mockAllowed() ? "테스트" : "구매 준비 중",
+        pay: { mock: "테스트", manual: "입금 확인 방식", toss: "토스페이먼츠" }[paymentMode()],
+        mail: mailReady() ? "설정됨" : "미설정",
       }}
     />
   );

@@ -44,6 +44,7 @@ export interface ServicePaymentPageData {
     account_holder: string;
     deposit_deadline_hours: number;
     gift_card_brands: { key: string; label: string }[];
+    gift_card_purchase_enabled: boolean;
     gift_card_purchase_amounts: number[];
     notice: string | null;
   };

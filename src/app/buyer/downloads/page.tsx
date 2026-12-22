@@ -44,7 +44,7 @@ export default async function BuyerDownloadsPage() {
                     <p className="text-sm font-semibold text-gray-900 line-clamp-2">{purchase.title}</p>
                     <p className="mt-1 text-xs text-gray-500">열람 {purchase.download_count}회 · {new Date(purchase.created_at).toLocaleDateString("ko-KR")} 구매</p>
                   </div>
-                  <OpenVideoButton id={purchase.id} available={!!purchase.url} />
+                  <OpenVideoButton id={purchase.id} available={!!purchase.url} file={purchase.file} />
                 </div>
               );
             })}

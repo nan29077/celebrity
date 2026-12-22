@@ -4,7 +4,8 @@ import { getDb } from "@/lib/db";
 import { Card, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { retryPaymentAction } from "@/lib/actions/payment-actions";
-import { MockCheckout } from "@/components/mock-checkout";
+import { Checkout } from "@/components/checkout";
+import { hasCheckout } from "@/lib/payment/provider";
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels";
 import { IconCheckCircle } from "@/components/icons";
 
@@ -21,7 +22,7 @@ function IconXCircle({ size = 24, className, strokeWidth = 2 }: { size?: number;
 export default async function CheckoutPage(
   props: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ next?: string }>;
+    searchParams: Promise<{ next?: string; error?: string; message?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -34,7 +35,7 @@ export default async function CheckoutPage(
   // 외부 주소로 보내지 않도록 앱 안의 경로만 허용한다.
   const next = /^\/(?![\/\\])/.test(searchParams.next ?? "") ? searchParams.next! : "/";
 
-  if (!payment || payment.user_id !== user.id) {
+  if (!payment || payment.user_id !== user.id || !hasCheckout(payment)) {
     return (
       <div className="mt-5 grid gap-4">
         <Card className="text-center text-sm text-gray-500">결제 정보를 찾을 수 없습니다.</Card>
@@ -49,7 +50,13 @@ export default async function CheckoutPage(
       <h1 className="text-center text-2xl font-extrabold text-gray-900">{orderName} 결제</h1>
 
       {payment.status === "pending" && (
-        <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} />
+        <>
+          {/* message는 토스페이먼츠가, error는 승인 처리(confirm)가 붙인다. */}
+          {(searchParams.error || searchParams.message) && (
+            <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{String(searchParams.error ?? searchParams.message).slice(0, 200)}</p>
+          )}
+          <Checkout db={db} user={user} payment={payment} orderName={orderName} next={next} />
+        </>
       )}
 
       {payment.status === "paid" && (
