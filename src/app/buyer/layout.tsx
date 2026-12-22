@@ -6,8 +6,8 @@ import { AppShell } from "@/components/layout/app-shell";
 
 export const metadata = { title: "구매자", robots: { index: false, follow: false } };
 
-export default function BuyerLayout({ children }: { children: React.ReactNode }) {
-  const user = requireRole("buyer");
+export default async function BuyerLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireRole("buyer");
   return (
     <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("buyer")} userName={displayName(user)} roleLabel="구매자">
       {children}

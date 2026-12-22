@@ -33,8 +33,8 @@ function formatDate(iso: string) {
   });
 }
 
-export default function AdminReferralsPage() {
-  requireAdmin();
+export default async function AdminReferralsPage() {
+  await requireAdmin();
   const db = getDb();
 
   const rewards = [...db.referral_rewards].sort(

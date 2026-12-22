@@ -101,7 +101,7 @@ export const Ico = {
   ),
 };
 
-const SERVICE_ICONS: Record<ServiceIconKey, (p: P) => JSX.Element> = {
+const SERVICE_ICONS: Record<ServiceIconKey, (p: P) => React.JSX.Element> = {
   sparkles: (p) => (
     <Svg {...p}>
       <path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z" />

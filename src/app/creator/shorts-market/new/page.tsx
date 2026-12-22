@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { submitShortsMarketAction } from "@/lib/actions/shorts-market-actions";
-import { initialActionState, SubmitButton } from "@/components/form";
+import { initialActionState, SubmitButton, keepInput } from "@/components/form";
 import { Input, Textarea, Select, Label } from "@/components/ui";
 import Link from "next/link";
 
@@ -33,7 +33,7 @@ function ArrowLeftIcon() {
 }
 
 export default function CreatorShortsNewPage() {
-  const [state, action] = useFormState(submitShortsMarketAction, initialActionState);
+  const [state, action] = useActionState(submitShortsMarketAction, initialActionState);
 
   return (
     <div>
@@ -51,7 +51,7 @@ export default function CreatorShortsNewPage() {
           </p>
         </div>
 
-        <form action={action} className="flex flex-col gap-5">
+        <form action={action} ref={keepInput} className="flex flex-col gap-5">
           {/* 제목 */}
           <div>
             <Label htmlFor="title" required>제목</Label>

@@ -31,20 +31,22 @@ function verify(token: string | undefined): string | null {
   }
 }
 
-export function setSession(userId: string): void {
-  cookies().set(COOKIE_NAME, sign(userId), {
+export async function setSession(userId: string): Promise<void> {
+  (await cookies()).set(COOKIE_NAME, sign(userId), {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
+    // 운영 주소가 HTTPS면 암호화된 연결에서만 쿠키를 보낸다.
+    secure: (process.env.NEXT_PUBLIC_CELEBRITY_URL ?? "").startsWith("https://"),
     maxAge: 60 * 60 * 24 * 7,
   });
 }
 
-export function clearSession(): void {
-  cookies().delete(COOKIE_NAME);
+export async function clearSession(): Promise<void> {
+  (await cookies()).delete(COOKIE_NAME);
 }
 
-export function getSessionUserId(): string | null {
-  const token = cookies().get(COOKIE_NAME)?.value;
+export async function getSessionUserId(): Promise<string | null> {
+  const token = (await cookies()).get(COOKIE_NAME)?.value;
   return verify(token);
 }

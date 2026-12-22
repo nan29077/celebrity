@@ -6,7 +6,7 @@ import type { CampaignDirectMessage } from "@/lib/schema";
 
 // GET /api/campaigns/direct-messages?participation_id=...
 export async function GET(req: NextRequest) {
-  const auth = requireApiRole("admin", "creator");
+  const auth = await requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
 
   const { searchParams } = new URL(req.url);
@@ -41,12 +41,12 @@ export async function GET(req: NextRequest) {
 // POST /api/campaigns/direct-messages
 export async function POST(req: NextRequest) {
   // 발신자(from_role/from_name)는 body 를 신뢰하지 않고 세션에서 채운다.
-  const auth = requireApiRole("admin", "creator");
+  const auth = await requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
-  const db = getDb();
   const body = await req.json().catch(() => ({}));
+  const db = getDb();
 
   const { participation_id, content } = body;
 
@@ -93,12 +93,12 @@ export async function POST(req: NextRequest) {
 // PATCH /api/campaigns/direct-messages - mark as read
 export async function PATCH(req: NextRequest) {
   // 읽음 처리 주체(reader_role)도 세션에서 읽는다.
-  const auth = requireApiRole("admin", "creator");
+  const auth = await requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const reader_role = auth.user.role;
 
-  const db = getDb();
   const body = await req.json().catch(() => ({}));
+  const db = getDb();
   const { participation_id } = body;
 
   if (!participation_id) {

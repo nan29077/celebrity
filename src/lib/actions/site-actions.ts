@@ -12,7 +12,7 @@ const uid = () => `banner-${Date.now()}-${++_id}`;
 
 // === 공지사항 업데이트 ====================================================
 export async function updateAnnouncementAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const text = String(fd.get("announcement") ?? "").trim();
   tx((db) => {
     db.settings.site_announcement = text || null;
@@ -24,7 +24,7 @@ export async function updateAnnouncementAction(fd: FormData): Promise<void> {
 
 // === 배너 추가 =============================================================
 export async function addBannerAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const banner: SiteBanner = {
     id: uid(),
     title:     String(fd.get("title") ?? ""),
@@ -44,7 +44,7 @@ export async function addBannerAction(fd: FormData): Promise<void> {
 
 // === 배너 활성/비활성 토글 =================================================
 export async function toggleBannerAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") ?? "");
   tx((db) => {
     const b = db.settings.site_banners?.find((x) => x.id === id);
@@ -56,7 +56,7 @@ export async function toggleBannerAction(fd: FormData): Promise<void> {
 
 // === 배너 삭제 =============================================================
 export async function deleteBannerAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") ?? "");
   tx((db) => {
     db.settings.site_banners = (db.settings.site_banners ?? []).filter((b) => b.id !== id);
@@ -67,7 +67,7 @@ export async function deleteBannerAction(fd: FormData): Promise<void> {
 
 // === 이용 방법 블록 업데이트 ===============================================
 export async function updateHowtoBlockAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const blocks: SiteHowtoBlock[] = [];
   let i = 0;
   while (fd.get(`blocks[${i}][title]`) !== null) {
@@ -88,7 +88,7 @@ export async function updateHowtoBlockAction(fd: FormData): Promise<void> {
 
 // === 수익 현황 통계 업데이트 ===============================================
 export async function updateRevenueStatsAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const stats: SiteRevenueStat[] = [];
   let i = 0;
   while (fd.get(`stats[${i}][key]`) !== null) {
@@ -108,7 +108,7 @@ export async function updateRevenueStatsAction(fd: FormData): Promise<void> {
 }
 
 export async function updateTowerAction(fd: FormData): Promise<void> {
-  const admin = requireAdmin();
+  const admin = await requireAdmin();
   const theme = themes.find(t => t.id === fd.get("theme"));
   if (!theme) throw new Error("빌딩 테마를 선택해 주세요.");
   const introductions: Record<string, { title: string; text: string }> = {};

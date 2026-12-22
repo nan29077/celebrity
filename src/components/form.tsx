@@ -11,6 +11,16 @@ export type ActionState = {
   fieldErrors?: Record<string, string>;
 };
 
+/**
+ * 폼의 ref로 넘긴다. React는 액션이 끝나면 오류가 나도 폼을 비우므로 입력한 내용이 남도록 막는다.
+ * 이때는 React의 onReset이 실행되지 않아 브라우저 이벤트에 직접 연결한다.
+ */
+export function keepInput(form: HTMLFormElement) {
+  const keep = (event: Event) => event.preventDefault();
+  form.addEventListener("reset", keep);
+  return () => form.removeEventListener("reset", keep);
+}
+
 export const initialActionState: ActionState = { ok: false };
 
 /** 폼 제출 버튼 - pending 시 로딩 표시 */

@@ -14,8 +14,8 @@ const tone: Record<OrderStatus, "yellow" | "blue" | "purple" | "green" | "gray">
 };
 const COURIERS = ["CJ대한통운", "한진택배", "롯데택배", "우체국택배", "로젠택배", "쿠팡로지스틱스"];
 
-export default function AdminOrdersPage() {
-  requireRole("admin");
+export default async function AdminOrdersPage() {
+  await requireRole("admin");
   const db = getDb();
   const orders = [...db.product_orders].sort((a, b) => (a.ordered_at < b.ordered_at ? 1 : -1));
 

@@ -17,8 +17,9 @@ const tone: Record<OrderStatus, "yellow" | "blue" | "purple" | "green" | "gray">
 };
 const COURIERS = ["CJ대한통운", "한진택배", "롯데택배", "우체국택배", "로젠택배", "쿠팡로지스틱스"];
 
-export default function OrderDetailPage({ params }: { params: { id: string } }) {
-  requireRole("admin");
+export default async function OrderDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  await requireRole("admin");
   const db = getDb();
   const o = db.product_orders.find((x) => x.id === params.id);
   if (!o) notFound();

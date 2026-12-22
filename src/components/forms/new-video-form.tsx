@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { createVideoAction } from "@/lib/actions/video-actions";
 import { Card, Field, Input, Textarea, Select } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { PLATFORM_LABELS, type Platform } from "@/lib/schema";
 
 interface Cat {
@@ -14,14 +14,14 @@ interface Cat {
 }
 
 export function NewVideoForm({ categories }: { categories: Cat[] }) {
-  const [state, formAction] = useFormState(createVideoAction, initialActionState);
+  const [state, formAction] = useActionState(createVideoAction, initialActionState);
   const [platform, setPlatform] = useState<Platform>("youtube");
   const platforms: Platform[] = ["youtube", "instagram", "tiktok"];
   const cats = categories.filter((c) => c.platform === platform);
 
   return (
     <Card>
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} ref={keepInput} className="space-y-4">
         <Field label="제목" required>
           <Input name="title" required />
           <FieldError state={state} name="title" />

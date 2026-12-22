@@ -22,8 +22,8 @@ const steps = [
   { title: "첫 활동 시작", desc: "영상을 등록하거나 채널을 연결하고 원하는 캠페인에 지원하세요." },
 ];
 
-export default function PartnerPage() {
-  const user = getCurrentUser();
+export default async function PartnerPage() {
+  const user = await getCurrentUser();
   const apply = <PartnerApplyButton isLoggedIn={!!user} isCreator={user?.role === "creator"} isPartner={!!user?.is_partner} />;
   return (
     <Guide path="/partner">

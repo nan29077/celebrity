@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useFormState } from "react-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useActionState } from "react";
 import { Card, Field, Input, Select, Textarea, Badge, Button, EmptyState } from "@/components/ui";
-import { SubmitButton, FormMessage, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { saveShortsLinkAction, deleteShortsLinkAction } from "@/lib/actions/commerce-actions";
 import { recommendProducts } from "@/lib/recommend";
 import { creatorCommission } from "@/lib/commerce";
@@ -31,7 +31,7 @@ export function ShortsCommercePanel({
   links: CreatorShortsLink[];
   studioVideos: SourceVideo[];
 }) {
-  const [state, action] = useFormState(saveShortsLinkAction, initialActionState);
+  const [state, action] = useActionState(saveShortsLinkAction, initialActionState);
 
   const [editId, setEditId] = useState("");
   const [shortsUrl, setShortsUrl] = useState("");
@@ -60,15 +60,13 @@ export function ShortsCommercePanel({
     );
   }, [products, search]);
 
-  const prevOk = useRef(false);
   useEffect(() => {
-    if (state.ok && !prevOk.current) {
+    if (state.ok) {
       setEditId(""); setShortsUrl(""); setTitle(""); setContentNote("");
       setChannelId(""); setSelected([]); setShowAll(false); setSearch("");
       setVideoSource("self"); setSourceVideoId("");
     }
-    prevOk.current = state.ok;
-  }, [state.ok]);
+  }, [state]);
 
   const toggle = (id: string) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -147,7 +145,7 @@ export function ShortsCommercePanel({
           </div>
         )}
 
-        <form action={action} className="space-y-4">
+        <form action={action} ref={keepInput} className="space-y-4">
           <input type="hidden" name="edit_id" value={editId} />
           <input type="hidden" name="product_ids" value={selected.join(",")} />
           <input type="hidden" name="video_source" value={videoSource} />

@@ -7,8 +7,8 @@ import type { ManagedCampaignRow } from "@/components/campaigns/campaign-managem
 
 export const dynamic = "force-dynamic";
 
-export default function ManagedCampaignsPage() {
-  const user = requireAdmin();
+export default async function ManagedCampaignsPage() {
+  const user = await requireAdmin();
   const db = getDb();
 
   const campaigns = [...db.ad_campaigns]

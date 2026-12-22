@@ -1,15 +1,15 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { Card, Field, Input } from "@/components/ui";
-import { SubmitButton, FormMessage, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { saveAiStorySettingsAction } from "@/lib/actions/commerce-actions";
 import type { AiStorySettings } from "@/lib/schema";
 
 export function AiStorySettingsForm({ settings }: { settings: AiStorySettings }) {
-  const [state, action] = useFormState(saveAiStorySettingsAction, initialActionState);
+  const [state, action] = useActionState(saveAiStorySettingsAction, initialActionState);
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} ref={keepInput} className="space-y-6">
       <Card>
         <h2 className="mb-1 text-base font-bold">AI스토리 연동 설정</h2>
         <p className="mb-4 text-sm text-gray-500">

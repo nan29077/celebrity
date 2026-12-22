@@ -7,11 +7,9 @@ import { requireApiRole } from "@/lib/api-auth";
  * 배포 참여자가 분배받은 영상을 다운로드(퍼가기) 했음을 기록한다.
  * body: { participation_id? }  — 행위자는 세션에서 읽는다.
  */
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
-  const auth = requireApiRole("creator");
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const auth = await requireApiRole("creator");
   if (!auth.ok) return auth.res;
   const creator_id = auth.user.id;
 

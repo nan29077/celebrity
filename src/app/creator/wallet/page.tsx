@@ -6,14 +6,15 @@ import { formatKRW } from "@/lib/money";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { PayoutForm } from "@/components/forms/payout-form";
 
-const TX_TYPES = Object.entries(WALLET_TX_TYPE_LABELS).filter(([k]) => k !== "payout");
+const TX_TYPES = Object.entries(WALLET_TX_TYPE_LABELS).filter(([k]) => k !== "payout" && k !== "advertiser_commission");
 
-export default function CreatorWalletPage({
-  searchParams,
-}: {
-  searchParams?: { type?: string; sort?: string };
-}) {
-  const user = requireRole("creator");
+export default async function CreatorWalletPage(
+  props: {
+    searchParams?: Promise<{ type?: string; sort?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const user = await requireRole("creator");
   const db = getDb();
   const w = db.wallets.find((x) => x.user_id === user.id) ?? {
     pending_balance: 0,

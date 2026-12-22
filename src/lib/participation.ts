@@ -1,0 +1,130 @@
+import { nanoid } from "nanoid";
+import { allocateVideoForParticipation, hasVideoPool, isDistributionUnlocked } from "./distribution";
+import { audit } from "./services";
+import { canSubmitWork, typeOf } from "./participation-rules";
+import type { AdCampaign, CampaignParticipation, CampaignVideo, Database, ParticipationType, Profile } from "./schema";
+
+// ===========================================================================
+// 캠페인 참여 규칙. 서버 액션과 API가 같은 검사를 거치도록 한곳에 둔다.
+// 모두 tx() 안에서 호출한다.
+// ===========================================================================
+
+const now = () => new Date().toISOString();
+const OPEN_STATUSES = ["recruiting", "published", "in_progress"];
+
+type Failure = { ok: false; status: number; message: string };
+const fail = (status: number, message: string): Failure => ({ ok: false, status, message });
+
+/** 등록할 때 비용을 낸 건수. 0이면 제한 없음(건수를 저장하지 않던 이전 캠페인). */
+export function slotLimit(campaign: AdCampaign, type: ParticipationType): number {
+  return type === "deploy" ? campaign.distribution_count ?? 0 : campaign.video_production_count ?? 0;
+}
+
+/** 선발되어 자리를 차지하고 있는 인원 */
+export function selectedCount(db: Database, campaign: AdCampaign, type: ParticipationType): number {
+  return (db.campaign_participations ?? []).filter((p) =>
+    p.campaign_id === campaign.id && typeOf(p) === type && p.status !== "applied"
+      && (!["deploy_rejected", "video_rejected"].includes(p.status) || canSubmitWork(p))
+  ).length;
+}
+
+export function isSlotFull(db: Database, campaign: AdCampaign, type: ParticipationType): boolean {
+  const limit = slotLimit(campaign, type);
+  return limit > 0 && selectedCount(db, campaign, type) >= limit;
+}
+
+export function joinCampaign(
+  db: Database,
+  creator: Profile,
+  campaignId: string,
+  type: unknown
+): { ok: true; participation: CampaignParticipation; video?: CampaignVideo } | Failure {
+  if (type !== "deploy" && type !== "video_production") return fail(400, "참여 유형을 확인해 주세요.");
+  const campaign = db.ad_campaigns.find((c) => c.id === campaignId);
+  if (!campaign) return fail(404, "캠페인을 찾을 수 없습니다.");
+  if (!OPEN_STATUSES.includes(campaign.status)) return fail(409, "지금은 참여할 수 없는 캠페인입니다.");
+  if (slotLimit(campaign, type) <= 0) return fail(400, "이 캠페인에서 모집하지 않는 참여 유형입니다.");
+
+  db.campaign_participations ??= [];
+  const entries = db.campaign_participations.filter((p) => p.campaign_id === campaignId);
+  if (entries.some((p) => p.creator_id === creator.id && typeOf(p) === type)) {
+    return fail(400, "이미 해당 유형으로 참여 신청했습니다.");
+  }
+  if (campaign.participation_limit && entries.length >= campaign.participation_limit) {
+    return fail(400, "참여 인원이 마감되었습니다.");
+  }
+  if (isSlotFull(db, campaign, type)) return fail(400, "모집이 마감되었습니다.");
+
+  // 영상 풀을 쓰는 배포는 신청과 동시에 영상 1개를 나눠 주므로 바로 선발 상태가 된다.
+  const pooled = type === "deploy" && hasVideoPool(campaign);
+  if (pooled && !isDistributionUnlocked(db, campaign)) {
+    return fail(400, "아직 영상 제작·승인이 완료되지 않아 배포를 신청할 수 없습니다.");
+  }
+  const participation: CampaignParticipation = {
+    id: nanoid(),
+    campaign_id: campaignId,
+    creator_id: creator.id,
+    status: pooled ? "accepted" : "applied",
+    participation_type: type,
+    applied_at: now(),
+    updated_at: now(),
+  };
+  let video: CampaignVideo | undefined;
+  if (pooled) {
+    const allocated = allocateVideoForParticipation(db, campaign, creator.id, participation.id);
+    if (!allocated.ok) return fail(400, "배포 가능한 영상이 모두 소진되었습니다.");
+    video = allocated.video;
+  }
+  db.campaign_participations.push(participation);
+  audit(db, { actorId: creator.id, action: "join_participation", targetTable: "campaign_participations", targetId: participation.id });
+  return { ok: true, participation, video };
+}
+
+/** 외부 링크는 http(s)만 받는다. */
+export function isWebUrl(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 2000) return false;
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+export interface WorkInput {
+  link: unknown;
+  note?: unknown;
+  file?: { data?: unknown; name?: unknown; type?: unknown };
+}
+
+export function submitWork(
+  db: Database,
+  creator: Profile,
+  find: (p: CampaignParticipation) => boolean,
+  input: WorkInput
+): { ok: true; participation: CampaignParticipation } | Failure {
+  const p = (db.campaign_participations ?? []).find((x) => x.creator_id === creator.id && find(x));
+  if (!p) return fail(404, "참여 기록을 찾을 수 없습니다.");
+  if (!canSubmitWork(p)) return fail(409, "지금은 결과물을 제출할 수 없는 상태입니다.");
+  if (!isWebUrl(input.link)) return fail(400, "http 또는 https로 시작하는 링크를 입력해 주세요.");
+  const note = typeof input.note === "string" && input.note.trim() ? input.note.trim() : undefined;
+
+  if (typeOf(p) === "deploy") {
+    p.deploy_link = input.link;
+    p.deploy_note = note;
+    p.status = "deploy_submitted";
+  } else {
+    p.video_url = input.link;
+    p.video_note = note;
+    const { data, name, type } = input.file ?? {};
+    if (typeof data === "string" && data.startsWith("data:video/")) {
+      p.video_file_data = data;
+      p.video_file_name = typeof name === "string" ? name : null;
+      p.video_file_type = typeof type === "string" ? type : null;
+    }
+    p.status = "video_submitted";
+  }
+  p.rejection_reason = undefined;
+  p.updated_at = now();
+  audit(db, { actorId: creator.id, action: "submit_work", targetTable: "campaign_participations", targetId: p.id });
+  return { ok: true, participation: p };
+}

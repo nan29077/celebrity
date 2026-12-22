@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
-import { requireRole, getCurrentUser } from "../auth";
+import { requireRole } from "../auth";
+import { reviewDelivery, selectCreator } from "../custom-requests";
 import { genId } from "../crypto";
-import { addWalletTx, audit, createPayment } from "../services";
+import { audit, createPayment } from "../services";
 import type { CustomVideoRequest, Platform } from "../schema";
 import type { ActionState } from "@/components/form";
 
@@ -30,7 +31,7 @@ export async function createRequestAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const parsed = reqSchema.safeParse({
     title: fd.get("title"),
     requirements: fd.get("requirements"),
@@ -87,116 +88,51 @@ export async function createRequestAction(
 }
 
 // === CREATOR: 의뢰 참여 신청 ==========================================
-export async function applyRequestAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+export async function applyRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireRole("creator");
   const requestId = String(fd.get("request_id") || "");
-  const message = String(fd.get("proposal_message") || "");
-  const proposed = fd.get("proposed_price") ? Math.floor(Number(fd.get("proposed_price"))) : null;
-  tx((db) => {
+  const message = String(fd.get("proposal_message") || "").trim().slice(0, 1000);
+  const price = Number(fd.get("proposed_price"));
+  if (!message) return { ok: false, message: "제안 내용을 입력해 주세요." };
+  if (!Number.isSafeInteger(price) || price < 1000 || price > 100_000_000) {
+    return { ok: false, message: "제안 금액은 1,000원 이상 1억 원 이하로 입력해 주세요." };
+  }
+  const error = tx((db) => {
     const req = db.custom_video_requests.find((r) => r.id === requestId);
-    if (!req || req.status !== "open") return;
-    if (db.custom_video_applications.some((a) => a.request_id === requestId && a.creator_id === user.id)) return;
+    if (!req || req.status !== "open" || !(req.is_public || req.designated_creator_id === user.id)) return "모집이 끝난 의뢰입니다.";
+    if (req.buyer_id === user.id) return "본인이 등록한 의뢰에는 신청할 수 없습니다.";
+    if (!req.custom_request_id && price > req.budget) return "이미 결제된 예산을 넘는 금액은 제안할 수 없습니다.";
+    if (db.custom_video_applications.some((a) => a.request_id === requestId && a.creator_id === user.id)) return "이미 신청한 의뢰입니다.";
     db.custom_video_applications.push({
       id: genId(),
       request_id: requestId,
       creator_id: user.id,
       proposal_message: message,
-      proposed_price: proposed,
+      proposed_price: price,
       status: "applied",
       created_at: now(),
     });
+    return null;
   });
-  revalidatePath(`/creator/requests`);
-  revalidatePath(`/creator/requests/${requestId}`);
+  refresh();
+  return error ? { ok: false, message: error } : { ok: true, message: "신청했습니다." };
 }
 
-// === BUYER: 작업자 선정 ===============================================
+function refresh() {
+  for (const path of ["/creator/requests", "/buyer/custom-requests", "/admin/requests", "/admin/custom-requests"]) revalidatePath(path);
+}
+
+// === 의뢰자/관리자: 작업자 선정 ========================================
 export async function acceptApplicationAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
-  const appId = String(fd.get("application_id") || "");
-  tx((db) => {
-    const app = db.custom_video_applications.find((a) => a.id === appId);
-    if (!app) return;
-    const req = db.custom_video_requests.find((r) => r.id === app.request_id);
-    if (!req || req.buyer_id !== user.id || req.status !== "open") return;
-    app.status = "accepted";
-    db.custom_video_applications
-      .filter((a) => a.request_id === req.id && a.id !== appId)
-      .forEach((a) => (a.status = "rejected"));
-    req.assigned_creator_id = app.creator_id;
-    req.status = "in_progress";
-    req.updated_at = now();
-    audit(db, { actorId: user.id, action: "accept_application", targetTable: "custom_video_requests", targetId: req.id });
-  });
-  revalidatePath(`/creator/requests`);
+  const user = await requireRole("buyer", "creator", "admin");
+  const result = tx((db) => selectCreator(db, user, String(fd.get("application_id") || "")));
+  refresh();
+  if (user.role === "buyer") redirect(`/buyer/custom-requests${result === "ok" ? "?done=selected" : `?error=${result}`}`);
 }
 
-// === CREATOR: 결과물 제출 =============================================
-export async function deliverRequestAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
-  const requestId = String(fd.get("request_id") || "");
-  const videoUrl = String(fd.get("video_url") || "");
-  const message = String(fd.get("message") || "");
-  if (!videoUrl) return;
-  tx((db) => {
-    const req = db.custom_video_requests.find((r) => r.id === requestId);
-    if (!req || req.assigned_creator_id !== user.id) return;
-    if (!["in_progress", "revision_requested"].includes(req.status)) return;
-    db.custom_video_deliveries.push({
-      id: genId(),
-      request_id: requestId,
-      creator_id: user.id,
-      video_url: videoUrl,
-      message: message || null,
-      status: "submitted",
-      created_at: now(),
-      updated_at: now(),
-    });
-    req.status = "submitted";
-    req.updated_at = now();
-  });
-  revalidatePath(`/creator/requests`);
-}
-
-// === BUYER/ADMIN: 결과물 검수 (승인/수정요청) =========================
+// === 의뢰자/관리자: 결과물 검수 (승인/수정요청) =========================
 export async function reviewDeliveryAction(fd: FormData): Promise<void> {
-  const user = getCurrentUser();
-  if (!user || (user.role !== "creator" && user.role !== "admin")) return;
-  const deliveryId = String(fd.get("delivery_id") || "");
-  const decision = String(fd.get("decision") || ""); // approve | revision
-
-  tx((db) => {
-    const del = db.custom_video_deliveries.find((d) => d.id === deliveryId);
-    if (!del) return;
-    const req = db.custom_video_requests.find((r) => r.id === del.request_id);
-    if (!req) return;
-    if (user.role === "creator" && req.buyer_id !== user.id) return;
-
-    if (decision === "approve" && req.status === "submitted") {
-      del.status = "approved";
-      req.status = "completed";
-      req.updated_at = now();
-      // 작업 최종 승인 -> CREATOR 정산 가능 금액 지급 (escrow 정산)
-      const accepted = db.custom_video_applications.find(
-        (a) => a.request_id === req.id && a.status === "accepted"
-      );
-      const payout = accepted?.proposed_price ?? req.budget;
-      addWalletTx(db, {
-        userId: req.assigned_creator_id!,
-        type: "custom_video",
-        amount: payout,
-        status: "available",
-        relatedTable: "custom_video_requests",
-        relatedId: req.id,
-        memo: `제작 의뢰 완료 정산: ${req.title}`,
-      });
-      audit(db, { actorId: user.id, action: "approve_delivery", targetTable: "custom_video_requests", targetId: req.id });
-    } else if (decision === "revision" && req.status === "submitted") {
-      del.status = "revision_requested";
-      req.status = "revision_requested";
-      req.updated_at = now();
-    }
-  });
-  revalidatePath(`/creator/requests`);
-  revalidatePath(`/admin/requests`);
+  const user = await requireRole("buyer", "creator", "admin");
+  tx((db) => reviewDelivery(db, user, String(fd.get("delivery_id") || ""), String(fd.get("decision") || "")));
+  refresh();
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { Card, Field, Input, Select } from "@/components/ui";
-import { SubmitButton, FormMessage, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { saveCafe24SettingsAction } from "@/lib/actions/commerce-actions";
 import type { Cafe24Settings } from "@/lib/schema";
 
@@ -13,10 +13,10 @@ export function Cafe24SettingsForm({
   settings: Cafe24Settings;
   defaultCommission: number;
 }) {
-  const [state, action] = useFormState(saveCafe24SettingsAction, initialActionState);
+  const [state, action] = useActionState(saveCafe24SettingsAction, initialActionState);
 
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} ref={keepInput} className="space-y-6">
       <Card>
         <h2 className="mb-1 text-base font-bold">카페24 Open API 연동</h2>
         <p className="mb-4 text-sm text-gray-500">

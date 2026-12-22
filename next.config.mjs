@@ -8,13 +8,8 @@ const nextConfig = {
     removeConsole: process.env.NODE_ENV === "production" ? { exclude: ["error", "warn"] } : false,
   },
 
-  images: {
-    formats: ["image/avif", "image/webp"],
-    minimumCacheTTL: 60,
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-    ],
-  },
+  // next/image를 쓰지 않으므로 외부 이미지를 대신 받아 오는 최적화 서버를 끈다.
+  images: { unoptimized: true },
 
   experimental: {
     cpus: 3,

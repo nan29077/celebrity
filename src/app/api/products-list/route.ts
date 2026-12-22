@@ -4,7 +4,7 @@ import { requireApiRole } from "@/lib/api-auth";
 
 export async function GET() {
   // 라이브커머스 상품 선택 등 로그인 화면에서만 사용된다.
-  const auth = requireApiRole();
+  const auth = await requireApiRole();
   if (!auth.ok) return auth.res;
 
   const db = getDb();

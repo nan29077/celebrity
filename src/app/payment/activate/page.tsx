@@ -22,8 +22,8 @@ function IconPartyPopper({ size = 24, className, strokeWidth = 2 }: { size?: num
   );
 }
 
-export default function ActivatePage() {
-  const user = getCurrentUser();
+export default async function ActivatePage() {
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   // 이미 활성 회원이면 대시보드로

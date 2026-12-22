@@ -4,12 +4,13 @@ import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import EditBroadcastForm from "./EditBroadcastForm";
 
-export default function EditBroadcastPage({
-  params,
-}: {
-  params: { broadcastId: string };
-}) {
-  const user = requireRole("creator");
+export default async function EditBroadcastPage(
+  props: {
+    params: Promise<{ broadcastId: string }>;
+  }
+) {
+  const params = await props.params;
+  const user = await requireRole("creator");
   const db = getDb();
   const broadcast = db.live_broadcasts?.find(
     (b) => b.id === params.broadcastId && b.creator_id === user.id

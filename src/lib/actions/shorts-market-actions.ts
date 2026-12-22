@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
 import { genId } from "../crypto";
+import { youtubeId } from "../youtube";
 import { requireRole, requireAdmin, getCurrentUser } from "../auth";
 import {
   addBuyerPointTx,
@@ -25,21 +26,6 @@ import type { ActionState } from "@/components/form";
 
 const now = () => new Date().toISOString();
 
-// YouTube URL → video ID 추출
-function extractYoutubeId(url: string): string | null {
-  const patterns = [
-    /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
-    /youtube\.com\/watch\?v=([a-zA-Z0-9_-]{11})/,
-    /youtu\.be\/([a-zA-Z0-9_-]{11})/,
-    /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  return null;
-}
-
 // 크리에이터 숏츠 등록 신청
 const submitSchema = z.object({
   title: z.string().min(2, "제목은 2자 이상이어야 합니다.").max(100),
@@ -59,7 +45,7 @@ export async function submitShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
 
   const parsed = submitSchema.safeParse({
     title: formData.get("title"),
@@ -72,11 +58,11 @@ export async function submitShortsMarketAction(
   });
 
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.errors[0].message };
+    return { ok: false, message: parsed.error.issues[0].message };
   }
 
   const d = parsed.data;
-  const videoId = extractYoutubeId(d.youtube_url);
+  const videoId = youtubeId(d.youtube_url);
   if (!videoId) {
     return { ok: false, message: "YouTube URL에서 영상 ID를 추출할 수 없습니다. YouTube Shorts 또는 일반 YouTube URL을 입력해주세요." };
   }
@@ -124,7 +110,7 @@ export async function approveShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  requireAdmin();
+  await requireAdmin();
   const id = formData.get("id") as string;
   if (!id) return { ok: false, message: "ID가 없습니다." };
 
@@ -152,7 +138,7 @@ export async function rejectShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  requireAdmin();
+  await requireAdmin();
 
   const parsed = rejectSchema.safeParse({
     id: formData.get("id"),
@@ -160,7 +146,7 @@ export async function rejectShortsMarketAction(
   });
 
   if (!parsed.success) {
-    return { ok: false, message: parsed.error.errors[0].message };
+    return { ok: false, message: parsed.error.issues[0].message };
   }
 
   tx((db) => {
@@ -182,7 +168,7 @@ export async function purchaseShortsMarketAction(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return { ok: false, message: "로그인이 필요합니다." };
   if (user.status !== "active") {
     return { ok: false, message: "이용이 제한된 계정입니다." };
@@ -206,7 +192,7 @@ export async function purchaseShortsMarketAction(
       (p) => p.item_id === item.id && p.buyer_id === user.id && p.status === "completed"
     );
     if (already) {
-      return { ok: true, message: "이미 구매한 영상입니다. 다운로드할 수 있습니다." };
+      return { ok: true, message: "이미 구매한 영상입니다. 원본 영상을 열 수 있습니다." };
     }
 
     const price = item.price;
@@ -309,6 +295,7 @@ export async function purchaseShortsMarketAction(
   if (result.ok) {
     revalidatePath("/shorts-market");
     revalidatePath(`/shorts-market/${id}`);
+    revalidatePath("/buyer", "layout");
   }
   return result;
 }

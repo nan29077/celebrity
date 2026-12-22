@@ -8,8 +8,8 @@ import { hasVideoPool, isDistributionUnlocked, poolStats, campaignPoolVideos } f
 
 export const dynamic = "force-dynamic";
 
-export default function CreatorCampaignsPage() {
-  const user = requireRole("creator");
+export default async function CreatorCampaignsPage() {
+  const user = await requireRole("creator");
   const db = getDb();
 
   // 노출할 캠페인 (recruiting/published/in_progress/submitted)

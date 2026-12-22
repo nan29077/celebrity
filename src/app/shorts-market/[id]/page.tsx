@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { ShortsDetailClient } from "./_detail-client";
 
@@ -8,9 +9,18 @@ export default async function ShortsMarketDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const user = await getCurrentUser();
   const db = getDb();
   const item = db.shorts_market_items?.find((i) => i.id === id && i.status === "approved");
   if (!item) notFound();
+  const purchase = user && db.shorts_market_purchases?.find((p) => p.item_id === id && p.buyer_id === user.id && p.status === "completed");
 
-  return <ShortsDetailClient item={item} />;
+  return (
+    <ShortsDetailClient
+      item={item}
+      role={user?.role ?? null}
+      purchaseId={purchase?.id ?? null}
+      wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}
+    />
+  );
 }

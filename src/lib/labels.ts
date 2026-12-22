@@ -70,7 +70,7 @@ export const WALLET_TX_TYPE_LABELS: Record<string, string> = {
   custom_video: "제작 의뢰",
   campaign_reward: "캠페인 수익",
   signup_referral: "가입 추천 수당",
-  advertiser_commission: "실행사 수수료",
+  advertiser_commission: "이전 제휴 수수료",
   payout: "출금",
   adjustment: "관리자 조정",
 };

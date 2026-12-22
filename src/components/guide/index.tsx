@@ -15,8 +15,8 @@ const guides = [
   ["/revenue/referral", "친구 초대"], ["/video-request", "맞춤 영상 의뢰"],
 ];
 
-export function Guide({ path, children }: { path: string; children: Content }) {
-  const user = getCurrentUser();
+export async function Guide({ path, children }: { path: string; children: Content }) {
+  const user = await getCurrentUser();
   const join = path === "/video-request" ? "/signup?role=buyer" : "/signup";
   return (
     <BuildingTheme theme={getDb().settings.tower?.theme} className="guide">
@@ -65,8 +65,8 @@ export function Intro({ floor, title, accent, description, children, label }: {
   );
 }
 
-export function Start({ href, children }: { href: string; children: Content }) {
-  const user = getCurrentUser();
+export async function Start({ href, children }: { href: string; children: Content }) {
+  const user = await getCurrentUser();
   return <Link href={user?.role === "creator" ? href : "/signup"} className="guide-btn">
     {user?.role === "creator" ? children : "크리에이터 가입"} <ArrowUpRight size={17} />
   </Link>;

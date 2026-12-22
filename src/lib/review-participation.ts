@@ -3,6 +3,7 @@ import type { Profile } from "./schema";
 import { addWalletTx, audit } from "./services";
 import { creatorDeployPayout, creatorVideoPayout } from "./queries";
 import { markVideoDistributed, syncCampaignVideos } from "./distribution";
+import { isSlotFull } from "./participation";
 
 // 화면에 표시한 단계와 현재 상태가 일치할 때에만 한 단계 진행한다.
 // 검수와 정산을 한 트랜잭션에서 처리해 여러 화면의 중복 요청을 방지한다.
@@ -13,21 +14,24 @@ export function reviewParticipation(
   decision: string,
   reason: string
 ) {
-  if (admin.role !== "admin" || admin.status !== "active") return;
-  if (decision !== "approve" && decision !== "reject") return;
+  const stale = { ok: false as const, message: "처리 상태가 바뀌었습니다. 새로고침 후 다시 확인해 주세요." };
+  if (admin.role !== "admin" || admin.status !== "active") return stale;
+  if (decision !== "approve" && decision !== "reject") return stale;
   return tx(db => {
     const p = (db.campaign_participations ?? []).find((x) => x.id === participationId);
-    if (!p || p.status !== expectedStatus) return;
-    if (!["applied", "video_submitted", "deploy_submitted", "video_approved"].includes(p.status)) return;
-    if (p.status === "video_approved" && decision !== "approve") return;
+    if (!p || p.status !== expectedStatus) return stale;
+    if (!["applied", "video_submitted", "deploy_submitted", "video_approved"].includes(p.status)) return stale;
+    if (p.status === "video_approved" && decision !== "approve") return stale;
     const campaign = db.ad_campaigns.find((c) => c.id === p.campaign_id);
-    if (!campaign) return;
+    if (!campaign) return stale;
 
     const ptype = p.participation_type ?? "deploy";
 
     if (p.status === "applied") {
       // 단계 1: 크리에이터 선발 승인/반려
       if (decision === "approve") {
+        // 비용을 받은 건수보다 많이 선발하면 예산을 넘겨 지급하게 된다.
+        if (isSlotFull(db, campaign, ptype)) return { ok: false as const, message: "모집 건수를 모두 선발했습니다. 추가로 선발할 수 없습니다." };
         p.status = "accepted";
       } else if (decision === "reject") {
         p.status = ptype === "video_production" ? "video_rejected" : "deploy_rejected";
@@ -60,6 +64,6 @@ export function reviewParticipation(
     }
     p.updated_at = new Date().toISOString();
     audit(db, { actorId: admin.id, action: `participation_${decision}_${p.status}`, targetTable: "campaign_participations", targetId: participationId });
-    return p;
+    return { ok: true as const, participation: p };
   });
 }

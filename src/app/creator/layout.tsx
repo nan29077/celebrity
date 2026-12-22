@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CreatorLayout({ children }: { children: React.ReactNode }) {
-  const user = requireRole("creator");
+export default async function CreatorLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireRole("creator");
   // 셀러브리티 파트너 요금제 미결제 시 소개 페이지로 리다이렉트
   if (!user.is_partner) redirect("/partner");
   return (

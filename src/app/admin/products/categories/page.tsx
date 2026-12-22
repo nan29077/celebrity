@@ -7,8 +7,8 @@ import { addProductCategoryAction, toggleProductCategoryAction } from "@/lib/act
 
 export const dynamic = "force-dynamic";
 
-export default function AdminProductCategoriesPage() {
-  requireRole("admin");
+export default async function AdminProductCategoriesPage() {
+  await requireRole("admin");
   const db = getDb();
   const tree = buildCategoryTree(db.product_categories);
 

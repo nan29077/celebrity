@@ -58,8 +58,9 @@ function getStatusIndex(status: string): number {
   return STATUS_TIMELINE.findIndex((s) => s.status === status);
 }
 
-export default function ManagedCampaignDetailPage({ params }: { params: { id: string } }) {
-  requireAdmin();
+export default async function ManagedCampaignDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  await requireAdmin();
   const db = getDb();
   const campaign = db.ad_campaigns.find((c) => c.id === params.id);
   if (!campaign) notFound();

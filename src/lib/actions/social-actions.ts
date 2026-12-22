@@ -9,7 +9,7 @@ import type { SocialPlatform } from "../schema";
 const now = () => new Date().toISOString();
 
 export async function addSocialAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const platform = String(fd.get("platform") || "youtube") as SocialPlatform;
   const accountName = String(fd.get("account_name") || "").trim();
   const channelUrl = String(fd.get("channel_url") || "").trim();
@@ -33,7 +33,7 @@ export async function addSocialAction(fd: FormData): Promise<void> {
 }
 
 export async function deleteSocialAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const id = String(fd.get("id") || "");
   tx((db) => {
     db.social_accounts = db.social_accounts.filter(

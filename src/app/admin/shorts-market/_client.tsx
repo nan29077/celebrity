@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { approveShortsMarketAction, rejectShortsMarketAction } from "@/lib/actions/shorts-market-actions";
-import { initialActionState } from "@/components/form";
+import { initialActionState, keepInput } from "@/components/form";
 import type { ShortsMarketItem, ShortsMarketStatus } from "@/lib/schema";
 
 // ── 아이콘 ──────────────────────────────────────────────────────────────────
@@ -80,7 +81,7 @@ function RejectModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [state, action] = useFormState(rejectShortsMarketAction, initialActionState);
+  const [state, action] = useActionState(rejectShortsMarketAction, initialActionState);
 
   if (state.ok) {
     onSuccess();
@@ -93,7 +94,7 @@ function RejectModal({
         <h2 className="text-lg font-bold text-gray-900">거절 사유 입력</h2>
         <p className="mt-1 text-sm text-gray-500 line-clamp-2">{item.title}</p>
 
-        <form action={action} className="mt-4 flex flex-col gap-3">
+        <form action={action} ref={keepInput} className="mt-4 flex flex-col gap-3">
           <input type="hidden" name="id" value={item.id} />
           <textarea
             name="reject_reason"
@@ -123,7 +124,7 @@ function RejectModal({
 
 // ── 아이템 행 ───────────────────────────────────────────────────────────────
 function ItemRow({ item }: { item: ShortsMarketItem }) {
-  const [approveState, approveAction] = useFormState(
+  const [approveState, approveAction] = useActionState(
     approveShortsMarketAction,
     initialActionState
   );

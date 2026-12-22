@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { requireApiRole, forbidden } from "@/lib/api-auth";
 import { tx } from "@/lib/db";
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
-  const auth = requireApiRole("creator", "admin");
+export async function PATCH(req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  const auth = await requireApiRole("creator", "admin");
   if (!auth.ok) return auth.res;
   const body = await req.json().catch(() => null);
   if (!["join", "complete"].includes(body?.action)) {

@@ -25,7 +25,7 @@ const videoSchema = z.object({
   original_video_url: z.string().min(1, "영상 파일(URL)을 입력하세요."),
   preview_video_url: z.string().optional(),
   copyright_confirmed: z.literal("on", {
-    errorMap: () => ({ message: "저작권 보유 확인에 체크해야 합니다." }),
+    error: "저작권 보유 확인에 체크해야 합니다.",
   }),
 });
 
@@ -33,7 +33,7 @@ export async function createVideoAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
 
   const parsed = videoSchema.safeParse({
     title: fd.get("title"),
@@ -103,7 +103,7 @@ export async function createVideoAction(
 
 // === BUYER: 영상 구매 (5.2) -> Mock 결제로 이동 ========================
 export async function purchaseVideoAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const videoId = String(fd.get("video_id") || "");
 
   let redirectTo = "/creator/videos";
@@ -153,7 +153,7 @@ export async function purchaseVideoAction(fd: FormData): Promise<void> {
 
 // === BUYER: 구매한 영상 다운로드 (signed URL 모사) ====================
 export async function downloadVideoAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const videoId = String(fd.get("video_id") || "");
   tx((db) => {
     const purchase = db.video_purchases.find(
@@ -169,7 +169,7 @@ export async function downloadVideoAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 셀러 스튜디오 판매 신청 / 취소 ================================
 export async function toggleStudioAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const videoId = String(fd.get("video_id") || "");
   const enable = fd.get("enable") === "1";
 
@@ -197,7 +197,7 @@ export async function toggleStudioAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 구독료 결제 시작 ========================================
 export async function startSubscriptionAction(): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   let pid = "";
   tx((db) => {
     const amount = db.settings.fees.creator.subscription_amount;

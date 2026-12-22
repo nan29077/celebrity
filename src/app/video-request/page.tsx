@@ -5,8 +5,8 @@ import { Guide, Intro, Steps, Questions, NextGuide } from "@/components/guide";
 
 export const metadata = { title: "맞춤 영상 의뢰" };
 
-export default function VideoRequestGuide() {
-  const user = getCurrentUser();
+export default async function VideoRequestGuide() {
+  const user = await getCurrentUser();
   const [path, label] = user?.role === "buyer" ? ["/buyer/custom-requests/new", "영상 제작 의뢰하기"]
     : user?.role === "admin" ? ["/admin/custom-requests", "의뢰 관리하기"]
     : user?.role === "creator" ? ["/creator/shorts-market", "내 숏폼 관리하기"]

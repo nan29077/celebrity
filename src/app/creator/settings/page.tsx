@@ -6,8 +6,8 @@ import { CreatorSettingsForms } from "@/components/creator-settings-forms";
 
 export const dynamic = "force-dynamic";
 
-export default function CreatorSettingsPage() {
-  const user = requireRole("creator");
+export default async function CreatorSettingsPage() {
+  const user = await requireRole("creator");
   return (
     <div className="space-y-6">
       <PageHeader title="설정" description="닉네임, 비밀번호 등 계정 설정을 관리합니다." />

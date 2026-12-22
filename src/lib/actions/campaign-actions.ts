@@ -14,7 +14,7 @@ import {
 } from "../services";
 import { computeCampaignCost } from "../queries";
 import { reviewParticipation } from "../review-participation";
-import { hasVideoPool, isDistributionUnlocked, allocateVideoForParticipation } from "../distribution";
+import { joinCampaign, submitWork } from "../participation";
 import type { AdCampaign, CampaignType, Platform, SocialPlatform } from "../schema";
 import type { ActionState } from "@/components/form";
 
@@ -84,7 +84,7 @@ export async function createCampaignAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireAdmin();
+  const user = await requireAdmin();
   const platforms = fd.getAll("platforms").map(String) as SocialPlatform[];
   if (platforms.length === 0) {
     return { ok: false, message: "플랫폼을 1개 이상 선택하세요." };
@@ -93,7 +93,7 @@ export async function createCampaignAction(
   const platformDistributions: Partial<Record<SocialPlatform, number>> = {};
   for (const p of platforms) {
     const val = fd.get(`platform_distribution_${p}`);
-    if (val !== null && val !== "") platformDistributions[p] = Math.max(0, Number(val));
+    if (val !== null && val !== "") platformDistributions[p] = Math.max(0, Math.floor(Number(val)) || 0);
   }
 
   const parsed = campaignSchema.safeParse({
@@ -148,6 +148,11 @@ export async function createCampaignAction(
   }
   const d = parsed.data;
   const ctype = d.campaign_type as CampaignType;
+  // 건수가 0이면 비용 0원으로 등록되고 아무도 참여할 수 없다.
+  if (ctype !== "create_only" && d.distribution_count < 1) return { ok: false, message: "배포 건수를 1건 이상 입력하세요." };
+  if ((ctype === "create_only" || ctype === "create_and_distribute") && d.video_production_count < 1) {
+    return { ok: false, message: "영상 제작 건수를 1건 이상 입력하세요." };
+  }
   const videoRequired = ctype === "create_and_distribute" || ctype === "create_only";
 
   // 관리자 직접 등록 영상(1~N개) 수집 — distribute_own_video / distribute_existing_video
@@ -302,7 +307,7 @@ export async function createCampaignAction(
 
 // === ADMIN: 캠페인 승인(노출)/반려 ====================================
 export async function reviewCampaignAction(fd: FormData): Promise<void> {
-  const user = requireRole("admin");
+  const user = await requireRole("admin");
   const id = String(fd.get("id") || "");
   const decision = String(fd.get("decision") || ""); // publish | reject
   const memo = String(fd.get("admin_memo") || "");
@@ -347,11 +352,11 @@ export async function reviewCampaignAction(fd: FormData): Promise<void> {
 
 // === ADMIN: 캠페인 완료 처리 (campaign_completed 기준 수수료 생성) =====
 export async function completeCampaignAction(fd: FormData): Promise<void> {
-  const user = requireRole("admin");
+  const user = await requireRole("admin");
   const id = String(fd.get("id") || "");
   tx((db) => {
     const c = db.ad_campaigns.find((x) => x.id === id);
-    if (!c || c.status === "completed") return;
+    if (!c || !["recruiting", "published", "in_progress", "submitted"].includes(c.status)) return;
     c.status = "completed";
     c.updated_at = now();
     // 이전 대행사의 미정산 캠페인에만 기존 약정을 적용한다.
@@ -382,102 +387,31 @@ export async function rejectCampaignAction(fd: FormData): Promise<void> {
 
 // === CREATOR: 참여 신청 (participation_type 포함) =======================
 export async function joinParticipationAction(fd: FormData): Promise<ActionState> {
-  const user = requireRole("creator");
-  const campaignId = String(fd.get("campaign_id") || "");
-  const participationType = String(fd.get("participation_type") || "deploy") as "deploy" | "video_production";
-
-  let outcome: ActionState = { ok: false };
-  tx((db) => {
-    const campaign = db.ad_campaigns.find((c) => c.id === campaignId);
-    if (!campaign || !["recruiting", "published", "in_progress"].includes(campaign.status)) {
-      outcome = { ok: false, message: "참여 불가능한 캠페인입니다." };
-      return;
-    }
-    const already = (db.campaign_participations ?? []).find(
-      (p) =>
-        p.campaign_id === campaignId &&
-        p.creator_id === user.id &&
-        (p.participation_type ?? "deploy") === participationType
-    );
-    if (already) {
-      outcome = { ok: false, message: "이미 해당 유형으로 참여 신청했습니다." };
-      return;
-    }
-    if (!db.campaign_participations) db.campaign_participations = [];
-
-    const isDeployPool = participationType === "deploy" && hasVideoPool(campaign);
-    if (isDeployPool && !isDistributionUnlocked(db, campaign)) {
-      outcome = { ok: false, message: "아직 영상 제작·승인이 완료되지 않아 배포를 신청할 수 없습니다." };
-      return;
-    }
-
-    const pid = genId();
-    const participation = {
-      id: pid,
-      campaign_id: campaignId,
-      creator_id: user.id,
-      status: (isDeployPool ? "accepted" : "applied") as "accepted" | "applied",
-      participation_type: participationType,
-      applied_at: now(),
-      updated_at: now(),
-    };
-
-    if (isDeployPool) {
-      const alloc = allocateVideoForParticipation(db, campaign, user.id, pid);
-      if (!alloc.ok) {
-        outcome = {
-          ok: false,
-          message: alloc.reason === "exhausted"
-            ? "배포 가능한 영상이 모두 소진되었습니다."
-            : "아직 영상 제작·승인이 완료되지 않아 배포를 신청할 수 없습니다.",
-        };
-        return;
-      }
-    }
-
-    db.campaign_participations.push(participation);
-    audit(db, { actorId: user.id, action: "join_participation", targetTable: "campaign_participations", targetId: campaignId });
-    outcome = { ok: true, message: "참여 신청이 완료되었습니다." };
-  });
-  revalidatePath("/creator/campaigns");
-  return outcome;
+  const user = await requireRole("creator");
+  const result = tx((db) => joinCampaign(db, user, String(fd.get("campaign_id") || ""), fd.get("participation_type") ?? "deploy"));
+  revalidatePath("/creator/campaigns", "layout");
+  return result.ok ? { ok: true, message: "참여 신청이 완료되었습니다." } : { ok: false, message: result.message };
 }
 
 // === ADMIN: 참여 다단계 승인/반려 ============================
 export async function reviewParticipationAction(fd: FormData): Promise<void> {
-  const user = requireAdmin();
+  const user = await requireAdmin();
   const participationId = String(fd.get("participation_id") || "");
   const decision = String(fd.get("decision") || ""); // approve | reject
   const reason = String(fd.get("reason") || "");
-  reviewParticipation(user, participationId, String(fd.get("expected_status") || ""), decision, reason);
+  const result = reviewParticipation(user, participationId, String(fd.get("expected_status") || ""), decision, reason);
   revalidatePath("/admin/campaigns", "layout");
-  revalidatePath("/creator/campaigns");
+  revalidatePath("/creator/campaigns", "layout");
+  if (!result.ok) redirect("/admin/campaigns?error=" + encodeURIComponent(result.message));
 }
 
 export async function submitParticipationWorkAction(fd: FormData): Promise<ActionState> {
-  const user = requireRole("creator");
-  const participationId = String(fd.get("participation_id") || "");
-  const deployLink = String(fd.get("deploy_link") || "");
-  const videoUrl = String(fd.get("video_url") || "");
-  const note = String(fd.get("note") || "");
-  let outcome: ActionState = { ok: false };
-  tx((db) => {
-    const p = (db.campaign_participations ?? []).find((x) => x.id === participationId && x.creator_id === user.id);
-    if (!p) { outcome = { ok: false, message: "참여 기록을 찾을 수 없습니다." }; return; }
-    const ptype = p.participation_type ?? "deploy";
-    if (ptype === "deploy") {
-      if (!["accepted", "deploy_rejected"].includes(p.status)) { outcome = { ok: false, message: "제출할 수 없는 상태입니다." }; return; }
-      if (!deployLink) { outcome = { ok: false, message: "배포 링크를 입력해주세요." }; return; }
-      p.deploy_link = deployLink; p.deploy_note = note || undefined; p.status = "deploy_submitted"; p.rejection_reason = undefined;
-    } else {
-      if (!["accepted", "video_rejected"].includes(p.status)) { outcome = { ok: false, message: "제출할 수 없는 상태입니다." }; return; }
-      if (!videoUrl) { outcome = { ok: false, message: "영상 URL을 입력해주세요." }; return; }
-      p.video_url = videoUrl; p.video_note = note || undefined; p.status = "video_submitted"; p.rejection_reason = undefined;
-    }
-    p.updated_at = now();
-    audit(db, { actorId: user.id, action: "submit_work", targetTable: "campaign_participations", targetId: participationId });
-    outcome = { ok: true, message: "제출이 완료되었습니다. 검토를 기다려 주세요." };
-  });
-  revalidatePath("/creator/campaigns");
-  return outcome;
+  const user = await requireRole("creator");
+  const id = String(fd.get("participation_id") || "");
+  const result = tx((db) => submitWork(db, user, (p) => p.id === id, {
+    link: fd.get("deploy_link") || fd.get("video_url"),
+    note: fd.get("note"),
+  }));
+  revalidatePath("/creator/campaigns", "layout");
+  return result.ok ? { ok: true, message: "제출이 완료되었습니다. 검토를 기다려 주세요." } : { ok: false, message: result.message };
 }

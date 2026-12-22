@@ -448,6 +448,8 @@ export interface CustomVideoRequest {
   max_creators?: number | null;         // 최대 크리에이터 수
   current_submissions?: number;         // 현재 제출 수
   reference_url?: string | null;        // 참고 URL
+  escrow_amount?: number;              // 작업자 선정 때 구매자 포인트에서 미리 받아 둔 금액
+  custom_request_id?: string;           // 구매자 맞춤 의뢰(custom_requests)에서 넘어온 경우 원본 id
   submitted_video_url?: string | null;  // 크리에이터가 제출한 영상 파일 경로
   created_at: string;
   updated_at: string;
@@ -712,12 +714,13 @@ export type CampaignParticipationStatus =
   | "deploy_rejected"  // 배포 반려
   | "completed";       // 완료
 
+export type ParticipationType = "deploy" | "video_production";
 export interface CampaignParticipation {
   id: string;
   campaign_id: string;
   creator_id: string;
   status: CampaignParticipationStatus;
-  participation_type?: "deploy" | "video_production"; // 참여 유형
+  participation_type?: ParticipationType; // 참여 유형
   video_url?: string;
   video_note?: string;
   deploy_link?: string;  // 배포 참여자가 제출한 SNS 게시물 URL
@@ -1121,7 +1124,7 @@ export interface BuyerWallet {
 }
 
 // 구매자 포인트 트랜잭션
-export type BuyerPointTxType = "earn" | "spend" | "refund" | "adjustment";
+export type BuyerPointTxType = "charge" | "refund" | "earn" | "spend" | "refund" | "adjustment";
 export interface BuyerPointTransaction {
   id: string;
   buyer_id: string;
@@ -1136,7 +1139,18 @@ export interface BuyerPointTransaction {
 export interface BuyerWishlist {
   id: string;
   buyer_id: string;
-  video_id: string;
+  video_id: string; // 숏폼 마켓 상품(shorts_market_items) 또는 이전 영상(videos) id
+  created_at: string;
+}
+
+// 구매자 1:1 문의
+export interface Inquiry {
+  id: string;
+  user_id: string;
+  title: string;
+  content: string;
+  answer: string | null;
+  answered_at: string | null;
   created_at: string;
 }
 
@@ -1330,6 +1344,7 @@ export interface Database {
   buyer_wallets: BuyerWallet[];
   buyer_point_transactions: BuyerPointTransaction[];
   buyer_wishlists: BuyerWishlist[];
+  inquiries?: Inquiry[]; // 이전에 만든 DB에는 없을 수 있다
   // 서비스 이용대금 결제
   service_orders: ServiceOrder[];
   gift_cards: GiftCard[];

@@ -5,33 +5,14 @@ import { tx } from "@/lib/db";
 import { genId } from "@/lib/crypto";
 import { displayName } from "@/lib/schema";
 import type { LiveBroadcast, LiveBroadcastStatus } from "@/lib/schema";
+import { youtubeId } from "@/lib/youtube";
 import { revalidatePath } from "next/cache";
 
-function toEmbedUrl(url: string): string {
-  // https://www.youtube.com/watch?v=XXXX → embed
-  // https://youtu.be/XXXX → embed
-  // https://www.youtube.com/live/XXXX → embed
-  let id = "";
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtu.be")) {
-      id = u.pathname.replace("/", "");
-    } else if (u.pathname.includes("/live/")) {
-      id = u.pathname.split("/live/")[1]?.split("?")[0] ?? "";
-    } else {
-      id = u.searchParams.get("v") ?? "";
-    }
-  } catch {
-    // fallback: try extracting id from raw string
-    const m = url.match(/(?:v=|youtu\.be\/|\/live\/)([^&?/]+)/);
-    if (m) id = m[1];
-  }
-  if (!id) return url;
-  return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`;
-}
+const embedUrl = (id: string) => `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`;
+const BAD_URL = "YouTube 영상 또는 라이브 주소를 확인해 주세요.";
 
 export async function createLiveBroadcastAction(formData: FormData) {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const title = formData.get("title") as string;
   const description = formData.get("description") as string;
   const youtubeUrl = formData.get("youtube_url") as string;
@@ -39,6 +20,9 @@ export async function createLiveBroadcastAction(formData: FormData) {
 
   if (!title?.trim()) return { error: "방송 제목을 입력하세요." };
   if (!youtubeUrl?.trim()) return { error: "YouTube 라이브 URL을 입력하세요." };
+
+  const videoId = youtubeId(youtubeUrl.trim());
+  if (!videoId) return { error: BAD_URL };
 
   const id = genId();
   const now = new Date().toISOString();
@@ -49,7 +33,7 @@ export async function createLiveBroadcastAction(formData: FormData) {
     title: title.trim(),
     description: description?.trim() ?? "",
     youtube_url: youtubeUrl.trim(),
-    embed_url: toEmbedUrl(youtubeUrl.trim()),
+    embed_url: embedUrl(videoId),
     status: "scheduled",
     products: productIds,
     broadcast_url: `/live/${id}`,
@@ -67,9 +51,10 @@ export async function createLiveBroadcastAction(formData: FormData) {
 }
 
 export async function updateLiveBroadcastStatusAction(id: string, status: LiveBroadcastStatus) {
-  requireRole("creator");
+  const user = await requireRole("creator");
+  if (!["scheduled", "live", "ended"].includes(status)) return { error: "방송 상태를 확인해 주세요." };
   tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === id);
+    const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
     if (b) {
       b.status = status;
       b.updated_at = new Date().toISOString();
@@ -83,26 +68,17 @@ export async function updateLiveBroadcastInfoAction(
   id: string,
   fields: { title?: string; description?: string; youtube_url?: string }
 ) {
-  requireRole("creator");
+  const user = await requireRole("creator");
+  const videoId = fields.youtube_url === undefined ? null : youtubeId(fields.youtube_url);
+  if (fields.youtube_url !== undefined && !videoId) return { error: BAD_URL };
   tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === id);
+    const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
     if (b) {
       if (fields.title !== undefined) b.title = fields.title;
       if (fields.description !== undefined) b.description = fields.description;
       if (fields.youtube_url !== undefined) {
         b.youtube_url = fields.youtube_url;
-        // Re-derive embed_url
-        let embedId = "";
-        try {
-          const u = new URL(fields.youtube_url);
-          if (u.hostname.includes("youtu.be")) embedId = u.pathname.replace("/", "");
-          else if (u.pathname.includes("/live/")) embedId = u.pathname.split("/live/")[1]?.split("?")[0] ?? "";
-          else embedId = u.searchParams.get("v") ?? "";
-        } catch {
-          const m = fields.youtube_url.match(/(?:v=|youtu\.be\/|\/live\/)([^&?/]+)/);
-          if (m) embedId = m[1];
-        }
-        b.embed_url = embedId ? `https://www.youtube.com/embed/${embedId}?rel=0&modestbranding=1` : fields.youtube_url;
+        b.embed_url = embedUrl(videoId!);
       }
       b.updated_at = new Date().toISOString();
     }
@@ -112,9 +88,9 @@ export async function updateLiveBroadcastInfoAction(
 }
 
 export async function updateLiveBroadcastProductsAction(id: string, productIds: string[]) {
-  requireRole("creator");
+  const user = await requireRole("creator");
   tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === id);
+    const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
     if (b) {
       b.products = productIds;
       b.updated_at = new Date().toISOString();
@@ -126,9 +102,9 @@ export async function updateLiveBroadcastProductsAction(id: string, productIds: 
 }
 
 export async function addProductToBroadcastAction(broadcastId: string, productId: string) {
-  requireRole("creator");
+  const user = await requireRole("creator");
   tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === broadcastId);
+    const b = db.live_broadcasts?.find((b) => b.id === broadcastId && b.creator_id === user.id);
     if (b && !b.products.includes(productId)) {
       b.products = [...b.products, productId];
       b.updated_at = new Date().toISOString();
@@ -140,9 +116,9 @@ export async function addProductToBroadcastAction(broadcastId: string, productId
 }
 
 export async function removeProductFromBroadcastAction(broadcastId: string, productId: string) {
-  requireRole("creator");
+  const user = await requireRole("creator");
   tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === broadcastId);
+    const b = db.live_broadcasts?.find((b) => b.id === broadcastId && b.creator_id === user.id);
     if (b) {
       b.products = b.products.filter((pid) => pid !== productId);
       b.updated_at = new Date().toISOString();

@@ -27,8 +27,8 @@ function formatDate(iso: string) {
   });
 }
 
-export default function CreatorReferralsPage() {
-  const user = requireRole("creator");
+export default async function CreatorReferralsPage() {
+  const user = await requireRole("creator");
   const db = getDb();
 
   const referralEnabled = db.settings.referral_system_enabled;

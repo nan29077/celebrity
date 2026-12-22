@@ -6,8 +6,8 @@ import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { formatKRW, formatPoint } from "@/lib/money";
 
-export default function AdvertisingOverview() {
-  const admin = requireAdmin();
+export default async function AdvertisingOverview() {
+  const admin = await requireAdmin();
   const db = getDb();
   const balance = db.point_wallets.find(w => w.advertiser_id === admin.id)?.point_balance ?? 0;
   const campaigns = [...db.ad_campaigns].sort((a, b) => b.created_at.localeCompare(a.created_at));

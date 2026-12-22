@@ -162,8 +162,8 @@ function BroadcastSection({
   );
 }
 
-export default function LiveMarketPage() {
-  const user = getCurrentUser();
+export default async function LiveMarketPage() {
+  const user = await getCurrentUser();
   const db = getDb();
   const products = db.products;
   const broadcasts = db.live_broadcasts.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));

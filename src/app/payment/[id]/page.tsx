@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, LinkButton } from "@/components/ui";
+import { SubmitButton } from "@/components/form";
+import { retryPaymentAction } from "@/lib/actions/payment-actions";
 import { MockCheckout } from "@/components/mock-checkout";
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels";
 import { IconCheckCircle } from "@/components/icons";
@@ -16,19 +18,21 @@ function IconXCircle({ size = 24, className, strokeWidth = 2 }: { size?: number;
   );
 }
 
-export default function CheckoutPage({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { next?: string };
-}) {
-  const user = getCurrentUser();
+export default async function CheckoutPage(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ next?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const db = getDb();
   const payment = db.payments.find((p) => p.id === params.id);
-  const next = searchParams.next || "/";
+  // 외부 주소로 보내지 않도록 앱 안의 경로만 허용한다.
+  const next = /^\/(?![\/\\])/.test(searchParams.next ?? "") ? searchParams.next! : "/";
 
   if (!payment || payment.user_id !== user.id) {
     return (
@@ -64,9 +68,10 @@ export default function CheckoutPage({
           <h2 className="mt-3 text-lg font-bold">결제에 실패했습니다.</h2>
           <p className="mt-1 text-sm text-gray-500">다시 시도해 주세요.</p>
           <div className="mt-5">
-            <LinkButton href={`/payment/${payment.id}`} className="w-full">
-              다시 시도
-            </LinkButton>
+            <form action={retryPaymentAction}>
+              <input type="hidden" name="payment_id" value={payment.id} />
+              <SubmitButton className="w-full">다시 시도</SubmitButton>
+            </form>
           </div>
         </Card>
       )}

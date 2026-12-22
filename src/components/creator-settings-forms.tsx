@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { Card, Field, Input } from "@/components/ui";
-import { SubmitButton, FormMessage, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { updateNicknameAction, changePasswordAction } from "@/lib/actions/settings-actions";
 
 export function CreatorSettingsForms({
@@ -22,8 +22,8 @@ export function CreatorSettingsForms({
   phone: string | null;
   joinedAt: string;
 }) {
-  const [nickState, nickAction] = useFormState(updateNicknameAction, initialActionState);
-  const [pwState, pwAction] = useFormState(changePasswordAction, initialActionState);
+  const [nickState, nickAction] = useActionState(updateNicknameAction, initialActionState);
+  const [pwState, pwAction] = useActionState(changePasswordAction, initialActionState);
 
   const displayPreview = (nickname.trim() || name);
 
@@ -36,7 +36,7 @@ export function CreatorSettingsForms({
           닉네임은 이름이 표기되는 모든 화면(예: <span className="font-semibold">{displayPreview}({roleLabel})</span>)에 표시됩니다.
           실제 이름은 이 설정 화면에서만 확인할 수 있습니다.
         </p>
-        <form action={nickAction} className="space-y-3">
+        <form action={nickAction} ref={keepInput} className="space-y-3">
           <Field label="닉네임" hint="비워두면 실제 이름으로 표시됩니다. (최대 20자)">
             <Input name="nickname" defaultValue={nickname} maxLength={20} placeholder="예: 영상장인" />
           </Field>

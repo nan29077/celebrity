@@ -2,13 +2,12 @@ import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { buyerPurchases } from "@/lib/buyer-purchases";
 
-export default function BuyerPurchasesPage() {
-  const user = requireRole("buyer");
+export default async function BuyerPurchasesPage() {
+  const user = await requireRole("buyer");
   const db = getDb();
-  const purchases = (db.video_purchases ?? [])
-    .filter((p) => p.buyer_id === user.id)
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const purchases = buyerPurchases(db, user.id);
 
   const STATUS_LABELS: Record<string, string> = {
     pending: "결제 대기",
@@ -45,17 +44,16 @@ export default function BuyerPurchasesPage() {
         ) : (
           <div className="space-y-3">
             {purchases.map((purchase) => {
-              const video = db.videos?.find((v) => v.id === purchase.video_id);
               return (
                 <div key={purchase.id} className="rounded-2xl bg-white border border-gray-100 shadow-sm p-4 flex gap-3 sm:p-5 sm:gap-4">
 
                   <MediaImage
-                    src={video?.thumbnail_url ?? undefined}
-                    alt={video?.title ?? "영상"}
+                    src={purchase.thumbnail}
+                    alt={purchase.title}
                     className="h-20 w-24 sm:w-32 rounded-xl object-cover shrink-0"
                   />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-900 line-clamp-2">{video?.title ?? "삭제된 영상"}</p>
+                    <p className="text-sm font-semibold text-gray-900 line-clamp-2">{purchase.title}</p>
                     <p className="mt-1 text-xs text-gray-500">{new Date(purchase.created_at).toLocaleDateString("ko-KR")}</p>
                     <div className="mt-2 flex items-center gap-3 flex-wrap">
                       <span className="text-sm font-bold text-accent-600">{purchase.amount.toLocaleString()}원</span>
@@ -63,7 +61,7 @@ export default function BuyerPurchasesPage() {
                         {STATUS_LABELS[purchase.status] ?? purchase.status}
                       </span>
                       {purchase.download_count > 0 && (
-                        <span className="text-xs text-gray-500">다운로드 {purchase.download_count}회</span>
+                        <span className="text-xs text-gray-500">열람 {purchase.download_count}회</span>
                       )}
                     </div>
                   </div>

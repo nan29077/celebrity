@@ -37,12 +37,13 @@ const TABS = [
   { key: "ended",     label: "지난 방송",   status: "ended" as const },
 ];
 
-export default function LiveCommercePage({
-  searchParams,
-}: {
-  searchParams: { tab?: string };
-}) {
-  const user = requireRole("creator");
+export default async function LiveCommercePage(
+  props: {
+    searchParams: Promise<{ tab?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const user = await requireRole("creator");
   const db = getDb();
   const broadcasts = (db.live_broadcasts ?? [])
     .filter((b) => b.creator_id === user.id)

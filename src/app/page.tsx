@@ -3,8 +3,8 @@ import { roleHome } from "@/lib/routes";
 import { getDb } from "@/lib/db";
 import { Tower } from "./tower";
 
-export default function Home() {
-  const user = getCurrentUser();
+export default async function Home() {
+  const user = await getCurrentUser();
   const { site_announcement, tower } = getDb().settings;
   const home = user ? (user.role === "creator" && !user.is_partner ? "/partner" : roleHome(user.role)) : null;
   return <Tower home={home} config={tower} announcement={site_announcement} />;

@@ -8,12 +8,13 @@ import { chargePointsAction } from "@/lib/actions/point-actions";
 
 const PRESETS = [100000, 300000, 500000, 1000000];
 
-export default function CampaignBudgetPage({
-  searchParams,
-}: {
-  searchParams: { error?: string };
-}) {
-  const user = requireAdmin();
+export default async function CampaignBudgetPage(
+  props: {
+    searchParams: Promise<{ error?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const user = await requireAdmin();
   const db = getDb();
   const pw = db.point_wallets.find((p) => p.advertiser_id === user.id);
   const balance = pw?.point_balance ?? 0;
@@ -26,7 +27,7 @@ export default function CampaignBudgetPage({
       <PageHeader title="광고 예산" description="1P는 1원입니다. 캠페인 등록과 숏폼 구매에 사용할 수 있어요."
         action={<LinkButton href="/admin/campaigns/new">광고 등록</LinkButton>} />
 
-      {searchParams.error === "amount" && <p role="alert">1,000원 이상 입력해 주세요.</p>}
+      {searchParams.error === "amount" && <p role="alert">1,000원 이상 1억 원 이하로 입력해 주세요.</p>}
       {searchParams.error === "insufficient" && (
         <div className="rounded-xl bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
           포인트가 부족합니다. 충전 후 다시 시도하세요.

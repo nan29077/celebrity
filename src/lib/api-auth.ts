@@ -29,8 +29,8 @@ export function forbidden(message = "권한이 없습니다."): NextResponse {
 }
 
 /** 로그인 필수. roles 를 넘기면 해당 역할만 통과 */
-export function requireApiRole(...roles: Role[]): ApiAuthResult {
-  const user = getCurrentUser();
+export async function requireApiRole(...roles: Role[]): Promise<ApiAuthResult> {
+  const user = await getCurrentUser();
   if (!user) return { ok: false, res: unauthorized() };
   if (user.status === "suspended" || user.status === "withdrawn") {
     return { ok: false, res: forbidden("이용이 정지된 계정입니다.") };
@@ -45,8 +45,8 @@ export function requireApiRole(...roles: Role[]): ApiAuthResult {
 }
 
 /** 로그인만 확인 (역할 무관) */
-export function requireApiUser(): ApiAuthResult {
-  return requireApiRole();
+export async function requireApiUser(): Promise<ApiAuthResult> {
+  return await requireApiRole();
 }
 
 /** 최고관리자는 모든 참여 건, 크리에이터는 자신의 참여 건만 볼 수 있다. */

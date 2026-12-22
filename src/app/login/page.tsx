@@ -9,13 +9,14 @@ import s from "../auth.module.css";
 export const metadata = { title: "로그인" };
 const icons = { creator: Clapperboard, buyer: ShoppingBag, admin: ShieldCheck };
 
-export default function LoginPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function LoginPage(props: { searchParams: Promise<{ error?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <AccountCard>
       <h1>로그인</h1>
       <LoginForm />
       <p className={s.link}>처음 오셨나요? <Link href="/signup">회원가입</Link></p>
-      {canUseDemo() && (
+      {await canUseDemo() && (
         <section className={s.demo}>
           <h2>계정별 테스트 로그인 <span>로컬 전용</span></h2>
           {searchParams.error === "demo" && <p role="alert">테스트 계정 상태를 확인해 주세요.</p>}

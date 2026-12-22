@@ -1,11 +1,12 @@
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge, Field, Input, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatKRW } from "@/lib/money";
+import { canSubmitWork } from "@/lib/participation-rules";
 import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
 import {
   joinParticipationAction as _joinParticipationAction,
@@ -17,11 +18,13 @@ import {
 // "Functions cannot be passed directly to Client Components" 오류 발생).
 async function joinParticipationAction(fd: FormData): Promise<void> {
   "use server";
-  await _joinParticipationAction(fd);
+  const result = await _joinParticipationAction(fd);
+  if (!result.ok) redirect("/creator/campaigns/" + encodeURIComponent(String(fd.get("campaign_id"))) + "?error=" + encodeURIComponent(result.message ?? ""));
 }
 async function submitParticipationWorkAction(fd: FormData): Promise<void> {
   "use server";
-  await _submitParticipationWorkAction(fd);
+  const result = await _submitParticipationWorkAction(fd);
+  if (!result.ok) redirect("/creator/campaigns/" + encodeURIComponent(String(fd.get("campaign_id"))) + "?error=" + encodeURIComponent(result.message ?? ""));
 }
 
 export const dynamic = "force-dynamic";
@@ -38,8 +41,10 @@ const PARTICIPATION_STATUS_MESSAGES: Record<string, string> = {
   completed: "완료되었습니다. 수익이 정산되었습니다.",
 };
 
-export default function CreatorCampaignDetailPage({ params }: { params: { id: string } }) {
-  const user = requireRole("creator");
+export default async function CreatorCampaignDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+  const params = await props.params;
+  const { error } = await props.searchParams;
+  const user = await requireRole("creator");
   const db = getDb();
 
   const campaign = db.ad_campaigns.find((c) => c.id === params.id);
@@ -48,6 +53,8 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
   const allMyPts = (db.campaign_participations ?? []).filter(
     (x) => x.campaign_id === campaign.id && x.creator_id === user.id
   );
+  // 공개 전이거나 반려된 캠페인은 참여자에게만 보인다.
+  if (!allMyPts.length && !["recruiting", "published", "in_progress", "submitted", "completed"].includes(campaign.status)) notFound();
   const myDeployPt = allMyPts.find((x) => x.participation_type === "deploy" || x.participation_type == null);
   const myVideoPt = allMyPts.find((x) => x.participation_type === "video_production");
 
@@ -62,6 +69,7 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
 
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error.slice(0, 100)}</p>}
       <PageHeader
         title={campaign.title}
         description={`${CAMPAIGN_TYPE_LABELS[campaign.campaign_type]} · ${campaign.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")}`}
@@ -225,8 +233,9 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
                   </div>
                 )}
 
-                {myDeployPt && (myDeployPt.status === "accepted" || myDeployPt.status === "deploy_rejected") && (
+                {myDeployPt && canSubmitWork(myDeployPt) && (
                   <form action={submitParticipationWorkAction} className="mt-3 space-y-3 border-t border-blue-100 pt-3">
+                    <input type="hidden" name="campaign_id" value={campaign.id} />
                     <input type="hidden" name="participation_id" value={myDeployPt.id} />
                     <div>
                       <label className="text-xs font-medium text-blue-700 block mb-1">배포 링크 (SNS 게시물 URL)</label>
@@ -265,7 +274,7 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
                   <div className="mt-2 text-xs text-purple-700">
                     {myVideoPt.status === "applied" && "참여 신청 완료. 운영팀의 선발 승인을 기다리세요."}
                     {myVideoPt.status === "video_submitted" && "제출 완료. 운영팀 검토 중입니다."}
-                    {myVideoPt.status === "video_approved" && "영상 승인 완료!"}
+                    {myVideoPt.status === "video_approved" && "영상 승인 완료! 제작비 정산을 기다려 주세요."}
                     {myVideoPt.status === "completed" && "완료! 수익이 지급되었습니다."}
                   </div>
                 )}
@@ -283,8 +292,9 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
                   </div>
                 )}
 
-                {myVideoPt && (myVideoPt.status === "accepted" || myVideoPt.status === "video_rejected") && (
+                {myVideoPt && canSubmitWork(myVideoPt) && (
                   <form action={submitParticipationWorkAction} className="mt-3 space-y-3 border-t border-purple-100 pt-3">
+                    <input type="hidden" name="campaign_id" value={campaign.id} />
                     <input type="hidden" name="participation_id" value={myVideoPt.id} />
                     <div>
                       <label className="text-xs font-medium text-purple-700 block mb-1">영상 URL (Google Drive, Dropbox, YouTube 비공개 링크 등)</label>

@@ -1,6 +1,7 @@
 import type { Database, Payment } from "../schema";
 import { netAfterFee } from "../money";
 import {
+  addBuyerPointTx,
   addPointTx,
   addWalletTx,
   audit,
@@ -51,7 +52,11 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
     }
 
     case "point_charge": {
-      // 포인트 충전 성공 -> 포인트 증가 (ledger)
+      // 포인트 충전 성공 -> 포인트 증가 (ledger). 구매자는 별도 지갑을 쓴다.
+      if (db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer")) {
+        addBuyerPointTx(db, { buyerId: payment.user_id, type: "charge", amount: payment.amount, memo: "포인트 충전" });
+        break;
+      }
       addPointTx(db, {
         advertiserId: payment.user_id,
         type: "charge",

@@ -2,28 +2,29 @@
 
 import { redirect } from "next/navigation";
 import { tx } from "../db";
-import { requireAdmin } from "../auth";
+import { requireAdmin, requireBuyer } from "../auth";
 import { createPayment } from "../services";
 
-// === 캠페인 운영 예산 충전 -> Mock 결제 =======================
-export async function chargePointsAction(fd: FormData): Promise<void> {
-  const user = requireAdmin();
+const MAX_CHARGE = 100_000_000;
+
+function startCharge(userId: string, fd: FormData, page: string): never {
   // 프리셋 또는 직접 입력
   const preset = Math.floor(Number(fd.get("preset") || 0));
   const custom = Math.floor(Number(fd.get("custom") || 0));
   const amount = preset > 0 ? preset : custom;
-  if (!Number.isSafeInteger(amount) || amount < 1000) {
-    redirect("/admin/campaigns/budget?error=amount");
-  }
+  if (!Number.isSafeInteger(amount) || amount < 1000 || amount > MAX_CHARGE) redirect(`${page}?error=amount`);
+  const payment = tx((db) => createPayment(db, { userId, paymentType: "point_charge", amount }));
+  redirect(`/payment/${payment.id}?next=${page}`);
+}
 
-  let pid = "";
-  tx((db) => {
-    const payment = createPayment(db, {
-      userId: user.id,
-      paymentType: "point_charge",
-      amount,
-    });
-    pid = payment.id;
-  });
-  redirect(`/payment/${pid}?next=/admin/campaigns/budget`);
+// === 캠페인 운영 예산 충전 -> Mock 결제 =======================
+export async function chargePointsAction(fd: FormData): Promise<void> {
+  const user = await requireAdmin();
+  startCharge(user.id, fd, "/admin/campaigns/budget");
+}
+
+// === 구매자 포인트 충전 -> Mock 결제 ==========================
+export async function chargeBuyerPointsAction(fd: FormData): Promise<void> {
+  const user = await requireBuyer();
+  startCharge(user.id, fd, "/buyer/points");
 }

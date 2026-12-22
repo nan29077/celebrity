@@ -4,7 +4,10 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { purchaseShortsMarketAction } from "@/lib/actions/shorts-market-actions";
-import type { ShortsMarketItem } from "@/lib/schema";
+import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
+import { OpenVideoButton } from "@/components/open-video-button";
+import { Heart } from "lucide-react";
+import type { Role, ShortsMarketItem } from "@/lib/schema";
 
 // ── 아이콘 ──────────────────────────────────────────────────────────────────
 function ArrowLeftIcon() {
@@ -27,15 +30,6 @@ function EyeIcon() {
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
       <circle cx="12" cy="12" r="3"/>
-    </svg>
-  );
-}
-function DownloadIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-      <polyline points="7 10 12 15 17 10"/>
-      <line x1="12" y1="15" x2="12" y2="3"/>
     </svg>
   );
 }
@@ -64,8 +58,7 @@ function formatViews(n: number) {
 }
 
 // ── 구매 모달 ────────────────────────────────────────────────────────────────
-function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () => void }) {
-  const [purchased, setPurchased] = useState(false);
+function PurchaseModal({ item, role, purchaseId, onClose }: { item: ShortsMarketItem; role: Role | null; purchaseId: string | null; onClose: () => void }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -74,37 +67,26 @@ function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () 
       const fd = new FormData();
       fd.set("id", item.id);
       const result = await purchaseShortsMarketAction({ ok: false, message: "" }, fd);
-      if (result.ok) {
-        setPurchased(true);
-      } else {
-        setError(result.message ?? "구매에 실패했습니다.");
-      }
+      setError(result.ok ? null : result.message ?? "구매에 실패했습니다.");
     });
   }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl">
-        <button onClick={onClose} className="absolute right-4 top-4 text-gray-600 hover:text-accent-700">
+        <button aria-label="닫기" onClick={onClose} className="absolute right-4 top-4 text-gray-600 hover:text-accent-700">
           <XIcon />
         </button>
 
-        {purchased ? (
+        {purchaseId ? (
           <div className="flex flex-col items-center gap-4 py-4 text-center">
             <CheckCircleIcon />
             <h2 className="text-xl font-bold text-gray-900">구매 완료!</h2>
-            <p className="text-sm text-gray-500">
-              결제가 완료되었습니다. 아래 버튼으로 영상을 다운로드하세요.
+            <p className="break-keep text-sm text-gray-500">
+              아래 버튼으로 원본 영상을 여세요. 구매한 영상은 내 계정에도 보관됩니다.
             </p>
-            <a
-              href={item.youtube_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-6 py-3 font-semibold text-white"
-            >
-              <DownloadIcon />
-              영상 다운로드
-            </a>
+            <OpenVideoButton id={purchaseId} available className="mt-2 px-6 py-3" />
+            {role === "buyer" && <Link href="/buyer/purchases" className="text-sm font-semibold text-accent-700">구매 내역 보기</Link>}
           </div>
         ) : (
           <>
@@ -119,7 +101,8 @@ function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () 
                 {formatPrice(item.price)}
               </span>
             </div>
-            {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+            {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+            {error && role === "buyer" && <Link href="/buyer/points" className="mt-1 inline-block text-sm font-semibold text-accent-700">포인트 충전하기</Link>}
             <div className="mt-6 flex gap-3">
               <button
                 onClick={onClose}
@@ -143,7 +126,12 @@ function PurchaseModal({ item, onClose }: { item: ShortsMarketItem; onClose: () 
 }
 
 // ── 메인 클라이언트 컴포넌트 ────────────────────────────────────────────────
-export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
+export function ShortsDetailClient({ item, role, purchaseId, wished }: {
+  item: ShortsMarketItem;
+  role: Role | null;
+  purchaseId: string | null;
+  wished: boolean;
+}) {
   const [showModal, setShowModal] = useState(false);
 
   return (
@@ -217,19 +205,35 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
                   {formatPrice(item.price)}
                 </span>
               </div>
-              <button
-                onClick={() => setShowModal(true)}
-                className="mt-4 w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 font-semibold text-white transition hover:opacity-90"
-              >
-                구매하기
-              </button>
+              {purchaseId ? (
+                <OpenVideoButton id={purchaseId} available className="mt-4 w-full py-3" />
+              ) : role ? (
+                <button
+                  onClick={() => setShowModal(true)}
+                  className="mt-4 w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 font-semibold text-white transition hover:opacity-90"
+                >
+                  구매하기
+                </button>
+              ) : (
+                <Link href="/login" className="mt-4 block w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 text-center font-semibold text-white">
+                  로그인하고 구매하기
+                </Link>
+              )}
+              {role === "buyer" && (
+                <form action={toggleWishlistAction} className="mt-2">
+                  <input type="hidden" name="id" value={item.id} />
+                  <button aria-pressed={wished} className="flex w-full items-center justify-center gap-2 rounded-xl border border-accent-200 bg-white py-3 text-sm font-semibold text-accent-700">
+                    <Heart size={16} fill={wished ? "currentColor" : "none"} />{wished ? "찜 해제" : "찜하기"}
+                  </button>
+                </form>
+              )}
             </div>
           </div>
         </div>
       </div>
 
       {showModal && (
-        <PurchaseModal item={item} onClose={() => setShowModal(false)} />
+        <PurchaseModal item={item} role={role} purchaseId={purchaseId} onClose={() => setShowModal(false)} />
       )}
     </div>
   );

@@ -58,14 +58,14 @@ function revalidateAll() {
   revalidatePath("/admin/payments");
 }
 
-function currentPayer(): Profile | null {
-  const u = getCurrentUser();
+async function currentPayer(): Promise<Profile | null> {
+  const u = await getCurrentUser();
   if (!u || !ALLOWED_ROLES.includes(u.role) || u.status !== "active") return null;
   return u;
 }
 
-function currentAdmin(): Profile | null {
-  const u = getCurrentUser();
+async function currentAdmin(): Promise<Profile | null> {
+  const u = await getCurrentUser();
   return u && u.role === "admin" ? u : null;
 }
 
@@ -173,7 +173,7 @@ export async function createBankTransferOrderAction(input: {
   cash_receipt_identifier?: string | null;
   memo?: string | null;
 }): Promise<ServicePaymentResult<OrderSummary>> {
-  const user = currentPayer();
+  const user = await currentPayer();
   if (!user) return { ok: false, message: "결제 권한이 없습니다. 다시 로그인해주세요." };
 
   const parsed = bankSchema.safeParse(input);
@@ -309,7 +309,7 @@ function recordPinFailure(userId: string, pin: string) {
 }
 
 export async function verifyGiftCardPinAction(pin: string): Promise<ServicePaymentResult<GiftCardView>> {
-  const user = currentPayer();
+  const user = await currentPayer();
   if (!user) return { ok: false, message: "결제 권한이 없습니다. 다시 로그인해주세요." };
   const db0 = snapshot();
   const settings = getServicePaymentSettings(db0);
@@ -397,7 +397,7 @@ export async function payWithGiftCardsAction(input: {
   gift_card_ids: string[];
   memo?: string | null;
 }): Promise<ServicePaymentResult<OrderSummary>> {
-  const user = currentPayer();
+  const user = await currentPayer();
   if (!user) return { ok: false, message: "결제 권한이 없습니다. 다시 로그인해주세요." };
 
   const calc = computeServiceItems(input.selections);
@@ -526,7 +526,7 @@ export interface PurchasedGiftCard extends GiftCardView {
 }
 
 export async function purchaseGiftCardAction(input: { brand: string; amount: number }): Promise<ServicePaymentResult<PurchasedGiftCard>> {
-  const user = currentPayer();
+  const user = await currentPayer();
   if (!user) return { ok: false, message: "결제 권한이 없습니다. 다시 로그인해주세요." };
   const db0 = snapshot();
   const settings = getServicePaymentSettings(db0);
@@ -613,7 +613,7 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
 
 // --- 이용자 주문 취소 --------------------------------------------------------
 export async function cancelMyServiceOrderAction(orderId: string): Promise<ServicePaymentResult> {
-  const user = currentPayer();
+  const user = await currentPayer();
   if (!user) return { ok: false, message: "권한이 없습니다." };
   const order0 = snapshot().service_orders.find((o) => o.id === orderId);
   if (!order0 || order0.user_id !== user.id) return { ok: false, message: "주문을 찾을 수 없습니다." };
@@ -632,7 +632,7 @@ export async function cancelMyServiceOrderAction(orderId: string): Promise<Servi
 // 관리자
 // ===========================================================================
 export async function adminConfirmDepositAction(orderId: string, amount?: number): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const r = tx((db) => {
     ensureServicePaymentCollections(db);
@@ -647,7 +647,7 @@ export async function adminConfirmDepositAction(orderId: string, amount?: number
 }
 
 export async function adminCancelServiceOrderAction(orderId: string, reason: string): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const o0 = snapshot().service_orders.find((x) => x.id === orderId);
   if (o0?.method === "bank_transfer" && o0.status === "awaiting_deposit") {
@@ -663,7 +663,7 @@ export async function adminCancelServiceOrderAction(orderId: string, reason: str
 }
 
 export async function adminRefundServiceOrderAction(orderId: string, reason: string): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const o0 = snapshot().service_orders.find((x) => x.id === orderId);
   if (!o0) return { ok: false, message: "주문을 찾을 수 없습니다." };
@@ -681,7 +681,7 @@ export async function adminRefundServiceOrderAction(orderId: string, reason: str
 
 /** 견적 확정 → 계좌이체 입금대기 주문으로 전환 */
 export async function adminQuoteServiceOrderAction(orderId: string, amount: number, memo: string): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const amt = Math.floor(Number(amount));
   if (!Number.isFinite(amt) || amt <= 0 || amt > MAX_ORDER_TOTAL) return { ok: false, message: "견적 금액을 확인하세요." };
@@ -728,7 +728,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
 }
 
 export async function adminIssueGiftCardsAction(input: { brand: string; amount: number; count: number }): Promise<ServicePaymentResult<{ pin: string; pin_masked: string }[]>> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const amount = Math.floor(Number(input.amount));
   const count = Math.floor(Number(input.count));
@@ -771,7 +771,7 @@ export async function adminIssueGiftCardsAction(input: { brand: string; amount: 
 }
 
 export async function adminVoidGiftCardAction(cardId: string): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const r = tx((db) => {
     const c = db.gift_cards?.find((g) => g.id === cardId);
@@ -799,7 +799,7 @@ const settingsSchema = z.object({
 });
 
 export async function adminSaveServicePaymentSettingsAction(input: ServicePaymentSettings): Promise<ServicePaymentResult> {
-  const admin = currentAdmin();
+  const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "입력값을 확인하세요." };

@@ -4,15 +4,15 @@ import { revalidatePath } from "next/cache";
 import { requireApiRole } from "@/lib/api-auth";
 
 export async function POST(req: NextRequest) {
-  const auth = requireApiRole("admin");
+  const auth = await requireApiRole("admin");
   if (!auth.ok) return auth.res;
 
-  const db = getDb();
   const { video_id, action } = (await req.json()) as {
     video_id: string;
     action: "approve" | "reject";
   };
 
+  const db = getDb();
   const video = db.videos?.find((v) => v.id === video_id);
   if (!video) {
     return NextResponse.json({ error: "not found" }, { status: 404 });

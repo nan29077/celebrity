@@ -6,8 +6,8 @@ import { defaultCafe24Settings } from "@/lib/seed";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminCafe24Page() {
-  requireRole("admin");
+export default async function AdminCafe24Page() {
+  await requireRole("admin");
   const db = getDb();
   const settings = db.settings.cafe24 ?? defaultCafe24Settings();
   const defaultCommission = db.settings.shorts_commerce_default_commission_rate ?? 10;

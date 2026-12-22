@@ -19,9 +19,9 @@ const syncTone: Record<string, "gray" | "yellow" | "green" | "red"> = {
   not_synced: "gray", pending: "yellow", synced: "green", failed: "red",
 };
 
-export default function AdminProductsPage() {
+export default async function AdminProductsPage() {
   const db = getDb();
-  requireRole("admin");
+  await requireRole("admin");
   const products = [...db.products].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
   const cats = db.product_categories;
   const status = cafe24StatusSummary(db.settings.cafe24);

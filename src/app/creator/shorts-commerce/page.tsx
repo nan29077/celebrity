@@ -8,8 +8,8 @@ import { IconInfo } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
-export default function CreatorShortsCommercePage() {
-  const user = requireRole("creator");
+export default async function CreatorShortsCommercePage() {
+  const user = await requireRole("creator");
   const db = getDb();
 
   const products = db.products.filter(isSellable);

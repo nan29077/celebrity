@@ -8,8 +8,8 @@ import { AiStorySettingsForm } from "@/components/commerce/ai-story-settings-for
 
 export const dynamic = "force-dynamic";
 
-export default function AdminAiStoryPage() {
-  requireRole("admin");
+export default async function AdminAiStoryPage() {
+  await requireRole("admin");
   const db = getDb();
   const settings = db.settings.ai_story ?? defaultAiStorySettings();
   const stories = db.ad_campaigns.filter((c) => c.campaign_type === "story_creation");

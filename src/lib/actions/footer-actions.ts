@@ -8,7 +8,7 @@ import type { ShortsMarketFooterSocialLink } from "../schema";
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
 export async function updateShortsMarketFooterAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
 
   // 소셜 링크 파싱 (platform_0, url_0, label_0 … 형식)
   const social_links: ShortsMarketFooterSocialLink[] = [];

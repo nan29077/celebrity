@@ -5,8 +5,8 @@ import { NewCampaignForm } from "@/components/forms/new-campaign-form";
 
 export const dynamic = "force-dynamic";
 
-export default function NewCampaignPage() {
-  const user = requireAdmin();
+export default async function NewCampaignPage() {
+  const user = await requireAdmin();
   const db = getDb();
   const pw = db.point_wallets.find((p) => p.advertiser_id === user.id);
   const rates = db.settings.distribution_rates.map((r) => ({

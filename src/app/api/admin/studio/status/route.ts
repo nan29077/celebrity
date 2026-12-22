@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import { requireApiRole } from "@/lib/api-auth";
 
 export async function GET() {
-  const auth = requireApiRole("admin");
+  const auth = await requireApiRole("admin");
   if (!auth.ok) return auth.res;
 
   const db = getDb();

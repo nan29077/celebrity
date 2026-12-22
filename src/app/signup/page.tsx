@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, Suspense } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { AccountCard } from "@/components/layout/account-card";
 import { signupAction } from "@/lib/actions/auth-actions";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import s from "../auth.module.css";
 
 const roles = [
@@ -16,13 +16,13 @@ const roles = [
 
 function SignupForm() {
   const params = useSearchParams();
-  const [state, action] = useFormState(signupAction, initialActionState);
+  const [state, action] = useActionState(signupAction, initialActionState);
   const [role, setRole] = useState(roles.find(([key]) => key === params.get("role")) ?? roles[0]);
   const required = role[0] === "creator";
   return (
     <AccountCard>
       <h1>회원가입</h1>
-      <form action={action} className={s.form}>
+      <form action={action} ref={keepInput} className={s.form}>
         <fieldset>
           <legend>회원 유형</legend>
           <div className={s.tabs}>

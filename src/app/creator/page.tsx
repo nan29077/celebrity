@@ -20,8 +20,8 @@ const toneClass: Record<string, string> = {
   purple: "bg-purple-50 text-purple-700",
 };
 
-export default function CreatorDashboard() {
-  const user = requireRole("creator");
+export default async function CreatorDashboard() {
+  const user = await requireRole("creator");
   const db = getDb();
 
   const w = db.wallets.find((x) => x.user_id === user.id) ?? {

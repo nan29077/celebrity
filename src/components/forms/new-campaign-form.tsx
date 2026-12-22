@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { createCampaignAction } from "@/lib/actions/campaign-actions";
 import { Card, Field, Input, Textarea, Select, Button } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { PLATFORM_LABELS, type SocialPlatform } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatPoint } from "@/lib/money";
@@ -277,7 +277,7 @@ export function NewCampaignForm({
   balance: number;
   videoPricingTiers?: VideoTier[];
 }) {
-  const [state, formAction] = useFormState(createCampaignAction, initialActionState);
+  const [state, formAction] = useActionState(createCampaignAction, initialActionState);
   const [step, setStep] = useState(1);
 
   // Step 1
@@ -413,7 +413,7 @@ export function NewCampaignForm({
     <div>
       <StepIndicator current={step} />
       <Card>
-        <form action={formAction} className="space-y-5">
+        <form action={formAction} ref={keepInput} className="space-y-5">
           {/* Hidden fields */}
           <input type="hidden" name="title" value={title} />
           <input type="hidden" name="description" value={description} />

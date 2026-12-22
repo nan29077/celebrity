@@ -16,8 +16,9 @@ import { AdminCampaignComments } from "@/components/campaigns/admin-campaign-com
 
 export const dynamic = "force-dynamic";
 
-export default function AdminCampaignsPage({ searchParams }: { searchParams: { status?: string } }) {
-  const user = requireRole("admin");
+export default async function AdminCampaignsPage(props: { searchParams: Promise<{ status?: string; error?: string }> }) {
+  const searchParams = await props.searchParams;
+  const user = await requireRole("admin");
   const db = getDb();
   const all = db.ad_campaigns;
   const tabs = [
@@ -43,6 +44,7 @@ export default function AdminCampaignsPage({ searchParams }: { searchParams: { s
           <LinkButton href="/admin/campaigns/manage" variant="outline">참여자·결과물 검수</LinkButton>
           <LinkButton href="/admin/campaigns/new">광고 등록</LinkButton>
         </div>} />
+      {searchParams.error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error.slice(0, 100)}</p>}
       <nav aria-label="광고 상태" className="flex flex-wrap gap-2">
         {tabs.map(tab => (
           <Link key={tab.key} aria-current={tab === selected ? "page" : undefined} href={"/admin/campaigns?status=" + tab.key}

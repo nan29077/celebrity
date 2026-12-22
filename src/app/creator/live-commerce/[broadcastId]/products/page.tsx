@@ -5,12 +5,13 @@ import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { addProductToBroadcastAction, removeProductFromBroadcastAction } from "@/lib/actions/live-actions";
 
-export default function BroadcastProductsPage({
-  params,
-}: {
-  params: { broadcastId: string };
-}) {
-  const user = requireRole("creator");
+export default async function BroadcastProductsPage(
+  props: {
+    params: Promise<{ broadcastId: string }>;
+  }
+) {
+  const params = await props.params;
+  const user = await requireRole("creator");
   const db = getDb();
 
   const broadcast = db.live_broadcasts?.find(

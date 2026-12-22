@@ -12,8 +12,9 @@ function kst(iso: string | null | undefined): string | null {
   return new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
 }
 
-export default function AdminServicePaymentsPage({ searchParams }: { searchParams?: { q?: string } }) {
-  requireAdmin();
+export default async function AdminServicePaymentsPage(props: { searchParams?: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
+  await requireAdmin();
   const db = getDb();
   ensureServicePaymentCollections(db);
   const settings = getServicePaymentSettings(db);

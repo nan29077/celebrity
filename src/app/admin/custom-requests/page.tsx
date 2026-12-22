@@ -1,7 +1,9 @@
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import type { CustomRequestStatus } from "@/lib/schema";
-import { approveCustomRequestAction, rejectCustomRequestAction } from "@/lib/actions/custom-request-actions";
+import { SubmitButton } from "@/components/form";
+import { linkedRequest } from "@/lib/custom-requests";
+import { approveCustomRequestAction, cancelCustomRequestAction, rejectCustomRequestAction } from "@/lib/actions/custom-request-actions";
 import { PageHeader, Card } from "@/components/ui";
 
 const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }> = {
@@ -22,12 +24,13 @@ const FILTER_OPTIONS = [
   { value: "completed",   label: "완료" },
 ];
 
-export default function AdminCustomRequestsPage({
-  searchParams,
-}: {
-  searchParams: { filter?: string };
-}) {
-  requireRole("admin");
+export default async function AdminCustomRequestsPage(
+  props: {
+    searchParams: Promise<{ filter?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  await requireRole("admin");
   const db = getDb();
   const filter = searchParams.filter ?? "all";
 
@@ -93,6 +96,8 @@ export default function AdminCustomRequestsPage({
         <div className="space-y-3">
           {all.map((req) => {
             const cfg = STATUS_CONFIG[req.status];
+            const linked = linkedRequest(db, req.id);
+            const applicantCount = linked ? db.custom_video_applications.filter((a) => a.request_id === linked.id).length : req.applicantCount ?? 0;
             const buyer = db.profiles?.find((p) => p.id === req.buyerId);
             const deadline = req.deadline ? new Date(req.deadline).toLocaleDateString("ko-KR") : "-";
             const created  = new Date(req.createdAt).toLocaleDateString("ko-KR");
@@ -165,7 +170,7 @@ export default function AdminCustomRequestsPage({
                       await approveCustomRequestAction(req.id);
                     }}>
                       <button type="submit" className="rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 transition">
-                        승인
+                        승인하고 공개
                       </button>
                     </form>
                     <div className="ml-auto flex items-center gap-1 text-xs text-gray-600">
@@ -173,8 +178,21 @@ export default function AdminCustomRequestsPage({
                         <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/>
                         <path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/>
                       </svg>
-                      신청자 {req.applicantCount ?? 0}명
+                      신청자 {applicantCount}명
                     </div>
+                  </div>
+                )}
+                {(req.status === "approved" || (req.status === "in_progress" && linked)) && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3">
+                    {!linked && (
+                      <form action={approveCustomRequestAction.bind(null, req.id)}>
+                        <SubmitButton size="sm">크리에이터에게 공개</SubmitButton>
+                      </form>
+                    )}
+                    <form action={cancelCustomRequestAction.bind(null, req.id)}>
+                      <SubmitButton size="sm" variant="outline">{linked?.escrow_amount ? "취소하고 작업비 환불" : "의뢰 취소"}</SubmitButton>
+                    </form>
+                    <span className="ml-auto text-xs text-gray-600">신청자 {applicantCount}명</span>
                   </div>
                 )}
               </Card>

@@ -24,11 +24,12 @@ const tone: Record<string, string> = {
   purple: "bg-purple-100 text-purple-700",
 };
 
-export default function MemberDetailPage({
-  params,
-}: {
-  params: { id: string };
-}) {
+export default async function MemberDetailPage(
+  props: {
+    params: Promise<{ id: string }>;
+  }
+) {
+  const params = await props.params;
   const db = getDb();
   const member = db.profiles.find((p) => p.id === params.id && p.role !== "admin");
   if (!member) notFound();
@@ -350,7 +351,7 @@ export default function MemberDetailPage({
             <Card>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
                 <IconBuilding size={15} className="text-accent-600" />
-                하위 대행사
+                이전 하위 계정
               </h3>
               {db.profiles.filter((p) => p.parent_advertiser_id === member.id).map((a) => (
                 <Link key={a.id} href={`/admin/members/${a.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-gray-50">

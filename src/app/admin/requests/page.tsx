@@ -1,10 +1,10 @@
 import { getDb } from "@/lib/db";
-import { PageHeader, EmptyState, Badge } from "@/components/ui";
+import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { PLATFORM_LABELS } from "@/lib/schema";
-import { reviewDeliveryAction } from "@/lib/actions/request-actions";
+import { acceptApplicationAction, reviewDeliveryAction } from "@/lib/actions/request-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +54,7 @@ export default function AdminRequestsPage() {
       ) : (
         requests.map((r) => {
           const deliveries = db.custom_video_deliveries.filter((d) => d.request_id === r.id).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+          const applications = db.custom_video_applications.filter((a) => a.request_id === r.id && a.status === "applied");
           const deadline = r.deadline ?? r.due_date;
           const statusColor = STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600";
           const statusLabel = STATUS_LABELS[r.status] ?? r.status;
@@ -77,7 +78,7 @@ export default function AdminRequestsPage() {
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-sm text-gray-500">예산</div>
-                  <div className="text-lg font-bold text-accent-600">{formatKRW(r.budget)}</div>
+                  <div className="text-lg font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
                 </div>
               </div>
 
@@ -119,6 +120,23 @@ export default function AdminRequestsPage() {
                 </div>
               )}
 
+              {/* 신청자. 맞춤 의뢰는 작업비를 내는 구매자가 직접 고른다. */}
+              {r.status === "open" && applications.length > 0 && (
+                <div className="mt-4 space-y-2 border-t border-gray-100 pt-3">
+                  <div className="text-sm font-semibold text-gray-700">신청자 ({applications.length})</div>
+                  {applications.map((a) => (
+                    <form key={a.id} action={acceptApplicationAction} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 px-4 py-3 text-sm">
+                      <input type="hidden" name="application_id" value={a.id} />
+                      <div className="min-w-0 flex-1">
+                        <strong>{nameOf(db, a.creator_id)}</strong> · {formatKRW(a.proposed_price ?? r.budget)}
+                        <p className="break-words text-gray-600">{a.proposal_message}</p>
+                      </div>
+                      {r.custom_request_id ? <span className="text-xs text-gray-600">구매자 선정 대기</span> : <SubmitButton size="sm">선정</SubmitButton>}
+                    </form>
+                  ))}
+                </div>
+              )}
+
               {/* Deliveries */}
               {deliveries.length > 0 && (
                 <div className="mt-4 border-t border-gray-100 pt-3">
@@ -140,7 +158,7 @@ export default function AdminRequestsPage() {
                           )}
                           {d.message && <p className="text-xs text-gray-500 mt-0.5">{d.message}</p>}
                         </div>
-                        {d.status === "submitted" && (
+                        {d.status === "submitted" && r.status === "submitted" && (
                           <div className="flex gap-1 shrink-0">
                             <form action={reviewDeliveryAction}>
                               <input type="hidden" name="delivery_id" value={d.id} />

@@ -8,23 +8,23 @@ import type { Profile, Role } from "./schema";
 // ===========================================================================
 
 /** 현재 로그인 사용자 (없으면 null) */
-export function getCurrentUser(): Profile | null {
-  const uid = getSessionUserId();
+export async function getCurrentUser(): Promise<Profile | null> {
+  const uid = await getSessionUserId();
   if (!uid) return null;
   const db = getDb();
   return db.profiles.find((p) => p.id === uid && p.role !== "advertiser" && p.status !== "withdrawn" && p.status !== "suspended") ?? null;
 }
 
 /** 로그인 필수. 미로그인 시 /login 으로 리다이렉트 */
-export function requireUser(): Profile {
-  const user = getCurrentUser();
+export async function requireUser(): Promise<Profile> {
+  const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
 }
 
 /** 특정 역할 필수. 권한 없으면 /unauthorized */
-export function requireRole(...roles: Role[]): Profile {
-  const user = requireUser();
+export async function requireRole(...roles: Role[]): Promise<Profile> {
+  const user = await requireUser();
   if (!roles.includes(user.role)) redirect("/unauthorized");
   // 활성 상태가 아니면(가입비 결제 대기 등) 결제 안내 페이지로
   if (user.status === "pending") redirect("/payment/activate");
@@ -33,11 +33,11 @@ export function requireRole(...roles: Role[]): Profile {
 }
 
 /** 관리자 전용 */
-export function requireAdmin(): Profile {
-  return requireRole("admin");
+export async function requireAdmin(): Promise<Profile> {
+  return await requireRole("admin");
 }
 
 /** 구매자 전용 */
-export function requireBuyer(): Profile {
-  return requireRole("buyer");
+export async function requireBuyer(): Promise<Profile> {
+  return await requireRole("buyer");
 }

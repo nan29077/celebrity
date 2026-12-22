@@ -1,8 +1,8 @@
 "use client";
 
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { createProductAction } from "@/lib/actions/commerce-actions";
 import type { CategoryNode } from "@/lib/commerce";
 
@@ -15,10 +15,10 @@ export function AdminProductForm({
   defaultCommission: number;
   cafe24Configured: boolean;
 }) {
-  const [state, action] = useFormState(createProductAction, initialActionState);
+  const [state, action] = useActionState(createProductAction, initialActionState);
 
   return (
-    <form action={action} className="space-y-6">
+    <form action={action} ref={keepInput} className="space-y-6">
       {/* 기본 정보 */}
       <Card>
         <h2 className="mb-4 text-base font-bold">기본 정보</h2>

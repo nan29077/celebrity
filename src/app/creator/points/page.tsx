@@ -7,8 +7,8 @@ import { PayoutForm } from "@/components/forms/payout-form";
 
 export const dynamic = "force-dynamic";
 
-export default function CreatorPointsPage() {
-  const user = requireRole("creator");
+export default async function CreatorPointsPage() {
+  const user = await requireRole("creator");
   const db = getDb();
 
   // 지갑 잔액

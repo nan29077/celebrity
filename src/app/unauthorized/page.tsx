@@ -5,8 +5,8 @@ import { LinkButton } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { roleHome } from "@/lib/routes";
 
-export default function UnauthorizedPage() {
-  const user = getCurrentUser();
+export default async function UnauthorizedPage() {
+  const user = await getCurrentUser();
   if (user?.role === "buyer") redirect("/shorts-market");
 
   return (

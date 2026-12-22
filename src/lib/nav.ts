@@ -11,12 +11,12 @@ export function navForRole(role: Role): NavItem[] {
   if (role === "buyer") {
     return [
       { href: "/buyer/mypage", label: "대시보드", icon: "IconUser", group: "내 계정" },
-      { href: "/buyer/points", label: "포인트 내역", icon: "IconGem" },
+      { href: "/buyer/points", label: "포인트 충전·내역", icon: "IconGem" },
       { href: "/buyer/purchases", label: "영상 구매 내역", icon: "IconFilm", group: "구매" },
-      { href: "/buyer/downloads", label: "다운로드 가능 영상", icon: "IconDownload" },
+      { href: "/buyer/downloads", label: "구매 영상 열기", icon: "IconDownload" },
       { href: "/buyer/custom-requests", label: "영상 제작 의뢰", icon: "IconClipboard", group: "의뢰" },
       { href: "/buyer/wishlist", label: "찜한 영상", icon: "IconHeart", group: "기타" },
-      { href: "/buyer/inquiries", label: "문의 내역", icon: "IconMessageSquare" },
+      { href: "/buyer/inquiries", label: "문의하기", icon: "IconMessageSquare" },
     ];
   }
   switch (role) {
@@ -34,7 +34,8 @@ export function navForRole(role: Role): NavItem[] {
         { href: "/admin/custom-requests", label: "맞춤 의뢰 (숏폼마켓)", icon: "IconClipboard", group: "숏폼마켓" },
         { href: "/admin/products", label: "상품 관리", icon: "IconPackage", group: "쇼핑몰 관리" },
         { href: "/admin/products/orders", label: "쇼츠 판매/발주", icon: "IconReceipt" },
-        { href: "/admin/members", label: "회원 관리", icon: "IconUsers", group: "회원 & 재무" },
+        { href: "/admin/inquiries", label: "구매자 문의", icon: "IconMessageSquare", group: "회원 & 재무" },
+        { href: "/admin/members", label: "회원 관리", icon: "IconUsers" },
         { href: "/admin/points", label: "전체 포인트 내역", icon: "IconGem" },
         { href: "/admin/payments", label: "결제 내역", icon: "IconCreditCard" },
         { href: "/admin/service-payments", label: "서비스 이용대금", icon: "IconReceipt" },
@@ -53,6 +54,7 @@ export function navForRole(role: Role): NavItem[] {
         { href: "/creator", label: "대시보드", icon: "IconDashboard", group: "대시보드" },
         { href: "/creator/videos", label: "영상 판매", icon: "IconFilm", group: "콘텐츠" },
         { href: "/creator/shorts-market", label: "내 숏폼", icon: "IconVideo" },
+        { href: "/creator/requests", label: "제작 의뢰", icon: "IconClipboard" },
         { href: "/creator/campaigns", label: "캠페인", icon: "IconMegaphone", group: "마케팅" },
         { href: "/creator/shorts-commerce", label: "쇼츠 커머스", icon: "IconShoppingBag" },
         { href: "/creator/live-commerce", label: "라이브커머스", icon: "IconRss" },

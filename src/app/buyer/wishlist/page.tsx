@@ -2,12 +2,17 @@ import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
 
-export default function BuyerWishlistPage() {
-  const user = requireRole("buyer");
+export default async function BuyerWishlistPage() {
+  const user = await requireRole("buyer");
   const db = getDb();
   const wishlists = (db.buyer_wishlists ?? []).filter((w) => w.buyer_id === user.id);
-  const videos = wishlists.map((w) => db.videos?.find((v) => v.id === w.video_id)).filter(Boolean);
+  const videos = wishlists.flatMap(({ video_id: id }) => {
+    const item = db.shorts_market_items?.find((i) => i.id === id && i.status === "approved");
+    const video = item ?? db.videos?.find((v) => v.id === id);
+    return video ? [{ id, title: video.title, price: video.price, thumbnail: video.thumbnail_url, market: !!item }] : [];
+  });
 
   return (
     <section>
@@ -33,16 +38,26 @@ export default function BuyerWishlistPage() {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {videos.map((video) => video && (
-              <div key={video.id} className="rounded-xl bg-white border border-gray-100 shadow-sm overflow-hidden">
-
-                <MediaImage src={video.thumbnail_url ?? undefined} alt={video.title} className="h-28 w-full object-cover" />
-                <div className="p-3">
-                  <p className="text-xs font-semibold text-gray-800 line-clamp-2">{video.title}</p>
-                  <p className="mt-1 text-xs font-bold text-accent-600">{video.price.toLocaleString()}원</p>
+            {videos.map((video) => {
+              const card = (
+                <>
+                  <MediaImage src={video.thumbnail} alt={video.title} className="h-28 w-full object-cover" />
+                  <div className="p-3">
+                    <p className="text-xs font-semibold text-gray-800 line-clamp-2">{video.title}</p>
+                    <p className="mt-1 text-xs font-bold text-accent-600">{video.price.toLocaleString()}원</p>
+                  </div>
+                </>
+              );
+              return (
+                <div key={video.id} className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+                  {video.market ? <Link href={`/shorts-market/${video.id}`} className="block">{card}</Link> : card}
+                  <form action={toggleWishlistAction} className="border-t border-gray-100">
+                    <input type="hidden" name="id" value={video.id} />
+                    <button className="w-full py-2.5 text-xs font-semibold text-gray-600 hover:text-accent-700">찜 해제</button>
+                  </form>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

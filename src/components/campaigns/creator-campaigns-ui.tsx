@@ -1,5 +1,6 @@
 "use client";
 
+import { canSubmitWork } from "@/lib/participation-rules";
 import { useState, useTransition } from "react";
 import type { AdCampaign, CampaignParticipation, CampaignComment, CampaignDirectMessage } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
@@ -81,16 +82,16 @@ function statusLabel(status: CampaignParticipation["status"]): string {
   return map[status] ?? status;
 }
 
-function statusGuidance(status: CampaignParticipation["status"]): string {
-  switch (status) {
+function statusGuidance(p: CampaignParticipation): string {
+  switch (p.status) {
     case "applied": return "운영팀 선발 심사 중입니다";
     case "accepted": return "선발 완료! 아래 버튼으로 작업물을 제출해주세요";
     case "video_submitted":
     case "deploy_submitted": return "제출 완료. 운영팀 검토 중입니다";
-    case "video_approved":
+    case "video_approved": return "영상 승인 완료! 제작비 정산을 기다려 주세요";
     case "deploy_approved": return "승인 완료! 수익이 지급됩니다";
     case "video_rejected":
-    case "deploy_rejected": return "반려됨 — 재제출 가능합니다";
+    case "deploy_rejected": return canSubmitWork(p) ? "반려되었습니다. 수정해서 다시 제출해 주세요" : "이번 캠페인에는 선발되지 않았습니다";
     case "completed": return "완료! 수익이 지갑에 적립되었습니다";
     default: return "";
   }
@@ -512,12 +513,12 @@ export function CreatorCampaignsUI({
           </div>
         </div>
         <Stepper currentStep={step} rejected={isRejected} />
-        {statusGuidance(participation.status) && (
+        {statusGuidance(participation) && (
           <div className={[
             "mt-2 rounded-lg px-3 py-1.5 text-xs font-medium",
             isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
           ].join(" ")}>
-            {statusGuidance(participation.status)}
+            {statusGuidance(participation)}
           </div>
         )}
       </div>
@@ -767,12 +768,12 @@ export function CreatorCampaignsUI({
                   {statusLabel(participation.status)}
                 </div>
                 <Stepper currentStep={step} rejected={!!isRejected} />
-                {statusGuidance(participation.status) && (
+                {statusGuidance(participation) && (
                   <div className={[
                     "mt-2 rounded-lg px-3 py-1.5 text-xs font-medium",
                     isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
                   ].join(" ")}>
-                    {statusGuidance(participation.status)}
+                    {statusGuidance(participation)}
                   </div>
                 )}
                 {participation.rejection_reason && (
@@ -784,7 +785,7 @@ export function CreatorCampaignsUI({
               </div>
             )}
 
-            {participation && ptype === "video_production" && (participation.status === "accepted" || participation.status === "video_rejected") && (
+            {participation && ptype === "video_production" && canSubmitWork(participation) && (
               <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
                 <div className="text-sm font-semibold text-accent-800">영상 제출하기</div>
                 <input
@@ -890,11 +891,7 @@ export function CreatorCampaignsUI({
               );
             })()}
 
-            {participation && (
-              participation.status === "video_approved" ||
-              participation.status === "deploy_rejected" ||
-              (ptype === "deploy" && participation.status === "accepted")
-            ) && (
+            {participation && ptype === "deploy" && canSubmitWork(participation) && (
               <div className={[
                 "rounded-xl border p-4 space-y-3",
                 participation.status === "deploy_rejected"
@@ -1030,7 +1027,8 @@ export function CreatorCampaignsUI({
       </div>
 
       {/* 모달 */}
-      <Modal />
+      {/* 컴포넌트로 만들면 입력할 때마다 다시 마운트되어 커서가 사라진다. */}
+      {Modal()}
 
       {/* 탭 콘텐츠 */}
       {tab === "available" ? (

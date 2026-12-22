@@ -1,49 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb, saveDb } from "@/lib/db";
-import { requireApiRole, forbidden } from "@/lib/api-auth";
+import { tx } from "@/lib/db";
+import { deliverRequest } from "@/lib/custom-requests";
+import { isWebUrl } from "@/lib/participation";
+import { requireApiRole } from "@/lib/api-auth";
+import { UPLOAD_PATH } from "@/lib/uploads";
 
-export async function POST(
-  req: NextRequest,
-  { params }: { params: { id: string } }
-) {
+const ERRORS = {
+  missing: ["의뢰를 찾을 수 없습니다.", 404],
+  forbidden: ["이 의뢰에 배정된 크리에이터가 아닙니다.", 403],
+  closed: ["지금은 결과물을 제출할 수 없는 상태입니다.", 409],
+} as const;
+
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   // 납품 제출은 크리에이터 본인만. 행위자는 세션에서 읽는다.
-  const auth = requireApiRole("creator");
+  const auth = await requireApiRole("creator");
   if (!auth.ok) return auth.res;
-  const creator_id = auth.user.id;
-
-  const db = getDb();
-  const { id } = params;
-  const body = await req.json();
-  const { video_url, message } = body;
-
-  const request = db.custom_video_requests.find((r) => r.id === id);
-  if (!request) {
-    return NextResponse.json({ error: "의뢰를 찾을 수 없습니다" }, { status: 404 });
+  const { id } = await props.params;
+  const { video_url, message } = await req.json().catch(() => ({}));
+  if (!isWebUrl(video_url) && !(typeof video_url === "string" && UPLOAD_PATH.test(video_url))) {
+    return NextResponse.json({ error: "영상 파일을 올리거나 http 또는 https로 시작하는 링크를 입력해 주세요." }, { status: 400 });
   }
 
-  // 배정된 크리에이터가 있으면 본인만 제출 가능
-  if (request.assigned_creator_id && request.assigned_creator_id !== creator_id) {
-    return forbidden("이 의뢰에 배정된 크리에이터가 아닙니다.");
+  const result = tx((db) => deliverRequest(db, auth.user, id, video_url, typeof message === "string" ? message.trim() : undefined));
+  if (result !== "ok") {
+    const [error, status] = ERRORS[result];
+    return NextResponse.json({ error }, { status });
   }
-
-  // Update submitted_video_url on the request
-  request.submitted_video_url = video_url ?? null;
-  request.status = "submitted";
-  request.updated_at = new Date().toISOString();
-
-  // Also create a delivery record
-  const { nanoid } = await import("nanoid");
-  db.custom_video_deliveries.push({
-    id: nanoid(),
-    request_id: id,
-    creator_id,
-    video_url: video_url ?? "",
-    message: message ?? null,
-    status: "submitted",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  });
-
-  saveDb(db);
   return NextResponse.json({ ok: true });
 }

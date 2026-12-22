@@ -13,7 +13,7 @@ const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "1
 
 // === 4.1/4.2 구독료·추천수당 설정 (광고주 가입비 제외) ==================
 export async function updateFeesAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const roles: Role[] = ["creator"];
   tx((db) => {
     for (const role of roles) {
@@ -35,7 +35,7 @@ export async function updateFeesAction(fd: FormData): Promise<void> {
 
 // === 4.3 영상 제작 단가 ================================================
 export async function updateVideoPricingAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.video_pricing_tiers = db.settings.video_pricing_tiers.map((t) => ({
       ...t,
@@ -50,9 +50,9 @@ export async function updateVideoPricingAction(fd: FormData): Promise<void> {
 
 // === 4.4 영상 판매 수수료 ==============================================
 export async function updateVideoSaleAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
-    db.settings.video_sale_platform_fee_rate = num(fd, "platform_fee_rate");
+    db.settings.video_sale_platform_fee_rate = Math.min(100, num(fd, "platform_fee_rate"));
     db.settings.video_auto_approve = bool(fd, "video_auto_approve");
     db.settings.updated_at = now();
     audit(db, { actorId: null, action: "update_video_sale", targetTable: "settings" });
@@ -62,7 +62,7 @@ export async function updateVideoSaleAction(fd: FormData): Promise<void> {
 
 // === 4.5 배포 단가 ====================================================
 export async function updateDistributionAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.distribution_rates = db.settings.distribution_rates.map((r) => ({
       ...r,
@@ -79,7 +79,7 @@ export async function updateDistributionAction(fd: FormData): Promise<void> {
 
 // === 4.6 광고주 수직 수수료 ===========================================
 export async function updateAdvertiserCommissionAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.advertiser_commission_rate = num(fd, "commission_rate");
     db.settings.advertiser_commission_basis = String(
@@ -93,7 +93,7 @@ export async function updateAdvertiserCommissionAction(fd: FormData): Promise<vo
 
 // === 카테고리 관리 ====================================================
 export async function addCategoryAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const platform = String(fd.get("platform") || "youtube") as Platform;
   const name = String(fd.get("name") || "").trim();
   if (!name) return;
@@ -113,7 +113,7 @@ export async function addCategoryAction(fd: FormData): Promise<void> {
 }
 
 export async function toggleCategoryAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const c = db.categories.find((x) => x.id === id);
@@ -124,9 +124,10 @@ export async function toggleCategoryAction(fd: FormData): Promise<void> {
 
 // === 회원 상태 변경 ===================================================
 export async function setMemberStatusAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   const status = String(fd.get("status") || "active") as UserStatus;
+  if (!["active", "pending", "suspended", "withdrawn"].includes(status)) return;
   tx((db) => {
     const u = db.profiles.find((x) => x.id === id);
     if (!u || u.role === "admin") return;
@@ -147,7 +148,7 @@ export async function setMemberStatusAction(fd: FormData): Promise<void> {
 
 // === 영상 판매 승인/반려 ==============================================
 export async function approveVideoAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   const approve = fd.get("approve") === "1";
   tx((db) => {
@@ -167,7 +168,7 @@ export async function approveVideoAction(fd: FormData): Promise<void> {
 
 // === 추천 수당 지급가능 처리 (pending -> available) ===================
 export async function releaseWalletTxAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     makeWalletTxAvailable(db, id);
@@ -178,7 +179,7 @@ export async function releaseWalletTxAction(fd: FormData): Promise<void> {
 
 // === 출금 신청 처리 ===================================================
 export async function processPayoutAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   const decision = String(fd.get("decision") || ""); // approve | reject | paid
   tx((db) => {
@@ -216,7 +217,7 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
 
 // === 추천인 제도 ON/OFF + 유료 부업 ======================================
 export async function updateReferralSystemAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.referral_system_enabled = bool(fd, "referral_system_enabled");
     db.settings.is_paid_model = bool(fd, "is_paid_model");
@@ -228,7 +229,7 @@ export async function updateReferralSystemAction(fd: FormData): Promise<void> {
 
 // === 유료 부업 정책 설정 ================================================
 export async function updatePolicyAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.is_paid_model = bool(fd, "is_paid_model");
     db.settings.referral_bonus = num(fd, "referral_bonus");
@@ -242,7 +243,7 @@ export async function updatePolicyAction(fd: FormData): Promise<void> {
 
 // === 추천인 수당 지급 처리 (PENDING → PAID) ============================
 export async function payReferralRewardAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const reward = db.referral_rewards.find((r) => r.id === id);
@@ -265,7 +266,7 @@ export async function payReferralRewardAction(fd: FormData): Promise<void> {
 
 // === 추천인 수당 취소 (PENDING → CANCELLED) ============================
 export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
     const reward = db.referral_rewards.find((r) => r.id === id);
@@ -295,7 +296,7 @@ export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
 
 // === 회원 영상판매 가격 구간 설정 (셀러 스튜디오) ===========================
 export async function updateMemberVideoSalePriceTiersAction(fd: FormData): Promise<void> {
-  requireAdmin();
+  await requireAdmin();
   tx((db) => {
     db.settings.member_video_sale_price_tiers = db.settings.member_video_sale_price_tiers.map((t) => ({
       ...t,

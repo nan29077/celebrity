@@ -585,7 +585,7 @@ export default function LiveRoomClient({
                 allowFullScreen
               />
             ) : null}
-            <VideoOverlays forMobile={true} />
+            {VideoOverlays({ forMobile: true })}
           </div>
         </div>
 
@@ -764,7 +764,7 @@ export default function LiveRoomClient({
                       allowFullScreen
                     />
                   ) : null}
-                  <VideoOverlays forMobile={false} />
+                  {VideoOverlays({ forMobile: false })}
                 </div>
 
                 {/* 방송 정보 카드 (영상 하단) */}

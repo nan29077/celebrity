@@ -14,7 +14,7 @@ export async function updateNicknameAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireUser();
+  const user = await requireUser();
   const nickname = String(fd.get("nickname") || "").trim();
   if (nickname.length > 20) {
     return { ok: false, message: "닉네임은 20자 이하로 입력하세요." };
@@ -39,7 +39,7 @@ export async function changePasswordAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireUser();
+  const user = await requireUser();
   const current = String(fd.get("current_password") || "");
   const next = String(fd.get("new_password") || "");
   const confirm = String(fd.get("confirm_password") || "");

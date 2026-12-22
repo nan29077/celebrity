@@ -3,8 +3,8 @@ import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { NewVideoForm } from "@/components/forms/new-video-form";
 
-export default function NewVideoPage() {
-  requireRole("creator");
+export default async function NewVideoPage() {
+  await requireRole("creator");
   const db = getDb();
   const categories = db.categories
     .filter((c) => c.is_active)

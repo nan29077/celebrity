@@ -496,7 +496,7 @@ export default function CustomRequestNewPage() {
     if (!terms.privacy || !terms.service) { setError("약관에 동의해주세요."); return; }
     setError("");
     startTransition(async () => {
-      await createCustomRequestAction({
+      const result = await createCustomRequestAction({
         buyerId: "",
         brandName: data.brandName,
         industry: data.industry,
@@ -528,6 +528,7 @@ export default function CustomRequestNewPage() {
         publicDescription: data.publicDescription,
         detailDescription: data.detailDescription,
       });
+      if (result?.error) setError(result.error);
     });
   };
 

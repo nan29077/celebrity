@@ -8,8 +8,8 @@ import { addYoutubeChannelAction, deleteYoutubeChannelAction } from "@/lib/actio
 
 export const dynamic = "force-dynamic";
 
-export default function CreatorSocialPage() {
-  const user = requireRole("creator");
+export default async function CreatorSocialPage() {
+  const user = await requireRole("creator");
   const db = getDb();
   const accounts = db.social_accounts.filter((s) => s.creator_id === user.id);
   const channels = db.creator_youtube_channels.filter((c) => c.creator_id === user.id);

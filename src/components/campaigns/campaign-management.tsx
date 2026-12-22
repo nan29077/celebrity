@@ -148,7 +148,8 @@ function ParticipantRow({
         onUpdate(updated);
         showToast(action === "approve" ? "승인했습니다" : "반려했습니다");
       } else {
-        showToast(res.status === 409 ? "처리 상태가 바뀌었습니다. 새로고침해 주세요." : "검수하지 못했습니다.");
+        const { error } = await res.json().catch(() => ({ error: null }));
+        showToast(error ?? "검수하지 못했습니다.");
       }
     });
   }

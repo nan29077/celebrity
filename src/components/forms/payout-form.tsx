@@ -1,18 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { requestPayoutAction } from "@/lib/actions/payout-actions";
 import { Field, Input } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 
 export function PayoutForm({ available }: { available: number }) {
-  const [state, formAction] = useFormState(requestPayoutAction, initialActionState);
+  const [state, formAction] = useActionState(requestPayoutAction, initialActionState);
   const [showRrn, setShowRrn] = useState(false);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} ref={keepInput} className="space-y-4">
       <p className="text-sm text-gray-600">
         출금 가능 금액: <span className="font-bold text-accent-700">{formatKRW(available)}</span>
       </p>

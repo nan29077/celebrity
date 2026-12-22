@@ -29,11 +29,12 @@ const TABS: { key: Tab; label: string; icon: typeof IconUsers }[] = [
   { key: "suspended",  label: "정지 회원", icon: IconShield      },
 ];
 
-export default function AdminMembersPage({
-  searchParams,
-}: {
-  searchParams: { tab?: string };
-}) {
+export default async function AdminMembersPage(
+  props: {
+    searchParams: Promise<{ tab?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const db = getDb();
   const tab = (searchParams.tab ?? "all") as Tab;
 

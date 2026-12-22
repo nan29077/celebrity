@@ -31,11 +31,12 @@ export default function EditBroadcastForm({
     if (!youtubeUrl.trim()) { setError("YouTube URL을 입력하세요."); return; }
     setError("");
     startTransition(async () => {
-      await updateLiveBroadcastInfoAction(broadcastId, {
+      const result = await updateLiveBroadcastInfoAction(broadcastId, {
         title: title.trim(),
         description: description.trim(),
         youtube_url: youtubeUrl.trim(),
       });
+      if (result.error) { setError(result.error); return; }
       router.push("/creator/live-commerce");
     });
   };

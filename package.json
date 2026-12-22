@@ -14,22 +14,25 @@
     "clsx": "^2.1.1",
     "lucide-react": "0.468.0",
     "nanoid": "^3.3.12",
-    "next": "14.2.35",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "next": "15.5.31",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwind-merge": "^2.4.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.19",
-    "postcss": "^8.4.39",
+    "postcss": "^8.5.23",
     "tailwindcss": "^3.4.6",
     "typescript": "^5.5.3"
   },
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }

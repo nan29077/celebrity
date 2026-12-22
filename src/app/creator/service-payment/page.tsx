@@ -22,8 +22,8 @@ function kst(iso: string | null | undefined): string | null {
   return new Date(new Date(iso).getTime() + 9 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
 }
 
-export default function CreatorServicePaymentPage() {
-  const user = requireRole("creator");
+export default async function CreatorServicePaymentPage() {
+  const user = await requireRole("creator");
 
   // 입금 기한이 지난 본인 주문은 조회 시점에 만료 처리
   let db = getDb();

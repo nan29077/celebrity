@@ -34,8 +34,8 @@ const GRADIENT_OPTIONS = [
   { label: "다크",             value: "linear-gradient(135deg, #1f2937 0%, #374151 100%)" },
 ];
 
-export default function SiteManagementPage() {
-  requireAdmin();
+export default async function SiteManagementPage() {
+  await requireAdmin();
   const db = getDb();
   const s = db.settings;
   const banners      = s.site_banners ?? [];

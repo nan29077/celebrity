@@ -18,7 +18,7 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   const paymentId = String(formData.get("payment_id") || "");
   const forceFail = formData.get("force_fail") === "1";
 
-  const user = getCurrentUser();
+  const user = await getCurrentUser();
   if (!user) return;
 
   const db0 = getDb();
@@ -65,4 +65,16 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   });
 
   revalidatePath("/", "layout");
+}
+
+/** 실패한 결제를 다시 결제 대기로 되돌린다. */
+export async function retryPaymentAction(formData: FormData): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user) return;
+  const id = String(formData.get("payment_id") || "");
+  tx((db) => {
+    const payment = db.payments.find((p) => p.id === id && p.user_id === user.id && p.status === "failed");
+    if (payment) payment.status = "pending";
+  });
+  revalidatePath("/payment/" + id);
 }

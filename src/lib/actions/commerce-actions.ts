@@ -23,7 +23,7 @@ const now = () => new Date().toISOString();
 // 최고관리자 — 상품 카테고리 관리
 // ===========================================================================
 export async function addProductCategoryAction(fd: FormData): Promise<void> {
-  requireRole("admin");
+  await requireRole("admin");
   const name = String(fd.get("name") || "").trim();
   const parentId = String(fd.get("parent_id") || "").trim() || null;
   if (!name) return;
@@ -47,7 +47,7 @@ export async function addProductCategoryAction(fd: FormData): Promise<void> {
 }
 
 export async function toggleProductCategoryAction(fd: FormData): Promise<void> {
-  requireRole("admin");
+  await requireRole("admin");
   const id = String(fd.get("id") || "");
   tx((db) => {
     const cat = db.product_categories.find((c) => c.id === id);
@@ -63,7 +63,7 @@ export async function saveCafe24SettingsAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const admin = requireRole("admin");
+  const admin = await requireRole("admin");
   tx((db) => {
     db.settings.cafe24 = {
       enabled: fd.get("enabled") === "on",
@@ -119,7 +119,7 @@ export async function createProductAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const admin = requireRole("admin");
+  const admin = await requireRole("admin");
   const parsed = productSchema.safeParse({
     name: fd.get("name"),
     product_code: fd.get("product_code") || undefined,
@@ -247,14 +247,14 @@ async function syncProductToCafe24(productId: string): Promise<void> {
 }
 
 export async function syncProductToCafe24Action(fd: FormData): Promise<void> {
-  requireRole("admin");
+  await requireRole("admin");
   const id = String(fd.get("product_id") || "");
   if (id) await syncProductToCafe24(id);
   revalidatePath("/admin/products");
 }
 
 export async function toggleProductDisplayAction(fd: FormData): Promise<void> {
-  requireRole("admin");
+  await requireRole("admin");
   const id = String(fd.get("product_id") || "");
   tx((db) => {
     const p = db.products.find((x) => x.id === id);
@@ -264,7 +264,7 @@ export async function toggleProductDisplayAction(fd: FormData): Promise<void> {
 }
 
 export async function deleteProductAction(fd: FormData): Promise<void> {
-  const admin = requireRole("admin");
+  const admin = await requireRole("admin");
   const id = String(fd.get("product_id") || "");
   tx((db) => {
     db.products = db.products.filter((p) => p.id !== id);
@@ -281,7 +281,7 @@ export async function deleteProductAction(fd: FormData): Promise<void> {
 // 크리에이터 — 채널 운영용 유튜브 계정
 // ===========================================================================
 export async function addYoutubeChannelAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const channelName = String(fd.get("channel_name") || "").trim();
   const channelUrl = String(fd.get("channel_url") || "").trim();
   const handle = String(fd.get("channel_handle") || "").trim() || null;
@@ -308,7 +308,7 @@ export async function addYoutubeChannelAction(fd: FormData): Promise<void> {
 }
 
 export async function deleteYoutubeChannelAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const id = String(fd.get("id") || "");
   tx((db) => {
     db.creator_youtube_channels = db.creator_youtube_channels.filter(
@@ -329,7 +329,7 @@ export async function saveShortsLinkAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const editId = String(fd.get("edit_id") || "").trim();
   const shortsUrl = String(fd.get("shorts_url") || "").trim();
   const title = String(fd.get("title") || "").trim();
@@ -391,7 +391,7 @@ export async function saveShortsLinkAction(
 }
 
 export async function deleteShortsLinkAction(fd: FormData): Promise<void> {
-  const user = requireRole("creator");
+  const user = await requireRole("creator");
   const id = String(fd.get("id") || "");
   tx((db) => {
     db.creator_shorts_links = db.creator_shorts_links.filter(
@@ -405,7 +405,7 @@ export async function deleteShortsLinkAction(fd: FormData): Promise<void> {
 // 최고관리자 — 쇼츠 커머스 판매/발주/배송 관리
 // ===========================================================================
 export async function updateOrderShippingAction(fd: FormData): Promise<void> {
-  const admin = requireRole("admin");
+  const admin = await requireRole("admin");
   const id = String(fd.get("order_id") || "");
   const courier = String(fd.get("courier") || "").trim();
   const trackingNo = String(fd.get("tracking_no") || "").trim();
@@ -424,7 +424,7 @@ export async function updateOrderShippingAction(fd: FormData): Promise<void> {
 }
 
 export async function setOrderStatusAction(fd: FormData): Promise<void> {
-  requireRole("admin");
+  await requireRole("admin");
   const id = String(fd.get("order_id") || "");
   const status = String(fd.get("status") || "") as
     | "paid" | "preparing" | "shipped" | "delivered" | "cancelled";
@@ -446,7 +446,7 @@ export async function saveAiStorySettingsAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const admin = requireRole("admin");
+  const admin = await requireRole("admin");
   tx((db) => {
     db.settings.ai_story = {
       enabled: fd.get("enabled") === "on",

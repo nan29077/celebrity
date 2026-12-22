@@ -57,6 +57,7 @@ export async function signupAction(
   }
 
   let redirectTo: string | null = null;
+  let newUserId: string | null = null;
   const result = tx<ActionState>((db) => {
     if (db.profiles.some((p) => p.email === data.email)) {
       return { ok: false, message: "이미 가입된 이메일입니다." };
@@ -154,11 +155,12 @@ export async function signupAction(
       after: { role },
     });
 
-    setSession(user.id);
+    newUserId = user.id;
     redirectTo = needsSignupFee ? "/payment/activate" : roleHome(role);
     return { ok: true };
   });
 
+  if (result.ok && newUserId) await setSession(newUserId);
   if (result.ok && redirectTo) redirect(redirectTo);
   return result;
 }
@@ -184,20 +186,20 @@ export async function loginAction(
     return { ok: false, message: "탈퇴한 계정입니다." };
   }
 
-  setSession(user.id);
+  await setSession(user.id);
   if (user.status === "pending") redirect("/payment/activate");
   redirect(roleHome(user.role));
 }
 
 // --- 로그아웃 -----------------------------------------------------------
 export async function logoutAction(): Promise<void> {
-  clearSession();
+  await clearSession();
   redirect("/login");
 }
 
 // 폼을 거치지 않은 직접 호출에서도 환경, 출처, 계정 역할을 다시 검증한다.
 export async function demoLoginAction(form: FormData) {
-  if (!canUseDemo()) redirect("/login");
+  if (!await canUseDemo()) redirect("/login");
   const selected = accounts.find((account) => account.id === form.get("account"));
   if (!selected) redirect("/login?error=demo");
   const user = getDb().profiles.find((p) =>
@@ -205,6 +207,6 @@ export async function demoLoginAction(form: FormData) {
       && p.advertiser_type === selected.type && p.status === "active" && !p.password_hash
   );
   if (!user) redirect("/login?error=demo");
-  setSession(user.id);
+  await setSession(user.id);
   redirect(roleHome(user.role));
 }

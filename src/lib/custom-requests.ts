@@ -1,0 +1,168 @@
+import { genId } from "./crypto";
+import { addBuyerPointTx, addWalletTx, audit } from "./services";
+import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, Platform, Profile } from "./schema";
+
+// ===========================================================================
+// 구매자 맞춤 의뢰(custom_requests)와 크리에이터 제작 의뢰(custom_video_requests)를
+// 잇는 규칙. 모두 tx() 안에서 호출한다.
+//   관리자 승인 -> 크리에이터에게 공개 -> 신청 -> 구매자가 선정(포인트 예치)
+//   -> 결과물 제출 -> 구매자 승인(크리에이터 정산) 또는 수정 요청
+// ===========================================================================
+
+const now = () => new Date().toISOString();
+const PLATFORMS: Record<string, Platform> = { YouTube: "youtube", Instagram: "instagram", TikTok: "tiktok" };
+const SECONDS: Record<string, number> = { "15초 이하": 15, "15~30초": 30, "30~60초": 60 };
+
+export function linkedRequest(db: Database, customRequestId: string): CustomVideoRequest | undefined {
+  return db.custom_video_requests.find((r) => r.custom_request_id === customRequestId);
+}
+
+function setOriginStatus(db: Database, req: CustomVideoRequest, status: CustomRequestStatus) {
+  const origin = db.custom_requests?.find((r) => r.id === req.custom_request_id);
+  if (!origin) return;
+  origin.status = status;
+  origin.updatedAt = now();
+}
+
+/** 승인한 의뢰를 크리에이터에게 공개한다. 담당자 연락처는 넘기지 않는다. */
+export function publishCustomRequest(db: Database, origin: CustomRequest): void {
+  const lines = [
+    origin.publicDescription,
+    origin.detailDescription,
+    `플랫폼: ${origin.platforms.join(", ")}`,
+    `영상 길이와 비율: ${origin.videoLength} / ${origin.videoRatio}`,
+    `납품 수량: ${origin.deliveryCount}`,
+    `예산: ${origin.budgetAmount ? origin.budgetAmount.toLocaleString("ko-KR") + "원" : origin.budgetRange}`,
+    origin.mustInclude && `꼭 넣을 내용: ${origin.mustInclude}`,
+    origin.mustExclude && `피할 내용: ${origin.mustExclude}`,
+  ];
+  db.custom_video_requests.push({
+    id: genId(),
+    custom_request_id: origin.id,
+    buyer_id: origin.buyerId,
+    assigned_creator_id: null,
+    title: origin.title,
+    requirements: origin.publicDescription,
+    description: lines.filter(Boolean).join("\n"),
+    reference_url: origin.referenceUrls.find((url) => /^https?:\/\//i.test(url)) ?? null,
+    platform: origin.platforms.map((p) => PLATFORMS[p]).find(Boolean) ?? "instagram",
+    duration_seconds: SECONDS[origin.videoLength] ?? 60,
+    budget: origin.budgetAmount ?? 0,
+    due_date: origin.deadline || null,
+    is_public: true,
+    designated_creator_id: null,
+    status: "open",
+    requester_company: origin.brandName,
+    created_at: now(),
+    updated_at: now(),
+  });
+  origin.status = "approved";
+  origin.applicantCount = 0;
+  origin.updatedAt = now();
+}
+
+export type SelectResult = "ok" | "invalid" | "points";
+
+/** 작업자 선정. 맞춤 의뢰는 제안 금액을 구매자 포인트에서 예치한다. */
+export function selectCreator(db: Database, actor: Profile, applicationId: string): SelectResult {
+  const app = db.custom_video_applications.find((a) => a.id === applicationId && a.status === "applied");
+  const req = db.custom_video_requests.find((r) => r.id === app?.request_id);
+  if (!app || !req || req.status !== "open") return "invalid";
+  // 관리자는 구매자 포인트를 대신 쓸 수 없다.
+  const allowed = req.buyer_id === actor.id || (actor.role === "admin" && !req.custom_request_id);
+  if (!allowed) return "invalid";
+
+  if (req.custom_request_id) {
+    const price = app.proposed_price ?? req.budget;
+    if (!Number.isSafeInteger(price) || price <= 0) return "invalid";
+    const balance = db.buyer_wallets?.find((w) => w.buyer_id === req.buyer_id)?.point_balance ?? 0;
+    if (balance < price) return "points";
+    addBuyerPointTx(db, { buyerId: req.buyer_id, type: "spend", amount: -price, memo: `맞춤 의뢰 작업비 예치: ${req.title}` });
+    req.escrow_amount = price;
+    setOriginStatus(db, req, "in_progress");
+  }
+  for (const other of db.custom_video_applications) {
+    if (other.request_id === req.id) other.status = other.id === app.id ? "accepted" : "rejected";
+  }
+  req.assigned_creator_id = app.creator_id;
+  req.status = "in_progress";
+  req.updated_at = now();
+  audit(db, { actorId: actor.id, action: "accept_application", targetTable: "custom_video_requests", targetId: req.id });
+  return "ok";
+}
+
+export function reviewDelivery(db: Database, actor: Profile, deliveryId: string, decision: string): boolean {
+  const delivery = db.custom_video_deliveries.find((d) => d.id === deliveryId && d.status === "submitted");
+  const req = db.custom_video_requests.find((r) => r.id === delivery?.request_id);
+  if (!delivery || !req || req.status !== "submitted") return false;
+  if (actor.role !== "admin" && req.buyer_id !== actor.id) return false;
+  // 예전에는 배정 없이도 제출할 수 있었다. 그런 의뢰는 제출한 크리에이터를 작업자로 본다.
+  const creatorId = req.assigned_creator_id ??= delivery.creator_id;
+
+  if (decision === "revision") {
+    delivery.status = req.status = "revision_requested";
+  } else if (decision === "approve") {
+    delivery.status = "approved";
+    req.status = "completed";
+    const accepted = db.custom_video_applications.find((a) => a.request_id === req.id && a.status === "accepted");
+    addWalletTx(db, {
+      userId: creatorId,
+      type: "custom_video",
+      amount: req.escrow_amount ?? accepted?.proposed_price ?? req.budget,
+      status: "available",
+      relatedTable: "custom_video_requests",
+      relatedId: req.id,
+      memo: `제작 의뢰 완료 정산: ${req.title}`,
+    });
+    setOriginStatus(db, req, "completed");
+  } else return false;
+  delivery.updated_at = req.updated_at = now();
+  audit(db, { actorId: actor.id, action: `${decision}_delivery`, targetTable: "custom_video_requests", targetId: req.id });
+  return true;
+}
+
+/** 구매자는 작업자 선정 전까지, 관리자는 완료 전까지 취소할 수 있다. 예치금은 돌려준다. */
+export function cancelCustomRequest(db: Database, actor: Profile, id: string): boolean {
+  const origin = db.custom_requests?.find((r) => r.id === id);
+  if (!origin || (actor.role !== "admin" && origin.buyerId !== actor.id)) return false;
+  const cancellable: CustomRequestStatus[] = actor.role === "admin" ? ["pending", "approved", "in_progress"] : ["pending", "approved"];
+  if (!cancellable.includes(origin.status)) return false;
+  const req = linkedRequest(db, id);
+  if (req) {
+    if (req.escrow_amount) {
+      addBuyerPointTx(db, { buyerId: req.buyer_id, type: "refund", amount: req.escrow_amount, memo: `맞춤 의뢰 취소 환불: ${req.title}` });
+      req.escrow_amount = 0;
+    }
+    req.status = "cancelled";
+    req.updated_at = now();
+    for (const app of db.custom_video_applications) {
+      if (app.request_id === req.id && app.status === "applied") app.status = "cancelled";
+    }
+  }
+  origin.status = "cancelled";
+  origin.updatedAt = now();
+  audit(db, { actorId: actor.id, action: "cancel_custom_request", targetTable: "custom_requests", targetId: id });
+  return true;
+}
+
+/** 크리에이터 결과물 제출. 선정된 본인이 작업 중일 때만 받는다. */
+export function deliverRequest(db: Database, creator: Profile, requestId: string, videoUrl: string, message?: string): "ok" | "missing" | "forbidden" | "closed" {
+  const req = db.custom_video_requests.find((r) => r.id === requestId);
+  if (!req) return "missing";
+  if (req.assigned_creator_id !== creator.id) return "forbidden";
+  if (!["in_progress", "revision_requested"].includes(req.status)) return "closed";
+  db.custom_video_deliveries.push({
+    id: genId(),
+    request_id: req.id,
+    creator_id: creator.id,
+    video_url: videoUrl,
+    message: message || null,
+    status: "submitted",
+    created_at: now(),
+    updated_at: now(),
+  });
+  req.submitted_video_url = videoUrl;
+  req.status = "submitted";
+  req.updated_at = now();
+  return "ok";
+}

@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const user = requireAdmin();
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireAdmin();
   return (
     <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("admin")} userName={displayName(user)} roleLabel={ROLE_LABELS.admin}>
       {children}

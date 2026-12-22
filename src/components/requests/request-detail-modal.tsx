@@ -1,6 +1,10 @@
 "use client";
 
-import { useState, useRef, useTransition } from "react";
+import { useActionState, useEffect, useState, useRef, useTransition } from "react";
+import { applyRequestAction } from "@/lib/actions/request-actions";
+import { FormMessage, SubmitButton, initialActionState, keepInput } from "@/components/form";
+import { Input, Label, Textarea } from "@/components/ui";
+import { MAX_UPLOAD_MB, uploadError } from "@/lib/uploads";
 import type { CustomVideoRequest } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
 
@@ -53,15 +57,15 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 
 interface Props {
   request: CustomVideoRequest;
-  userId: string;
+  canApply: boolean;
   isAssignedCreator: boolean;
   onClose: () => void;
-  onSubmitSuccess?: () => void;
+  onSubmitSuccess: () => void;
 }
 
 export function RequestDetailModal({
   request,
-  userId,
+  canApply,
   isAssignedCreator,
   onClose,
   onSubmitSuccess,
@@ -89,6 +93,12 @@ export function RequestDetailModal({
     setTimeout(() => setToast(null), 3000);
   }
 
+  const [applyState, applyAction] = useActionState(applyRequestAction, initialActionState);
+  useEffect(() => {
+    if (applyState.ok) onSubmitSuccess();
+    // 신청 결과가 바뀔 때만 실행한다.
+  }, [applyState]);
+
   async function handleUploadAndSubmit() {
     let finalUrl = videoUrl;
 
@@ -96,10 +106,10 @@ export function RequestDetailModal({
       setUploading(true);
       const fd = new FormData();
       fd.append("file", videoFile);
-      const res = await fetch("/api/creator/requests/upload", { method: "POST", body: fd });
+      const res = await fetch("/api/creator/requests/upload", { method: "POST", body: fd }).catch(() => null);
       setUploading(false);
-      if (!res.ok) { showToast("업로드 실패"); return; }
-      const data = await res.json();
+      const data = await res?.json().catch(() => null);
+      if (!res?.ok || !data) { showToast(data?.error ?? "업로드하지 못했습니다. 다시 시도해 주세요."); return; }
       finalUrl = data.url;
       setVideoUrl(finalUrl);
     }
@@ -110,14 +120,13 @@ export function RequestDetailModal({
       const res = await fetch(`/api/creator/requests/${request.id}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ creator_id: userId, video_url: finalUrl, message: submitMessage }),
+        body: JSON.stringify({ video_url: finalUrl, message: submitMessage }),
       });
       if (res.ok) {
-        showToast("결과물을 제출했습니다!");
-        onSubmitSuccess?.();
-        setTimeout(onClose, 1500);
+        onSubmitSuccess();
       } else {
-        showToast("제출 실패");
+        const data = await res.json().catch(() => null);
+        showToast(data?.error ?? "제출하지 못했습니다. 다시 시도해 주세요.");
       }
     });
   }
@@ -149,6 +158,7 @@ export function RequestDetailModal({
           </div>
           <button
             onClick={onClose}
+            aria-label="닫기"
             className="shrink-0 rounded-xl p-1.5 text-gray-500 hover:bg-gray-100"
           >
             X
@@ -160,7 +170,7 @@ export function RequestDetailModal({
           <div className="rounded-xl bg-gray-50 p-4 space-y-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-500">예산/보상</span>
-              <span className="font-bold text-accent-600">{formatKRW(request.budget)}</span>
+              <span className="font-bold text-accent-600">{request.budget ? formatKRW(request.budget) : "금액 제안"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">플랫폼</span>
@@ -253,6 +263,23 @@ export function RequestDetailModal({
             </div>
           )}
 
+          {canApply && (
+            <form action={applyAction} ref={keepInput} className="space-y-3 rounded-xl border border-accent-200 bg-accent-50 p-4">
+              <div className="text-sm font-semibold text-accent-800">참여 신청</div>
+              <input type="hidden" name="request_id" value={request.id} />
+              <div>
+                <Label htmlFor="proposed-price">제안 금액(원)</Label>
+                <Input id="proposed-price" name="proposed_price" type="number" min={1000} step={1} required defaultValue={request.budget || undefined} />
+              </div>
+              <div>
+                <Label htmlFor="proposal-message">제안 내용</Label>
+                <Textarea id="proposal-message" name="proposal_message" rows={3} maxLength={1000} required placeholder="작업 방향과 일정, 비슷한 작업 경험을 적어 주세요" />
+              </div>
+              <FormMessage state={applyState} />
+              <SubmitButton className="w-full">신청하기</SubmitButton>
+            </form>
+          )}
+
           {/* 결과물 제출 폼 */}
           {canSubmit && (
             <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
@@ -261,7 +288,7 @@ export function RequestDetailModal({
               {/* File upload */}
               <div>
                 <label className="block text-xs font-medium text-gray-600 mb-1">
-                  영상 파일 업로드 (mp4, mov, avi 등)
+                  영상 파일 업로드 (mp4, mov 등, {MAX_UPLOAD_MB}MB 이하)
                 </label>
                 <div
                   className="flex items-center gap-3 cursor-pointer rounded-xl border-2 border-dashed border-accent-300 bg-white p-3 hover:border-accent-500 transition-colors"
@@ -274,6 +301,8 @@ export function RequestDetailModal({
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
+                      const error = f && uploadError(f);
+                      if (error) { showToast(error); e.target.value = ""; return; }
                       if (f) { setVideoFile(f); setVideoUrl(""); }
                     }}
                   />

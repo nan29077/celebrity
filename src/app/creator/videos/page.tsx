@@ -33,8 +33,8 @@ const toneCls: Record<string, string> = {
   purple: "bg-purple-50 text-purple-700",
 };
 
-export default function CreatorVideosPage() {
-  const user = requireRole("creator");
+export default async function CreatorVideosPage() {
+  const user = await requireRole("creator");
   const db = getDb();
   const tiers = db.settings.member_video_sale_price_tiers ?? [];
   const videos = db.videos

@@ -2,6 +2,10 @@ import Link from "next/link";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import type { CustomRequestStatus } from "@/lib/schema";
+import { linkedRequest } from "@/lib/custom-requests";
+import { cancelCustomRequestAction } from "@/lib/actions/custom-request-actions";
+import { SubmitButton } from "@/components/form";
+import { RequestProgress } from "@/components/requests/request-progress";
 
 const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }> = {
   pending:     { label: "검토 중",  cls: "bg-accent-50 text-accent-700 border border-accent-200" },
@@ -26,12 +30,13 @@ const FILTER_OPTIONS = [
   { value: "cancelled",   label: "취소" },
 ];
 
-export default function BuyerCustomRequestsPage({
-  searchParams,
-}: {
-  searchParams: { filter?: string };
-}) {
-  const user = requireRole("buyer");
+export default async function BuyerCustomRequestsPage(
+  props: {
+    searchParams: Promise<{ filter?: string; error?: string; done?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const user = await requireRole("buyer");
   const db = getDb();
   const filter = searchParams.filter ?? "all";
 
@@ -70,6 +75,14 @@ export default function BuyerCustomRequestsPage({
           </Link>
         </div>
 
+        {searchParams.done === "selected" && <p role="status" className="mb-4 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">크리에이터를 선정했습니다. 작업비는 결과물을 승인할 때 지급됩니다.</p>}
+        {searchParams.error === "points" && (
+          <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            포인트가 부족합니다. <Link href="/buyer/points" className="font-bold underline">충전하기</Link>
+          </p>
+        )}
+        {searchParams.error === "invalid" && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">이미 처리되었거나 선정할 수 없는 신청입니다.</p>}
+
         {/* 필터 탭 */}
         <div className="mb-4 flex gap-2 overflow-x-auto">
           {FILTER_OPTIONS.map((opt) => (
@@ -106,6 +119,9 @@ export default function BuyerCustomRequestsPage({
           <div className="space-y-3">
             {requests.map((req) => {
               const cfg = STATUS_CONFIG[req.status];
+              const linked = linkedRequest(db, req.id);
+              const applications = linked ? db.custom_video_applications.filter((a) => a.request_id === linked.id) : [];
+              const applicantCount = linked ? applications.length : req.applicantCount ?? 0;
               const deadline = req.deadline ? new Date(req.deadline).toLocaleDateString("ko-KR") : "-";
               const created = new Date(req.createdAt).toLocaleDateString("ko-KR");
               return (
@@ -136,7 +152,7 @@ export default function BuyerCustomRequestsPage({
                     )}
                     <span>납기: {deadline}</span>
                     <span>등록: {created}</span>
-                    {(req.applicantCount ?? 0) > 0 && (
+                    {applicantCount > 0 && (
                       <span className="flex items-center gap-1 text-blue-600 font-semibold">
                         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
@@ -144,10 +160,17 @@ export default function BuyerCustomRequestsPage({
                           <path d="M23 21v-2a4 4 0 00-3-3.87" />
                           <path d="M16 3.13a4 4 0 010 7.75" />
                         </svg>
-                        신청자 {req.applicantCount}명
+                        신청자 {applicantCount}명
                       </span>
                     )}
                   </div>
+
+                  {linked && <RequestProgress db={db} request={linked} />}
+                  {(req.status === "pending" || req.status === "approved") && (
+                    <form action={cancelCustomRequestAction.bind(null, req.id)} className="mt-4 text-right">
+                      <SubmitButton size="sm" variant="outline">의뢰 취소</SubmitButton>
+                    </form>
+                  )}
                 </div>
               );
             })}

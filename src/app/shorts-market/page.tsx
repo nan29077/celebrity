@@ -276,7 +276,7 @@ export default async function ShortsMarketPage({
   // ── 통계 ─────────────────────────────────────────────────────────────────
   const totalViews = allItems.reduce((s, i) => s + i.views, 0);
 
-  const currentUser = getCurrentUser();
+  const currentUser = await getCurrentUser();
   const footerSettings = db.settings?.shorts_market_footer ?? defaultShortsMarketFooter();
 
   return (

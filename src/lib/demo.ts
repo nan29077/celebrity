@@ -6,9 +6,9 @@ export const accounts = [
   { id: "admin", title: "최고관리자", role: "admin", type: null },
 ] as const;
 
-export function canUseDemo() {
+export async function canUseDemo() {
   if (process.env.NODE_ENV !== "development" || process.env.CELEBRITY_DEMO_LOGIN === "0") return false;
-  const request = headers();
+  const request = await headers();
   const host = request.get("host");
   return (host === "localhost:3070" || host === "127.0.0.1:3070" || host === "[::1]:3070")
     && (request.get("x-forwarded-host") ?? host) === host;

@@ -170,12 +170,13 @@ function CreatorCard({
 // (서버 컴포넌트이므로 URL searchParam으로 처리)
 
 // ── 메인 페이지 ─────────────────────────────────────────────────────────────
-export default function CreatorCommunityPage({
-  searchParams,
-}: {
-  searchParams?: { platform?: string; tab?: string };
-}) {
-  const me = requireRole("creator");
+export default async function CreatorCommunityPage(
+  props: {
+    searchParams?: Promise<{ platform?: string; tab?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const me = await requireRole("creator");
   const db = getDb();
 
   // 30일 이내 가입 = 신규

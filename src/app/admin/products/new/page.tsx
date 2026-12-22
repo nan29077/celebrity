@@ -7,8 +7,8 @@ import { AdminProductForm } from "@/components/forms/admin-product-form";
 
 export const dynamic = "force-dynamic";
 
-export default function AdminNewProductPage() {
-  requireRole("admin");
+export default async function AdminNewProductPage() {
+  await requireRole("admin");
   const db = getDb();
   const tree = buildCategoryTree(db.product_categories);
   const defaultCommission = db.settings.shorts_commerce_default_commission_rate ?? 10;

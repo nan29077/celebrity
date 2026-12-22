@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { CustomVideoRequest, CustomVideoApplication } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
 import { RequestDetailModal } from "@/components/requests/request-detail-modal";
@@ -23,6 +24,8 @@ const STATUS_LABELS: Record<string, string> = {
   paid: "지급됨",
   assigned: "배정됨",
 };
+
+const APPLICATION_LABELS = { applied: "선정 대기", accepted: "선정됨", rejected: "미선정", cancelled: "의뢰 취소" };
 
 const STATUS_COLORS: Record<string, string> = {
   open: "bg-green-100 text-green-700",
@@ -62,18 +65,15 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
 interface Props {
   openRequests: CustomVideoRequest[];
   myWork: CustomVideoRequest[];
+  applied: CustomVideoRequest[];
   myApplied: CustomVideoApplication[];
   userId: string;
 }
 
-export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: Props) {
+export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, userId }: Props) {
+  const router = useRouter();
   const [selectedRequest, setSelectedRequest] = useState<CustomVideoRequest | null>(null);
   const [tab, setTab] = useState<"available" | "my">("available");
-
-  const allRequests = [...openRequests, ...myWork];
-
-  // Deduplicate (myWork might overlap openRequests)
-  const myWorkIds = new Set(myWork.map((r) => r.id));
 
   return (
     <div>
@@ -90,7 +90,7 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
           >
             {t === "available"
               ? `참여 가능한 의뢰 (${openRequests.length})`
-              : `내 작업 (${myWork.length})`}
+              : `내 신청·작업 (${myWork.length + applied.length})`}
           </button>
         ))}
       </div>
@@ -108,7 +108,6 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
                 <RequestCard
                   key={r.id}
                   request={r}
-                  userId={userId}
                   myApplied={myApplied}
                   onDetail={() => setSelectedRequest(r)}
                 />
@@ -120,21 +119,20 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
 
       {tab === "my" && (
         <>
-          {myWork.length === 0 ? (
+          {myWork.length + applied.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-500">
               <Video size={32} className="mx-auto mb-2 opacity-40" strokeWidth={1.5} />
-              <div className="font-semibold">배정된 작업이 없습니다</div>
+              <div className="font-semibold">신청하거나 배정된 작업이 없습니다</div>
             </div>
           ) : (
             <div className="space-y-3">
-              {myWork.map((r) => (
+              {[...myWork, ...applied].map((r) => (
                 <RequestCard
                   key={r.id}
                   request={r}
-                  userId={userId}
                   myApplied={myApplied}
                   onDetail={() => setSelectedRequest(r)}
-                  isMyWork
+                  isMyWork={r.assigned_creator_id === userId}
                 />
               ))}
             </div>
@@ -145,12 +143,13 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
       {selectedRequest && (
         <RequestDetailModal
           request={selectedRequest}
-          userId={userId}
+          canApply={selectedRequest.status === "open" && !myApplied.some((a) => a.request_id === selectedRequest.id)}
           isAssignedCreator={selectedRequest.assigned_creator_id === userId}
           onClose={() => setSelectedRequest(null)}
           onSubmitSuccess={() => {
-            // Refresh: optimistically update status label shown
             setSelectedRequest(null);
+            setTab("my");
+            router.refresh();
           }}
         />
       )}
@@ -160,13 +159,11 @@ export function CreatorRequestsUI({ openRequests, myWork, myApplied, userId }: P
 
 function RequestCard({
   request: r,
-  userId,
   myApplied,
   onDetail,
   isMyWork,
 }: {
   request: CustomVideoRequest;
-  userId: string;
   myApplied: CustomVideoApplication[];
   onDetail: () => void;
   isMyWork?: boolean;
@@ -177,7 +174,7 @@ function RequestCard({
   const progress = maxC ? Math.min(100, Math.round((curS / maxC) * 100)) : 0;
   const statusLabel = STATUS_LABELS[r.status] ?? r.status;
   const statusColor = STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600";
-  const hasApplied = myApplied.some((a) => a.request_id === r.id);
+  const application = myApplied.find((a) => a.request_id === r.id);
 
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
@@ -193,7 +190,7 @@ function RequestCard({
           <h3 className="font-bold text-gray-900 leading-tight">{r.title}</h3>
         </div>
         <div className="text-right shrink-0">
-          <div className="text-base font-bold text-accent-600">{formatKRW(r.budget)}</div>
+          <div className="text-base font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
           <div className="text-xs text-gray-500">{r.duration_seconds}초</div>
         </div>
       </div>
@@ -241,12 +238,15 @@ function RequestCard({
           </button>
         )}
         {!isMyWork && (
-          <span className={[
-            "flex-1 rounded-xl py-2 text-center text-sm font-semibold",
-            hasApplied ? "bg-gray-100 text-gray-500 cursor-default" : "bg-gradient-to-r from-rose-500 to-accent-600 text-white",
-          ].join(" ")}>
-            {hasApplied ? "신청됨" : "신청 중"}
-          </span>
+          application ? (
+            <span className="flex-1 rounded-xl bg-gray-100 py-2 text-center text-sm font-semibold text-gray-600">
+              {APPLICATION_LABELS[application.status]}
+            </span>
+          ) : (
+            <button onClick={onDetail} className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-2 text-sm font-semibold text-white">
+              신청하기
+            </button>
+          )
         )}
       </div>
     </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { createRequestAction } from "@/lib/actions/request-actions";
 import { Card, Field, Input, Textarea, Select } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState } from "@/components/form";
+import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { PLATFORM_LABELS, type Platform } from "@/lib/schema";
 
 interface Cat { id: string; name: string; platform: Platform; }
@@ -17,14 +17,14 @@ export function NewRequestForm({
   categories: Cat[];
   creators: Creator[];
 }) {
-  const [state, formAction] = useFormState(createRequestAction, initialActionState);
+  const [state, formAction] = useActionState(createRequestAction, initialActionState);
   const [platform, setPlatform] = useState<Platform>("youtube");
   const platforms: Platform[] = ["youtube", "instagram", "tiktok"];
   const cats = categories.filter((c) => c.platform === platform);
 
   return (
     <Card>
-      <form action={formAction} className="space-y-4">
+      <form action={formAction} ref={keepInput} className="space-y-4">
         <Field label="제목" required>
           <Input name="title" required />
           <FieldError state={state} name="title" />

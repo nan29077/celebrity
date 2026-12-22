@@ -23,7 +23,7 @@ export async function requestPayoutAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireUser();
+  const user = await requireUser();
   const parsed = payoutSchema.safeParse({
     amount: fd.get("amount"),
     bank_name: fd.get("bank_name"),
