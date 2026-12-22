@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { Brand } from "@/components/brand";
 import { purchaseShortsMarketAction } from "@/lib/actions/shorts-market-actions";
 import type { ShortsMarketItem } from "@/lib/schema";
 
@@ -148,18 +149,19 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
   return (
     <div className="min-h-screen bg-[#f9f8fb] pb-20">
       {/* 상단 네비 */}
-      <div className="border-b border-gray-200 px-4 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-4 sm:px-8">
+        <Link href="/" className="text-lg sm:text-2xl"><Brand /></Link>
         <Link
           href="/shorts-market"
           className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-accent-700"
         >
           <ArrowLeftIcon />
-          숏폼마켓으로 돌아가기
+          숏폼 마켓
         </Link>
-      </div>
+      </header>
 
-      <div className="mx-auto max-w-4xl px-4 py-8">
-        <div className="grid gap-8 lg:grid-cols-2">
+      <div className="mx-auto max-w-5xl px-4 py-8">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           {/* 영상 임베드 */}
           <div className="overflow-hidden rounded-2xl bg-black">
             <div className="relative" style={{ paddingBottom: "56.25%" }}>
@@ -174,7 +176,7 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
           </div>
 
           {/* 정보 패널 */}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4 rounded-3xl border border-gray-100 bg-white p-5 sm:p-7">
             <span className="inline-block w-fit rounded-full bg-accent-600/20 px-3 py-1 text-xs font-medium text-accent-600">
               {item.category}
             </span>
@@ -208,8 +210,8 @@ export function ShortsDetailClient({ item }: { item: ShortsMarketItem }) {
               <span className="font-medium text-gray-900">{item.creator_name}</span>
             </div>
 
-            <div className="mt-auto rounded-2xl border border-gray-200 bg-white p-5">
-              <div className="flex items-center justify-between">
+            <div className="mt-auto rounded-2xl bg-accent-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-1">
                 <span className="text-sm text-gray-500">판매가</span>
                 <span className="text-3xl font-extrabold text-accent-700">
                   {formatPrice(item.price)}

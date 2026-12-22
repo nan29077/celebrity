@@ -1,5 +1,4 @@
-import { Brand } from "@/components/brand";
-import Link from "next/link";
+import { Guide } from "@/components/guide";
 
 export const metadata = {
   title: "서비스 이용약관",
@@ -113,7 +112,7 @@ const ARTICLES: Article[] = [
     title: "서비스 신청 및 거래 절차",
     blocks: [
       { type: "p", text: "1. 서비스의 기본 이용절차는 다음과 같습니다." },
-      { type: "flow", text: "회원가입 또는 광고주 등록 → 서비스 선택 및 신청 → 이용금액 확인 또는 견적 확정 → 결제수단 선택 → 가상계좌 등 서비스 이용대금 결제 → 주문·입금내역 확인 → 콘텐츠 제작 또는 광고 서비스 진행 → 콘텐츠 검수 및 배포 → 서비스 완료 및 거래내역 관리" },
+      { type: "flow", text: "회원가입 → 서비스 선택 및 신청 → 이용금액 확인 또는 견적 확정 → 결제수단 선택 → 가상계좌 등 서비스 이용대금 결제 → 주문·입금내역 확인 → 콘텐츠 제작 또는 광고 서비스 진행 → 콘텐츠 검수 및 배포 → 서비스 완료 및 거래내역 관리" },
       { type: "p", text: "2. 회사는 서비스의 종류 및 계약내용에 따라 위 절차의 전부 또는 일부를 변경할 수 있습니다." },
     ],
   },
@@ -521,10 +520,10 @@ const CIRCLED = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", 
 function RenderBlock({ block }: { block: Block }) {
   switch (block.type) {
     case "p":
-      return <p className="leading-relaxed text-gray-300">{block.text}</p>;
+      return <p className="leading-relaxed text-gray-800">{block.text}</p>;
     case "ol":
       return (
-        <ol className="space-y-2 leading-relaxed text-gray-300">
+        <ol className="space-y-2 leading-relaxed text-gray-800">
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2">
               <span className="shrink-0 text-gray-500">{i + 1}.</span>
@@ -535,7 +534,7 @@ function RenderBlock({ block }: { block: Block }) {
       );
     case "sub":
       return (
-        <ul className="space-y-1.5 pl-5 leading-relaxed text-gray-400">
+        <ul className="space-y-1.5 pl-5 leading-relaxed text-gray-600">
           {block.items.map((item, i) => (
             <li key={i} className="flex gap-2">
               <span className="shrink-0 text-gray-500">{CIRCLED[i]}</span>
@@ -546,25 +545,25 @@ function RenderBlock({ block }: { block: Block }) {
       );
     case "flow":
       return (
-        <p className="rounded-lg border px-4 py-3 text-sm font-semibold leading-relaxed text-accent-200/90" style={{ borderColor: "rgba(255,99,142,0.25)", background: "rgba(255,99,142,0.06)" }}>
+        <p className="rounded-lg border px-4 py-3 text-sm font-semibold leading-relaxed text-accent-700" style={{ borderColor: "rgba(255,99,142,0.25)", background: "rgba(255,99,142,0.06)" }}>
           {block.text}
         </p>
       );
     case "table":
       return (
-        <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "rgba(255,255,255,0.1)" }}>
+        <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "rgba(92,47,74,0.1)" }}>
           <table className="w-full min-w-[420px] text-left text-sm">
             <thead>
-              <tr style={{ background: "rgba(255,255,255,0.05)" }}>
-                <th className="px-4 py-2.5 font-semibold text-gray-300">{block.head[0]}</th>
-                <th className="px-4 py-2.5 font-semibold text-gray-300">{block.head[1]}</th>
+              <tr style={{ background: "rgba(92,47,74,0.05)" }}>
+                <th className="px-4 py-2.5 font-semibold text-gray-800">{block.head[0]}</th>
+                <th className="px-4 py-2.5 font-semibold text-gray-800">{block.head[1]}</th>
               </tr>
             </thead>
             <tbody>
               {block.rows.map(([a, b], i) => (
-                <tr key={i} className="border-t" style={{ borderColor: "rgba(255,255,255,0.07)" }}>
-                  <td className="px-4 py-2.5 text-gray-300">{a}</td>
-                  <td className="px-4 py-2.5 text-gray-400">{b}</td>
+                <tr key={i} className="border-t" style={{ borderColor: "rgba(92,47,74,0.07)" }}>
+                  <td className="px-4 py-2.5 text-gray-800">{a}</td>
+                  <td className="px-4 py-2.5 text-gray-600">{b}</td>
                 </tr>
               ))}
             </tbody>
@@ -576,46 +575,31 @@ function RenderBlock({ block }: { block: Block }) {
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen text-white" style={{ background: "#060606" }}>
-      <header className="sticky top-0 z-40 border-b backdrop-blur-md" style={{ background: "rgba(6,6,6,0.85)", borderColor: "rgba(255,255,255,0.06)" }}>
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-          <Link href="/" className="text-lg font-black tracking-tight">
-            <Brand light />
-          </Link>
-          <Link href="/" className="text-sm text-gray-400 transition-colors hover:text-white">홈으로</Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl px-6 py-14 md:py-20">
-        <p className="text-xs font-bold uppercase tracking-widest" style={{ color: "#ff638e" }}>셀러브리티</p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight md:text-4xl">셀러브리티 서비스 이용약관</h1>
-        <p className="mt-4 leading-relaxed text-gray-400">
-          본 약관은 셀러브리티의 AI 콘텐츠 제작·구매, SNS 캠페인 배포·광고, 쇼츠 커머스 및 관련 서비스 이용과 가상계좌 결제·수납에 관한 이용조건을 규정합니다.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-500">
-          <span>셀러브리티</span>
-          <span>시행일 : 2026년 09월 07일</span>
-        </div>
-
-        <nav aria-label="목차" className="mt-10 rounded-xl border p-5" style={{ borderColor: "rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.02)" }}>
-          <p className="text-xs font-bold uppercase tracking-widest text-gray-500">목차</p>
-          <ol className="mt-3 grid gap-x-6 gap-y-1.5 text-sm text-gray-400 sm:grid-cols-2">
+    <Guide path="/terms">
+      <div className="guide-legal-title">
+        <small className="font-bold text-accent-700">2026년 9월 7일 시행</small>
+        <h1>셀러브리티 서비스 이용약관</h1>
+        <p>본 약관은 셀러브리티의 AI 콘텐츠 제작·구매, SNS 캠페인 배포·광고, 쇼츠 커머스 및 관련 서비스 이용과 가상계좌 결제·수납에 관한 이용조건을 규정합니다.</p>
+      </div>
+      <div className="guide-legal">
+        <nav aria-label="목차" className="guide-toc">
+          <strong>목차</strong>
+          <ol className="mt-3 space-y-0.5">
             {ARTICLES.map((a) => (
               <li key={a.no}>
-                <a href={`#article-${a.no}`} className="transition-colors hover:text-white">
+                <a href={`#article-${a.no}`}>
                   제{a.no}조 {a.title}
                 </a>
               </li>
             ))}
-            <li><a href="#addendum" className="transition-colors hover:text-white">부칙</a></li>
+            <li><a href="#addendum">부칙</a></li>
           </ol>
         </nav>
-
-        <div className="mt-12 space-y-12 text-[15px]">
+        <div className="guide-articles">
           {ARTICLES.map((a) => (
             <section key={a.no} id={`article-${a.no}`} className="scroll-mt-24">
-              <h2 className="text-xl font-bold text-white">
-                제{a.no}조 <span className="text-gray-300">({a.title})</span>
+              <h2 className="text-xl font-bold text-gray-900">
+                제{a.no}조 <span className="text-gray-800">({a.title})</span>
               </h2>
               <div className="mt-4 space-y-3">
                 {a.blocks.map((b, i) => (
@@ -625,19 +609,12 @@ export default function TermsPage() {
             </section>
           ))}
 
-          <section id="addendum" className="scroll-mt-24 border-t pt-10" style={{ borderColor: "rgba(255,255,255,0.08)" }}>
+          <section id="addendum" className="scroll-mt-24 border-t pt-10" style={{ borderColor: "rgba(92,47,74,0.08)" }}>
             <h2 className="text-xl font-bold" style={{ color: "#ff638e" }}>부칙</h2>
-            <p className="mt-4 leading-relaxed text-gray-300">제1조 (시행일) 본 약관은 2026년 09월 07일부터 시행합니다.</p>
+            <p className="mt-4 leading-relaxed text-gray-800">제1조 (시행일) 본 약관은 2026년 09월 07일부터 시행합니다.</p>
           </section>
         </div>
-      </main>
-
-      <footer className="border-t px-6 py-8" style={{ borderColor: "rgba(255,255,255,0.05)" }}>
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 text-xs text-gray-600">
-          <p>&#169; 2026 셀러브리티. All rights reserved.</p>
-          <p>로컬 미리보기</p>
-        </div>
-      </footer>
-    </div>
+      </div>
+    </Guide>
   );
 }

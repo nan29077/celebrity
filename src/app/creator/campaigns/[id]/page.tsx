@@ -205,8 +205,8 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
 
                 {myDeployPt && (
                   <div className="mt-2 text-xs text-blue-700">
-                    {myDeployPt.status === "applied" && "참여 신청 완료. 광고주의 선발 승인을 기다리세요."}
-                    {myDeployPt.status === "deploy_submitted" && "제출 완료. 광고주 검토 중입니다."}
+                    {myDeployPt.status === "applied" && "참여 신청 완료. 운영팀의 선발 승인을 기다리세요."}
+                    {myDeployPt.status === "deploy_submitted" && "제출 완료. 운영팀 검토 중입니다."}
                     {myDeployPt.status === "deploy_approved" && "승인 완료!"}
                     {myDeployPt.status === "completed" && "완료! 수익이 지급되었습니다."}
                   </div>
@@ -263,8 +263,8 @@ export default function CreatorCampaignDetailPage({ params }: { params: { id: st
 
                 {myVideoPt && (
                   <div className="mt-2 text-xs text-purple-700">
-                    {myVideoPt.status === "applied" && "참여 신청 완료. 광고주의 선발 승인을 기다리세요."}
-                    {myVideoPt.status === "video_submitted" && "제출 완료. 광고주 검토 중입니다."}
+                    {myVideoPt.status === "applied" && "참여 신청 완료. 운영팀의 선발 승인을 기다리세요."}
+                    {myVideoPt.status === "video_submitted" && "제출 완료. 운영팀 검토 중입니다."}
                     {myVideoPt.status === "video_approved" && "영상 승인 완료!"}
                     {myVideoPt.status === "completed" && "완료! 수익이 지급되었습니다."}
                   </div>

@@ -113,7 +113,7 @@ const CAMPAIGN_TYPE_CARDS = [
   {
     value: "distribute_own_video",
     label: "자체 영상 배포",
-    description: "광고주가 제공한 영상을 크리에이터 채널에서 배포합니다.",
+    description: "운영팀이 제공한 영상을 크리에이터 채널에서 배포합니다.",
     Icon: Upload,
     badge: null,
   },
@@ -292,7 +292,7 @@ export function NewCampaignForm({
   const [platforms, setPlatforms] = useState<SocialPlatform[]>(["youtube"]);
   const [deployCount, setDeployCount] = useState(10);
   const [videoProductionCount, setVideoProductionCount] = useState(10);
-  // 영상 길이 구간 (광고주 청구단가 산정 기준). 15s/30s/60s/90s 중 선택
+  // 영상 길이 구간 (캠페인 집행 단가 산정 기준). 15s/30s/60s/90s 중 선택
   const durationTierOptions = videoPricingTiers.filter((t) => t.max_seconds !== null);
   const [durationTier, setDurationTier] = useState<string>(durationTierOptions[0]?.key ?? "15s");
   const [distributions, setDistributions] = useState<Record<string, number>>({
@@ -345,7 +345,7 @@ export function NewCampaignForm({
 
   const showVideoUpload = type === "distribute_own_video";
 
-  // 영상 길이 구간별 광고주 청구단가 (구간 미지정/없을 시 기존 플랫 단가로 폴백)
+  // 영상 길이 구간별 캠페인 집행 단가 (구간 미지정/없을 시 기존 플랫 단가로 폴백)
   const perCreation = useMemo(() => {
     const tier = videoPricingTiers.find((t) => t.key === durationTier);
     return tier ? tier.advertiser_charge : extraCreationFee;
@@ -464,7 +464,7 @@ export function NewCampaignForm({
           {/* ── STEP 1: 브랜드 기본 정보 ───────────────────────────── */}
           {step === 1 && (
             <div className="space-y-5">
-              <SectionHeader sub="광고주 브랜드 및 캠페인 기본 정보를 입력해 주세요.">
+              <SectionHeader sub="브랜드 및 캠페인 기본 정보를 입력해 주세요.">
                 브랜드 기본 정보
               </SectionHeader>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -621,7 +621,7 @@ export function NewCampaignForm({
                         <span className="text-sm text-gray-500">건</span>
                       </div>
                     </div>
-                    {/* 영상 길이 선택 — 광고주 청구단가 산정 기준 */}
+                    {/* 영상 길이 선택 — 캠페인 집행 단가 산정 기준 */}
                     {durationTierOptions.length > 0 && (
                       <div>
                         <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -646,7 +646,7 @@ export function NewCampaignForm({
                             );
                           })}
                         </div>
-                        <p className="mt-1.5 text-xs text-gray-500">선택한 영상 길이에 따라 제작비(광고주 청구단가)가 자동 계산됩니다.</p>
+                        <p className="mt-1.5 text-xs text-gray-500">선택한 영상 길이에 따라 제작비(캠페인 집행 단가)가 자동 계산됩니다.</p>
                       </div>
                     )}
                   </>
@@ -1014,7 +1014,7 @@ export function NewCampaignForm({
                   disabled={!allTermsAgreed || insufficient || !distValid}
                   className="w-full"
                 >
-                  캠페인 신청하기
+                  캠페인 등록하기
                 </Button>
                 {state?.message && (
                   <p className={["mt-2 text-center text-sm", state.ok ? "text-green-600" : "text-red-500"].join(" ")}>

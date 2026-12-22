@@ -15,7 +15,7 @@ const themeKey = "celebrity.tower.theme";
 const markets = [
   ["/shorts-market", "숏폼 마켓"],
   ["/live-market", "라이브 마켓"],
-  ["/for-advertisers", "광고주 센터"],
+  ["/video-request", "맞춤 영상 의뢰"],
 ];
 
 function Header({ home }: { home: string | null }) {
@@ -145,7 +145,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
       </main>
       <footer className={s.footer}>
         <Link href="/"><Brand /></Link><span>© Celebrity</span>
-        <Link href="/terms">이용약관</Link><Link href="/for-advertisers">광고주 센터</Link>
+        <Link href="/terms">이용약관</Link><Link href="/video-request">맞춤 영상 의뢰</Link>
       </footer>
       <dialog className={s.detail} ref={dialog} aria-labelledby="floor-title"
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}

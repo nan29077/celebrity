@@ -187,11 +187,7 @@ export async function purchaseShortsMarketAction(
   if (user.status !== "active") {
     return { ok: false, message: "이용이 제한된 계정입니다." };
   }
-  // 결제는 역할별 지갑에서 차감된다. 관리자에게는 구매 지갑이 없다.
-  if (user.role === "admin") {
-    return { ok: false, message: "관리자 계정은 구매할 수 없습니다." };
-  }
-
+  // 최고관리자의 마켓 구매는 캠페인 예산에서 차감한다.
   const id = formData.get("id") as string;
   if (!id) return { ok: false, message: "ID가 없습니다." };
 
@@ -232,7 +228,7 @@ export async function purchaseShortsMarketAction(
         amount: -price,
         memo: `숏폼마켓 구매: ${item.title}`,
       });
-    } else if (user.role === "advertiser") {
+    } else if (user.role === "admin") {
       paidFrom = "advertiser_point";
       const pw = ensurePointWallet(db, user.id);
       if (pw.point_balance < price) {

@@ -12,7 +12,7 @@ export function getCurrentUser(): Profile | null {
   const uid = getSessionUserId();
   if (!uid) return null;
   const db = getDb();
-  return db.profiles.find((p) => p.id === uid && p.status !== "withdrawn" && p.status !== "suspended") ?? null;
+  return db.profiles.find((p) => p.id === uid && p.role !== "advertiser" && p.status !== "withdrawn" && p.status !== "suspended") ?? null;
 }
 
 /** 로그인 필수. 미로그인 시 /login 으로 리다이렉트 */

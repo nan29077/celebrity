@@ -29,7 +29,7 @@ export default function ActivatePage() {
   // 이미 활성 회원이면 대시보드로
   if (user.status === "active") {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+      <div className="mt-5 grid gap-4">
         <Card className="text-center">
           <IconPartyPopper size={48} className="text-accent-500 mx-auto" strokeWidth={1.5} />
           <h1 className="mt-3 text-xl font-bold">가입이 완료되었습니다!</h1>
@@ -40,7 +40,7 @@ export default function ActivatePage() {
             </LinkButton>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 
@@ -54,7 +54,7 @@ export default function ActivatePage() {
 
   if (!payment) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+      <div className="mt-5 grid gap-4">
         <Card className="text-center">
           <h1 className="text-xl font-bold text-gray-800">결제 정보 없음</h1>
           <p className="mt-1 text-sm text-gray-500">프로그램 구입비 결제 내역을 찾을 수 없습니다.</p>
@@ -62,24 +62,24 @@ export default function ActivatePage() {
             <LinkButton href="/" className="w-full">홈으로</LinkButton>
           </div>
         </Card>
-      </main>
+      </div>
     );
   }
 
   const roleName = ROLE_LABELS[user.role] ?? user.role;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+    <div className="mt-5 grid gap-4">
       <h1 className="text-center text-2xl font-extrabold text-gray-900">
         {roleName} 프로그램 구입비 결제
       </h1>
-      <div className="mt-6">
+      <div>
         <MockCheckout
           paymentId={payment.id}
           amount={payment.amount}
           orderName={`${roleName} 프로그램 구입비`}
         />
       </div>
-    </main>
+    </div>
   );
 }

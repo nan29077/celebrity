@@ -1,28 +1,25 @@
 import { redirect } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
+import { AccountCard } from "@/components/layout/account-card";
 import { LinkButton } from "@/components/ui";
-import { IconShield } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
+import { roleHome } from "@/lib/routes";
 
 export default function UnauthorizedPage() {
-  // buyer가 잘못된 경로에 접근하면 라이브마켓으로 리다이렉트
-  const currentUser = getCurrentUser();
-  if (currentUser?.role === "buyer") {
-    redirect("/shorts-market");
-  }
+  const user = getCurrentUser();
+  if (user?.role === "buyer") redirect("/shorts-market");
 
   return (
-    <main className="flex min-h-screen bg-accent-50 flex-col items-center justify-center px-5 text-center">
-      <IconShield size={56} className="text-gray-400 mx-auto" strokeWidth={1.25} />
-      <h1 className="mt-4 text-2xl font-extrabold text-gray-900">접근 권한이 없습니다</h1>
-      <p className="mt-2 text-sm text-gray-600">
-        요청하신 페이지에 접근할 수 있는 권한이 없습니다.
-      </p>
-      <div className="mt-6 flex gap-2">
-        <LinkButton href="/" variant="outline">
-          홈으로
-        </LinkButton>
-        <LinkButton href="/login">로그인</LinkButton>
+    <AccountCard>
+      <div className="text-center">
+        <ShieldCheck size={40} className="mx-auto mt-7 text-accent-500" />
+        <h1>접근 권한이 필요해요</h1>
+        <p className="break-keep text-sm text-gray-600">이 페이지를 이용할 수 있는 계정으로 로그인해 주세요.</p>
+        <div className="mt-6 grid grid-cols-2 gap-2">
+          <LinkButton variant="outline" href={user ? roleHome(user.role) : "/"}>{user ? "내 공간" : "홈으로"}</LinkButton>
+          <LinkButton href="/login">로그인</LinkButton>
+        </div>
       </div>
-    </main>
+    </AccountCard>
   );
 }

@@ -32,16 +32,16 @@ export default function CheckoutPage({
 
   if (!payment || payment.user_id !== user.id) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-5">
+      <div className="mt-5 grid gap-4">
         <Card className="text-center text-sm text-gray-500">결제 정보를 찾을 수 없습니다.</Card>
-      </main>
+      </div>
     );
   }
 
   const orderName = PAYMENT_TYPE_LABELS[payment.payment_type] ?? "결제";
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-5 py-10">
+    <div className="mt-5 grid gap-4">
       <h1 className="text-center text-2xl font-extrabold text-gray-900">{orderName} 결제</h1>
 
       {payment.status === "pending" && (
@@ -70,6 +70,6 @@ export default function CheckoutPage({
           </div>
         </Card>
       )}
-    </main>
+    </div>
   );
 }

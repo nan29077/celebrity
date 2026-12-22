@@ -419,42 +419,6 @@ export function seedDatabase(): Database {
     updated_at: now,
   };
 
-  const advertiserTest: Profile = {
-    id: genId(),
-    email: "advertiser@celebrity.test",
-    password_hash: "",
-    name: "박수진 광고 (실행사)",
-    phone: "010-3456-7890",
-    role: "advertiser",
-    advertiser_type: "execution_company",
-    parent_advertiser_id: null,
-    referral_code: genReferralCode(),
-    referred_by_user_id: null,
-    status: "active",
-    avatar_url: null,
-    subscription_active_until: null,
-    created_at: daysAgo(60),
-    updated_at: now,
-  };
-
-  const agencyTest: Profile = {
-    id: genId(),
-    email: "agency@celebrity.test",
-    password_hash: "",
-    name: "미디어픽스 대행사",
-    phone: "010-4567-8901",
-    role: "advertiser",
-    advertiser_type: "agency",
-    parent_advertiser_id: advertiserTest.id,
-    referral_code: genReferralCode(),
-    referred_by_user_id: null,
-    status: "active",
-    avatar_url: null,
-    subscription_active_until: null,
-    created_at: daysAgo(45),
-    updated_at: now,
-  };
-
   const creator2: Profile = {
     id: genId(),
     email: "creator2@celebrity.test",
@@ -554,7 +518,7 @@ export function seedDatabase(): Database {
     updated_at: now,
   };
 
-  const profiles = [admin, creatorTest, advertiserTest, agencyTest, creator2, creator3, suspendedUser, buyerTest, ...referredUsers];
+  const profiles = [admin, creatorTest, creator2, creator3, suspendedUser, buyerTest, ...referredUsers];
 
   // ── 영상 ──────────────────────────────────────────────────────────────────
 
@@ -745,7 +709,7 @@ export function seedDatabase(): Database {
 
   const campaign1: AdCampaign = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     title: "봄 시즌 뷰티 브랜드 YouTube 광고 캠페인",
     description: "20~30대 여성 타겟 뷰티 제품 YouTube Shorts 배포 캠페인.",
     campaign_type: "create_and_distribute",
@@ -772,7 +736,7 @@ export function seedDatabase(): Database {
 
   const campaign2: AdCampaign = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     title: "TikTok 챌린지 바이럴 캠페인 - 음료 브랜드",
     description: "MZ 세대 타겟 TikTok 바이럴 챌린지.",
     campaign_type: "distribute_existing_video",
@@ -799,7 +763,7 @@ export function seedDatabase(): Database {
 
   const campaign3: AdCampaign = {
     id: genId(),
-    advertiser_id: agencyTest.id,
+    advertiser_id: admin.id,
     title: "식품 브랜드 Instagram Reels 캠페인",
     description: "식품 건강 브랜드 인스타그램 릴스 배포. 20~40대 타겟.",
     campaign_type: "create_and_distribute",
@@ -825,7 +789,7 @@ export function seedDatabase(): Database {
 
   const campaign4: AdCampaign = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     title: "게임 앱 출시 홍보 YouTube Shorts",
     description: "신규 모바일 게임 앱 출시 홍보 영상.",
     campaign_type: "create_only",
@@ -879,10 +843,10 @@ export function seedDatabase(): Database {
   // ── 추가 더미 캠페인 (참여가능) — 다양한 유형/출처 ───────────────────────
   const soon = () => new Date(Date.now() + 25 * 86400000).toISOString();
 
-  // 광고주 — 영상 제작 + 배포 (상세 브리프 풍부)
+  // 운영 캠페인 — 영상 제작 + 배포 (상세 브리프 풍부)
   const campA: AdCampaign = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     title: "여름 신상 스니커즈 멀티플랫폼 런칭 캠페인",
     description: "MZ세대 타겟 신상 스니커즈 출시. 제작부터 4개 플랫폼 동시 배포까지 진행합니다.",
     campaign_type: "create_and_distribute",
@@ -929,10 +893,10 @@ export function seedDatabase(): Database {
     kpi_goals: JSON.stringify(["views", "link_clicks", "conversions"]),
   };
 
-  // 광고주 — 자체 영상 배포
+  // 운영 캠페인 — 자체 영상 배포
   const campB: AdCampaign = {
     id: genId(),
-    advertiser_id: agencyTest.id,
+    advertiser_id: admin.id,
     title: "프랜차이즈 카페 신메뉴 릴스 배포",
     description: "본사 제작 영상을 크리에이터 채널에 배포하는 캠페인입니다.",
     campaign_type: "distribute_own_video",
@@ -960,10 +924,10 @@ export function seedDatabase(): Database {
     industry: "식품",
   };
 
-  // 광고주 — 기존 영상 기반 배포 (TikTok)
+  // 운영 캠페인 — 기존 영상 기반 배포 (TikTok)
   const campC: AdCampaign = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     title: "헬스 보충제 TikTok 숏폼 배포",
     description: "기존 제작 영상 URL을 기반으로 틱톡 배포 진행.",
     campaign_type: "distribute_existing_video",
@@ -991,10 +955,10 @@ export function seedDatabase(): Database {
     industry: "식품",
   };
 
-  // 광고주 — 단순 영상 제작
+  // 운영 캠페인 — 단순 영상 제작
   const campD: AdCampaign = {
     id: genId(),
-    advertiser_id: agencyTest.id,
+    advertiser_id: admin.id,
     title: "스타트업 앱 소개 60초 AI 영상 제작",
     description: "배포 없이 제작만 의뢰합니다. 60초 분량 앱 소개 영상.",
     campaign_type: "create_only",
@@ -1643,25 +1607,17 @@ export function seedDatabase(): Database {
 
   const pointWallet1: PointWallet = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
-    point_balance: 500000,
+    advertiser_id: admin.id,
+    point_balance: 450000,
     created_at: daysAgo(60),
     updated_at: now,
   };
 
-  const pointWallet2: PointWallet = {
-    id: genId(),
-    advertiser_id: agencyTest.id,
-    point_balance: 150000,
-    created_at: daysAgo(45),
-    updated_at: now,
-  };
-
-  const point_wallets: PointWallet[] = [pointWallet1, pointWallet2];
+  const point_wallets: PointWallet[] = [pointWallet1];
 
   const ptTx1: PointTransaction = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     type: "charge",
     amount: 1000000,
     balance_after: 1000000,
@@ -1673,10 +1629,10 @@ export function seedDatabase(): Database {
 
   const ptTx2: PointTransaction = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     type: "spend",
     amount: -750000,
-    balance_after: 250000,
+    balance_after: 750000,
     payment_id: null,
     campaign_id: campaign1.id,
     memo: "봄 시즌 뷰티 캠페인 집행",
@@ -1685,10 +1641,10 @@ export function seedDatabase(): Database {
 
   const ptTx3: PointTransaction = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     type: "charge",
     amount: 500000,
-    balance_after: 750000,
+    balance_after: 1250000,
     payment_id: null,
     campaign_id: null,
     memo: "포인트 추가 충전",
@@ -1697,10 +1653,10 @@ export function seedDatabase(): Database {
 
   const ptTx4: PointTransaction = {
     id: genId(),
-    advertiser_id: advertiserTest.id,
+    advertiser_id: admin.id,
     type: "spend",
     amount: -450000,
-    balance_after: 300000,
+    balance_after: 800000,
     payment_id: null,
     campaign_id: campaign2.id,
     memo: "TikTok 챌린지 캠페인 집행",
@@ -1709,10 +1665,10 @@ export function seedDatabase(): Database {
 
   const ptTx5: PointTransaction = {
     id: genId(),
-    advertiser_id: agencyTest.id,
+    advertiser_id: admin.id,
     type: "charge",
     amount: 500000,
-    balance_after: 500000,
+    balance_after: 1500000,
     payment_id: null,
     campaign_id: null,
     memo: "초기 포인트 충전",
@@ -1721,10 +1677,10 @@ export function seedDatabase(): Database {
 
   const ptTx6: PointTransaction = {
     id: genId(),
-    advertiser_id: agencyTest.id,
+    advertiser_id: admin.id,
     type: "spend",
     amount: -350000,
-    balance_after: 150000,
+    balance_after: 450000,
     payment_id: null,
     campaign_id: campaign3.id,
     memo: "식품 브랜드 캠페인 예약",

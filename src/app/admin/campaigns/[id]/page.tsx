@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge, EmptyState } from "@/components/ui";
@@ -58,10 +58,10 @@ function getStatusIndex(status: string): number {
   return STATUS_TIMELINE.findIndex((s) => s.status === status);
 }
 
-export default function AdvertiserCampaignDetailPage({ params }: { params: { id: string } }) {
-  const user = requireRole("advertiser");
+export default function ManagedCampaignDetailPage({ params }: { params: { id: string } }) {
+  requireAdmin();
   const db = getDb();
-  const campaign = db.ad_campaigns.find((c) => c.id === params.id && c.advertiser_id === user.id);
+  const campaign = db.ad_campaigns.find((c) => c.id === params.id);
   if (!campaign) notFound();
 
   const allPts = (db.campaign_participations ?? []).filter((x) => x.campaign_id === campaign.id);
@@ -211,11 +211,13 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">선발 승인</SubmitButton>
                       </form>
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="reject" />
                         <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                       </form>
@@ -236,11 +238,13 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">배포 승인</SubmitButton>
                       </form>
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="reject" />
                         <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                       </form>
@@ -271,11 +275,13 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">선발 승인</SubmitButton>
                       </form>
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="reject" />
                         <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                       </form>
@@ -296,11 +302,13 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                     <div className="flex gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">영상 승인</SubmitButton>
                       </form>
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
+                        <input type="hidden" name="expected_status" value={pt.status} />
                         <input type="hidden" name="decision" value="reject" />
                         <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                       </form>
@@ -311,6 +319,7 @@ export default function AdvertiserCampaignDetailPage({ params }: { params: { id:
                   <div className="mt-2 flex gap-1">
                     <form action={reviewParticipationAction}>
                       <input type="hidden" name="participation_id" value={pt.id} />
+                      <input type="hidden" name="expected_status" value={pt.status} />
                       <input type="hidden" name="decision" value="approve" />
                       <SubmitButton size="sm">완료 처리 (수익 지급)</SubmitButton>
                     </form>

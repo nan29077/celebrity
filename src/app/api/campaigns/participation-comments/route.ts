@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GET /api/campaigns/participation-comments?participation_id=X
 export async function GET(req: NextRequest) {
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
 
   const db = getDb();
@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 // POST /api/campaigns/participation-comments
 // Body: { participation_id, content }
 export async function POST(req: NextRequest) {
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     campaign_id: participation.campaign_id,
     author_id: user.id,
     author_name: user.name,
-    author_role: user.role as "advertiser" | "creator" | "admin",
+    author_role: user.role as "creator" | "admin",
     content: content.trim(),
     created_at: new Date().toISOString(),
   };

@@ -22,7 +22,7 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   // 작성자 정보(author_*)는 body 를 신뢰하지 않고 세션에서 채운다.
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
@@ -37,17 +37,12 @@ export async function POST(
   if (!campaign) {
     return NextResponse.json({ error: "캠페인을 찾을 수 없습니다." }, { status: 404 });
   }
-  // 광고주는 자기 캠페인에만 댓글을 남길 수 있다.
-  if (user.role === "advertiser" && campaign.advertiser_id !== user.id) {
-    return NextResponse.json({ error: "권한이 없습니다." }, { status: 403 });
-  }
-
   const comment = {
     id: nanoid(),
     campaign_id: params.id,
     author_id: user.id,
     author_name: user.name,
-    author_role: user.role as "admin" | "creator" | "advertiser",
+    author_role: user.role as "admin" | "creator",
     content: body.content,
     created_at: new Date().toISOString(),
   };

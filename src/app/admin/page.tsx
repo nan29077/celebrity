@@ -1,5 +1,6 @@
-import { Users, Video, Building2, ShoppingBag } from "lucide-react";
-import { Welcome, Trend, Metrics, Shortcuts } from "@/components/dashboard";
+import Link from "next/link";
+import { Users, Video, ShoppingBag, Clapperboard, Megaphone, Wallet, Landmark, FileText, ChevronRight } from "lucide-react";
+import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
 import { StatCard, Card, LinkButton } from "@/components/ui";
 import { adminStats } from "@/lib/queries";
 import { formatKRW } from "@/lib/money";
@@ -22,7 +23,7 @@ export default function AdminDashboard() {
 
   // 최근 가입 회원 5명
   const recentMembers = [...db.profiles]
-    .filter((p) => p.role !== "admin")
+    .filter((p) => p.role === "creator" || p.role === "buyer")
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 5);
 
@@ -56,7 +57,7 @@ export default function AdminDashboard() {
     .reduce((sum, t) => sum + t.amount, 0);
 
   const roleLabelMap: Record<string, string> = {
-    creator: "크리에이터", advertiser: "광고주", buyer: "구매자",
+    creator: "크리에이터", buyer: "구매자",
   };
 
   const now = new Date();
@@ -68,27 +69,42 @@ export default function AdminDashboard() {
     return `${days}일 전`;
   }
 
-  const pending = pendingVideos.length + pendingCampaigns.length + pendingPayouts.length + pendingDeposits.length + pendingQuotes.length;
+  const queue = [
+    { label: "영상 승인", count: pendingVideos.length, href: "/admin/videos", icon: Clapperboard },
+    { label: "광고 검수", count: pendingCampaigns.length, href: "/admin/campaigns?status=review", icon: Megaphone },
+    { label: "출금 신청", count: pendingPayouts.length, href: "/admin/payouts", icon: Wallet, amount: pendingPayoutAmt },
+    { label: "입금 확인", count: pendingDeposits.length, href: "/admin/service-payments", icon: Landmark, amount: pendingDepositAmt },
+    { label: "견적 요청", count: pendingQuotes.length, href: "/admin/service-payments", icon: FileText },
+  ];
+  const pending = queue.reduce((sum, item) => sum + item.count, 0);
   return (
     <div className="dash">
-      <Welcome room="about" label="Admin Center" title="셀러브리티 운영 현황"
-        description={<>확인이 필요한 요청이 <strong>{pending}건</strong> 있어요.</>}
-        primary={["사이트 관리", "/admin/site"]} secondary={["운영 정책", "/admin/settings"]} />
+      <div className="ops-overview">
+        <Welcome room="about" label="Admin Center" title="셀러브리티 운영실"
+          description={pending ? <>확인할 요청이 <strong>{pending}건</strong> 있어요.</> : "대기 중인 요청이 없어요."}
+          primary={["광고 등록", "/admin/campaigns/new"]} secondary={["사이트 관리", "/admin/site"]} />
+        <section className="ops-queue dash-panel">
+          <h2>처리 대기<span>{pending}건</span></h2>
+          {queue.map(({label, count, href, icon: Icon, amount}) => (
+            <Link key={label} href={href}>
+              <i><Icon size={16} /></i>{label}
+              <small>{amount ? formatKRW(amount) : null}</small>
+              <strong data-empty={!count}>{count}건</strong><ChevronRight size={15} />
+            </Link>
+          ))}
+        </section>
+      </div>
       <Metrics items={[
         [Users, "전체 회원", s.totalMembers + "명", "/admin/members"],
         [Video, "크리에이터", s.creators + "명", "/admin/members?tab=creator"],
-        [Building2, "광고주", s.advertisers + "명", "/admin/members?tab=advertiser"],
+        [Megaphone, "운영 캠페인", db.ad_campaigns.length + "건", "/admin/campaigns/overview"],
         [ShoppingBag, "구매자", s.buyers + "명", "/admin/members?tab=buyer"],
       ]} />
       <div className="dash-charts">
-        <Trend initialDays={90} title="신규 가입" unit="명" rows={db.profiles.filter(p => p.role !== "admin")
+        <Trend initialDays={90} title="신규 가입" unit="명" rows={db.profiles.filter(p => p.role === "creator" || p.role === "buyer")
           .map(p => ({ created_at: p.created_at, amount: 1 }))} />
-        <Shortcuts title="처리 대기" items={[
-          ["영상 승인", pendingVideos.length + "건", "/admin/videos"],
-          ["캠페인 검토", pendingCampaigns.length + "건", "/admin/campaigns"],
-          ["출금 신청", (pendingPayoutAmt ? formatKRW(pendingPayoutAmt) + " · " : "") + pendingPayouts.length + "건", "/admin/payouts"],
-          ["입금 확인", (pendingDepositAmt ? formatKRW(pendingDepositAmt) + " · " : "") + pendingDeposits.length + "건", "/admin/service-payments"],
-          ["견적 요청", pendingQuotes.length + "건", "/admin/service-payments"],
+        <Breakdown title="회원 구성" total={s.totalMembers} href="/admin/members" data={[
+          ["크리에이터", s.creators], ["구매자", s.buyers],
         ]} />
       </div>
 
@@ -113,7 +129,7 @@ export default function AdminDashboard() {
           재무 현황
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="광고주 포인트 충전" value={formatKRW(totalPointCharged)} accent="purple" />
+          <StatCard label="캠페인 포인트 충전" value={formatKRW(totalPointCharged)} accent="purple" />
           <StatCard label="광고 총 집행액" value={formatKRW(s.totalAdSpend)} accent="pink" />
           <StatCard label="크리에이터 수익 합산" value={formatKRW(totalCreatorEarnings)} accent="yellow" />
           <StatCard label="정산 대기 금액" value={formatKRW(s.pendingPayout)} accent="gray" />
@@ -186,24 +202,14 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* 광고주 구성 */}
         <Card>
           <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
-            <IconBuilding size={15} className="text-accent-600" />
-            광고주 구성
+            <IconBuilding size={15} className="text-accent-600" />광고 운영
           </h3>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-xl bg-accent-50 px-4 py-3">
-              <div className="text-sm font-semibold text-accent-700">실행사</div>
-              <div className="text-xl font-extrabold text-accent-700">{s.executionCompanies}곳</div>
-            </div>
-            <div className="flex items-center justify-between rounded-xl bg-orange-50 px-4 py-3">
-              <div className="text-sm font-semibold text-orange-700">대행사</div>
-              <div className="text-xl font-extrabold text-orange-700">{s.agencies}곳</div>
-            </div>
-          </div>
-          <div className="mt-3">
-            <LinkButton href="/admin/members" size="sm" variant="outline" className="w-full">광고주 관리</LinkButton>
+          <div className="grid gap-3">
+            <LinkButton href="/admin/campaigns/new">새 광고 등록</LinkButton>
+            <LinkButton href="/admin/campaigns/manage" variant="outline">참여자 선발 및 검수</LinkButton>
+            <LinkButton href="/admin/campaigns/budget" variant="outline">광고 예산 충전</LinkButton>
           </div>
         </Card>
 
@@ -246,7 +252,7 @@ export default function AdminDashboard() {
           <div className="space-y-2">
             {[
               { href: "/admin/videos",   label: "영상 승인 관리",  Icon: IconFilm,      badge: pendingVideos.length },
-              { href: "/admin/campaigns",label: "캠페인 심사",      Icon: IconMegaphone, badge: pendingCampaigns.length },
+              { href: "/admin/campaigns",label: "광고 검수",      Icon: IconMegaphone, badge: pendingCampaigns.length },
               { href: "/admin/payouts",  label: "출금 정산 처리",  Icon: IconCreditCard,badge: pendingPayouts.length },
               { href: "/admin/service-payments", label: "서비스 이용대금", Icon: IconDollarSign, badge: pendingDeposits.length + pendingQuotes.length },
               { href: "/admin/members",  label: "회원 관리",        Icon: IconUsers,     badge: 0 },

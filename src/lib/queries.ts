@@ -23,8 +23,7 @@ export function categoriesByPlatform(db: Database, platform: Platform) {
 
 export function adminStats() {
   const db = getDb();
-  const members = db.profiles.filter((p) => p.role !== "admin");
-  const advertisers = members.filter((p) => p.role === "advertiser");
+  const members = db.profiles.filter((p) => p.role === "creator" || p.role === "buyer");
   const sumPaid = (type: string) =>
     db.payments
       .filter((p) => p.status === "paid" && p.payment_type === type)
@@ -45,9 +44,6 @@ export function adminStats() {
     totalMembers: members.length,
     creators: members.filter((p) => p.role === "creator").length,
     buyers: members.filter((p) => p.role === "buyer").length,
-    advertisers: advertisers.length,
-    executionCompanies: advertisers.filter((p) => p.advertiser_type === "execution_company").length,
-    agencies: advertisers.filter((p) => p.advertiser_type === "agency").length,
     totalPayments,
     totalPointCharged,
     totalAdSpend,

@@ -22,7 +22,7 @@ let __seq = 0;
 const newKey = () => `pv_${Date.now()}_${__seq++}`;
 
 /**
- * 광고주가 배포할 영상을 1~N개 직접 등록하는 입력.
+ * 운영팀이 배포할 영상을 1~N개 직접 등록하는 입력.
  * 각 항목은 URL 또는 파일(Base64) 중 하나로 입력한다.
  * 폼 전송용 hidden input:
  *   pool_video_count

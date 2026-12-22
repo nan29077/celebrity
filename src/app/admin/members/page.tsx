@@ -3,13 +3,12 @@ import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
-import { ROLE_LABELS, ADVERTISER_TYPE_LABELS } from "@/lib/schema";
+import { ROLE_LABELS } from "@/lib/schema";
 import { nameOf } from "@/lib/queries";
 import { statusLabel, statusTone } from "@/lib/labels";
 import { setMemberStatusAction } from "@/lib/actions/admin-actions";
 import {
-  IconUsers, IconFilm, IconMegaphone,
-  IconBuilding, IconShield, IconShoppingBag,
+  IconUsers, IconFilm, IconShield, IconShoppingBag,
 } from "@/components/icons";
 
 const toneClass: Record<string, string> = {
@@ -21,12 +20,11 @@ const toneClass: Record<string, string> = {
   purple: "bg-purple-100 text-purple-700",
 };
 
-type Tab = "all" | "creator" | "advertiser" | "buyer" | "suspended";
+type Tab = "all" | "creator" | "buyer" | "suspended";
 
 const TABS: { key: Tab; label: string; icon: typeof IconUsers }[] = [
   { key: "all",        label: "전체",     icon: IconUsers       },
   { key: "creator",    label: "크리에이터", icon: IconFilm        },
-  { key: "advertiser", label: "광고주",    icon: IconMegaphone   },
   { key: "buyer",      label: "구매자",    icon: IconShoppingBag  },
   { key: "suspended",  label: "정지 회원", icon: IconShield      },
 ];
@@ -40,7 +38,7 @@ export default function AdminMembersPage({
   const tab = (searchParams.tab ?? "all") as Tab;
 
   const allMembers = db.profiles
-    .filter((p) => p.role !== "admin")
+    .filter((p) => p.role === "creator" || p.role === "buyer")
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const filtered = allMembers.filter((m) => {
@@ -52,7 +50,6 @@ export default function AdminMembersPage({
   const counts = {
     all:        allMembers.length,
     creator:    allMembers.filter((m) => m.role === "creator").length,
-    advertiser: allMembers.filter((m) => m.role === "advertiser").length,
     buyer:      allMembers.filter((m) => m.role === "buyer").length,
     suspended:  allMembers.filter((m) => m.status === "suspended").length,
   };
@@ -118,9 +115,7 @@ export default function AdminMembersPage({
                     </td>
                     <td className="px-4 py-3 text-gray-600">
                       {ROLE_LABELS[m.role]}
-                      {m.advertiser_type && (
-                        <span className="ml-1 text-xs text-gray-500">· {ADVERTISER_TYPE_LABELS[m.advertiser_type]}</span>
-                      )}
+
                     </td>
                     <td data-label="추천코드" className="px-4 py-3 font-mono text-xs text-gray-500">{m.referral_code}</td>
                     <td data-label="추천인" className="px-4 py-3 text-gray-500">{nameOf(db, m.referred_by_user_id) || "-"}</td>

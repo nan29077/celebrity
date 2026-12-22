@@ -1,4 +1,4 @@
-import type { Role, AdvertiserType } from "./schema";
+import type { Role } from "./schema";
 
 export interface NavItem {
   href: string;
@@ -7,7 +7,7 @@ export interface NavItem {
   group?: string;
 }
 
-export function navForRole(role: Role, advertiserType?: AdvertiserType | null): NavItem[] {
+export function navForRole(role: Role): NavItem[] {
   if (role === "buyer") {
     return [
       { href: "/buyer/mypage", label: "대시보드", icon: "IconUser", group: "내 계정" },
@@ -25,13 +25,17 @@ export function navForRole(role: Role, advertiserType?: AdvertiserType | null): 
         { href: "/admin", label: "대시보드", icon: "IconDashboard", group: "대시보드" },
         { href: "/admin/videos", label: "영상 승인", icon: "IconFilm", group: "콘텐츠 관리" },
         { href: "/admin/requests", label: "영상 의뢰", icon: "IconClipboard" },
-        { href: "/admin/campaigns", label: "캠페인 승인", icon: "IconMegaphone" },
+        { href: "/admin/campaigns/overview", label: "광고 운영 현황", icon: "IconBarChart", group: "광고 운영" },
+        { href: "/admin/campaigns/new", label: "광고 등록", icon: "IconPenLine" },
+        { href: "/admin/campaigns", label: "광고 검수·게시", icon: "IconMegaphone" },
+        { href: "/admin/campaigns/manage", label: "참여자·결과물 검수", icon: "IconClipboard" },
+        { href: "/admin/campaigns/budget", label: "광고 예산", icon: "IconGem" },
         { href: "/admin/shorts-market", label: "숏폼마켓 심사", icon: "IconFilm", group: "숏폼마켓" },
         { href: "/admin/custom-requests", label: "맞춤 의뢰 (숏폼마켓)", icon: "IconClipboard", group: "숏폼마켓" },
         { href: "/admin/products", label: "상품 관리", icon: "IconPackage", group: "쇼핑몰 관리" },
         { href: "/admin/products/orders", label: "쇼츠 판매/발주", icon: "IconReceipt" },
         { href: "/admin/members", label: "회원 관리", icon: "IconUsers", group: "회원 & 재무" },
-        { href: "/admin/points", label: "포인트", icon: "IconGem" },
+        { href: "/admin/points", label: "전체 포인트 내역", icon: "IconGem" },
         { href: "/admin/payments", label: "결제 내역", icon: "IconCreditCard" },
         { href: "/admin/service-payments", label: "서비스 이용대금", icon: "IconReceipt" },
         { href: "/admin/payouts", label: "출금 신청", icon: "IconWallet" },
@@ -60,18 +64,7 @@ export function navForRole(role: Role, advertiserType?: AdvertiserType | null): 
         { href: "/creator/settings", label: "설정", icon: "IconSettings" },
         { href: "/creator/service-payment", label: "서비스 이용대금 결제", icon: "IconCreditCard" },
       ];
-    case "advertiser": {
-      const baseItems: NavItem[] = [
-        { href: "/advertiser", label: "대시보드", icon: "IconDashboard", group: "대시보드" },
-        { href: "/advertiser/campaigns", label: "캠페인", icon: "IconMegaphone", group: "광고 관리" },
-        { href: "/advertiser/points", label: "포인트", icon: "IconGem" },
-        { href: "/advertiser/settings", label: "내 계정 정보", icon: "IconUser", group: "설정" },
-        { href: "/advertiser/settings/notifications", label: "알림 설정", icon: "IconBell" },
-      ];
-      if (advertiserType !== "agency") {
-        baseItems.push({ href: "/advertiser/agencies", label: "소속 대행사", icon: "IconBuilding" });
-      }
-      return baseItems;
-    }
+    case "advertiser":
+      return [];
   }
 }

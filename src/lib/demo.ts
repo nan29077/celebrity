@@ -3,9 +3,7 @@ import { headers } from "next/headers";
 export const accounts = [
   { id: "creator", title: "크리에이터", role: "creator", type: null },
   { id: "buyer", title: "영상 구매자", role: "buyer", type: null },
-  { id: "advertiser", title: "광고주 · 실행사", role: "advertiser", type: "execution_company" },
-  { id: "agency", title: "광고주 · 대행사", role: "advertiser", type: "agency" },
-  { id: "admin", title: "관리자", role: "admin", type: null },
+  { id: "admin", title: "최고관리자", role: "admin", type: null },
 ] as const;
 
 export function canUseDemo() {

@@ -6,10 +6,7 @@
   color-scheme: light;
 }
 
-html {
-  /* 배경 이미지 없는 페이지(관리자/대시보드)의 기본 배경색 */
-  background-color: #14121a;
-}
+html { background:#f9f8fb; }
 
 body {
   background-color: transparent;
@@ -17,16 +14,6 @@ body {
   -webkit-font-smoothing: antialiased;
   /* 모바일 가로 스크롤 방지 */
   overflow-x: hidden;
-}
-
-/* 배경 고정 스크롤 — PC: fixed, iOS Safari: scroll fallback */
-.bg-parallax {
-  background-attachment: fixed;
-}
-@supports (-webkit-touch-callout: none) {
-  .bg-parallax {
-    background-attachment: scroll;
-  }
 }
 
 /* 숫자/표 가독성 */
@@ -60,38 +47,16 @@ body { font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
 .celebrity-brand {
   display: inline-flex;
   align-items: center;
-  gap: .22em;
+  gap: .24em;
+  color: #271e2b;
   font-size: inherit;
   line-height: 1;
-  font-weight: 890;
-  letter-spacing: -.055em;
+  font-weight: 870;
+  letter-spacing: -.067em;
   white-space: nowrap;
   vertical-align: middle;
 }
-.celebrity-brand img { width: 1.48em; height: 1.48em; }
-
-/* 광고주 및 수익 안내 페이지 */
-@keyframes advertising-marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.advertising-marquee { display:flex; width:max-content; animation: advertising-marquee 40s linear infinite; }
-.advertising-card { transition: transform .25s ease, box-shadow .25s ease; }
-.advertising-card:hover { transform:translateY(-4px); box-shadow:0 20px 40px rgba(0,0,0,.3); }
-details.advertising-faq > summary { list-style:none; }
-details.advertising-faq > summary::-webkit-details-marker { display:none; }
-.advertising-plus { transition:transform .2s ease; display:inline-block; }
-details[open] .advertising-plus { transform:rotate(45deg); }
-@keyframes rv-marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.rv-marquee { display:flex; width:max-content; animation: rv-marquee 35s linear infinite; }
-@keyframes dist-marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.dist-marquee { display:flex; width:max-content; animation: dist-marquee 35s linear infinite; }
-.dist-card { transition: transform .25s ease, box-shadow .25s ease; }
-.dist-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,.4); }
-@keyframes ref-marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
-.ref-marquee { display:flex; width:max-content; animation: ref-marquee 35s linear infinite; }
-details.ref-faq > summary { list-style:none; }
-details.ref-faq > summary::-webkit-details-marker { display:none; }
-.ref-plus { transition:transform .2s ease; display:inline-block; }
-details[open] .ref-plus { transform:rotate(45deg); }
-
+.celebrity-brand img { width: 1.54em; height: 1.54em; }
 
 .market-intro {
   position:relative;

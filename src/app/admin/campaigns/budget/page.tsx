@@ -1,6 +1,6 @@
-import { requireRole } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, StatCard, Table, Th, Td, EmptyState, Badge, Input } from "@/components/ui";
+import { Card, LinkButton, PageHeader, StatCard, Table, Th, Td, EmptyState, Badge, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatPoint } from "@/lib/money";
 import { POINT_TX_TYPE_LABELS } from "@/lib/labels";
@@ -8,12 +8,12 @@ import { chargePointsAction } from "@/lib/actions/point-actions";
 
 const PRESETS = [100000, 300000, 500000, 1000000];
 
-export default function AdvertiserPointsPage({
+export default function CampaignBudgetPage({
   searchParams,
 }: {
   searchParams: { error?: string };
 }) {
-  const user = requireRole("advertiser");
+  const user = requireAdmin();
   const db = getDb();
   const pw = db.point_wallets.find((p) => p.advertiser_id === user.id);
   const balance = pw?.point_balance ?? 0;
@@ -23,8 +23,10 @@ export default function AdvertiserPointsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="포인트" description="1P = 1원. 충전 후 캠페인 집행 시 차감됩니다." />
+      <PageHeader title="광고 예산" description="1P는 1원입니다. 캠페인 등록과 숏폼 구매에 사용할 수 있어요."
+        action={<LinkButton href="/admin/campaigns/new">광고 등록</LinkButton>} />
 
+      {searchParams.error === "amount" && <p role="alert">1,000원 이상 입력해 주세요.</p>}
       {searchParams.error === "insufficient" && (
         <div className="rounded-xl bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
           포인트가 부족합니다. 충전 후 다시 시도하세요.

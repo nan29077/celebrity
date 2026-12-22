@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Heart, House, LogOut, Menu, MessageSquare, Search, X } from "lucide-react";
-import { BuildingTheme } from "./building-theme";
+import { BuildingTheme, RoomArtwork } from "./building-theme";
 import { Brand } from "@/components/brand";
 import { NavIcon } from "@/components/icons";
 import type { NavItem } from "@/lib/nav";
@@ -13,8 +13,7 @@ import "./workspace.css";
 
 const tabs: Record<string, string> = {
   "/creator/videos": "영상", "/creator/campaigns": "캠페인", "/creator/wallet": "수익",
-  "/admin/videos": "영상 승인", "/admin/campaigns": "캠페인", "/admin/members": "회원",
-  "/advertiser/campaigns": "캠페인", "/advertiser/points": "포인트", "/advertiser/settings": "내 계정",
+  "/admin/campaigns/new": "광고 등록", "/admin/campaigns": "광고 검수", "/admin/members": "회원",
   "/buyer/purchases": "구매 내역", "/buyer/custom-requests": "제작 의뢰", "/buyer/wishlist": "찜",
 };
 
@@ -31,6 +30,7 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
   roleLabel: string;
   children: React.ReactNode;
 }) {
+  const room = nav[0].href.startsWith("/admin") ? "about" : nav[0].href.startsWith("/buyer") ? "commerce" : "studio";
   const pathname = usePathname();
   const drawer = useRef<HTMLDialogElement>(null);
   const finder = useRef<HTMLDialogElement>(null);
@@ -43,7 +43,15 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
     drawer.current?.close();
     finder.current?.close();
   }
-  useEffect(close, [pathname]);
+  useEffect(() => {
+    close();
+    const active = document.querySelector<HTMLElement>(".ws-side a[aria-current]");
+    const list = active?.closest(".ws-links");
+    if (!active || !list) return;
+    const { top, bottom } = active.getBoundingClientRect();
+    const bounds = list.getBoundingClientRect();
+    if (top < bounds.top || bottom > bounds.bottom) list.scrollTop += top - bounds.top - 70;
+  }, [pathname]);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -62,7 +70,7 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
         <Link href="/" onClick={close} aria-label="셀러브리티 홈"><Brand /></Link>
         {mobile && <button onClick={close} aria-label="메뉴 닫기"><X /></button>}
       </div>
-      {mobile && <div className="ws-person"><b>{userName.slice(0, 1)}</b><span>{userName}<small>{roleLabel}</small></span></div>}
+      {mobile && <div className="ws-person"><b><RoomArtwork room={room} /></b><span>{userName}<small>{roleLabel}</small></span></div>}
       <nav aria-label="계정 메뉴" className="ws-links custom-scrollbar">
         {nav.map((item, index) => (
           <div key={item.href}>
@@ -90,7 +98,7 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
             <Search size={18} /><span>메뉴 검색</span><kbd>Ctrl K</kbd>
           </button>
           <Link href="/" className="ws-home" aria-label="메인으로" title="메인으로"><House size={20} /></Link>
-          <div className="ws-person"><b>{userName.slice(0, 1)}</b><span>{userName}</span></div>
+          <div className="ws-person"><b><RoomArtwork room={room} /></b><span>{userName}</span></div>
           <button className="ws-open" onClick={() => drawer.current?.showModal()} aria-label="메뉴 열기"><Menu /></button>
         </header>
         <main className="ws-content">{children}</main>

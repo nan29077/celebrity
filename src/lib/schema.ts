@@ -3,13 +3,14 @@
 // 모든 금액은 KRW 정수(원) 단위로 저장한다.
 // ===========================================================================
 
+// advertiser는 과거 캠페인과 원장 소유자 참조에만 사용한다.
 export type Role = "admin" | "creator" | "advertiser" | "buyer";
 export type AdvertiserType = "execution_company" | "agency";
 export type UserStatus = "pending" | "active" | "suspended" | "withdrawn";
 
 // ── 라벨 상수 (UI용) ─────────────────────────────────────────────────────────
 export const ROLE_LABELS: Record<Role, string> = {
-  admin: "관리자",
+  admin: "최고관리자",
   creator: "크리에이터",
   advertiser: "광고주",
   buyer: "구매자",
@@ -131,7 +132,7 @@ export interface SiteBanner {
 
 export interface SiteHowtoBlock {
   step: number;
-  role: "creator" | "advertiser" | "all"; // 대상 역할
+  role: "creator" | "buyer" | "advertiser" | "all"; // 대상 역할
   title: string;
   description: string;
 }

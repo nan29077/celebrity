@@ -4,23 +4,23 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { tx } from "../db";
-import { requireRole, getCurrentUser } from "../auth";
+import { requireRole, requireAdmin } from "../auth";
 import { genId } from "../crypto";
 import {
   addPointTx,
-  addWalletTx,
   audit,
   createAdvertiserCommission,
   ensurePointWallet,
 } from "../services";
-import { computeCampaignCost, creatorDeployPayout, creatorVideoPayout } from "../queries";
-import { syncCampaignVideos, markVideoDistributed, hasVideoPool, isDistributionUnlocked, allocateVideoForParticipation } from "../distribution";
+import { computeCampaignCost } from "../queries";
+import { reviewParticipation } from "../review-participation";
+import { hasVideoPool, isDistributionUnlocked, allocateVideoForParticipation } from "../distribution";
 import type { AdCampaign, CampaignType, Platform, SocialPlatform } from "../schema";
 import type { ActionState } from "@/components/form";
 
 const now = () => new Date().toISOString();
 
-// === ADVERTISER: 캠페인 신청 + 포인트 차감 (5.5) ======================
+// === ADMIN: 광고 등록 + 포인트 차감 (5.5) ======================
 const campaignSchema = z.object({
   title: z.string().min(1, "캠페인 제목을 입력하세요."),
   description: z.string().default(""),
@@ -84,7 +84,7 @@ export async function createCampaignAction(
   _prev: ActionState,
   fd: FormData
 ): Promise<ActionState> {
-  const user = requireRole("advertiser");
+  const user = requireAdmin();
   const platforms = fd.getAll("platforms").map(String) as SocialPlatform[];
   if (platforms.length === 0) {
     return { ok: false, message: "플랫폼을 1개 이상 선택하세요." };
@@ -150,7 +150,7 @@ export async function createCampaignAction(
   const ctype = d.campaign_type as CampaignType;
   const videoRequired = ctype === "create_and_distribute" || ctype === "create_only";
 
-  // 광고주 직접 등록 영상(1~N개) 수집 — distribute_own_video / distribute_existing_video
+  // 관리자 직접 등록 영상(1~N개) 수집 — distribute_own_video / distribute_existing_video
   // 폼에서 pool_video_count + pool_video_{i}_(url|file_data|file_name|file_type) 전송
   type PoolVideoInput = { url: string; file_data: string; file_name: string; file_type: string };
   const poolVideos: PoolVideoInput[] = [];
@@ -252,7 +252,7 @@ export async function createCampaignAction(
     };
     db.ad_campaigns.push(campaign);
 
-    // 광고주 직접 등록 영상을 배포 풀(campaign_videos)에 생성 (1인 1영상 배타 분배 대상)
+    // 관리자 직접 등록 영상을 배포 풀(campaign_videos)에 생성 (1인 1영상 배타 분배 대상)
     if (poolVideos.length > 0) {
       if (!db.campaign_videos) db.campaign_videos = [];
       for (const pv of poolVideos) {
@@ -288,24 +288,14 @@ export async function createCampaignAction(
       memo: `캠페인 결제: ${campaign.title}`,
     });
 
-    // 실행사 수수료: 기준이 '대행사 광고 주문 차감액'이면 이 시점에 생성
-    if (db.settings.advertiser_commission_basis === "agency_spend") {
-      createAdvertiserCommission(db, {
-        agencyId: user.id,
-        baseAmount: cost,
-        campaignId: campaign.id,
-        memo: `광고 주문 차감액 기준 수수료: ${campaign.title}`,
-      });
-    }
-
     audit(db, { actorId: user.id, action: "create_campaign", targetTable: "ad_campaigns", targetId: campaign.id });
     outcome = { ok: true, message: "캠페인이 접수되어 관리자 승인 대기 중입니다." };
   });
 
-  if (needCharge) redirect("/advertiser/points?error=insufficient");
+  if (needCharge) redirect("/admin/campaigns/budget?error=insufficient");
   if (outcome.ok) {
-    revalidatePath("/advertiser/campaigns");
-    redirect("/advertiser/campaigns");
+    revalidatePath("/admin/campaigns", "layout");
+    redirect("/admin/campaigns");
   }
   return outcome;
 }
@@ -343,7 +333,7 @@ export async function reviewCampaignAction(fd: FormData): Promise<void> {
     c.updated_at = now();
     audit(db, { actorId: user.id, action: `campaign_${decision}`, targetTable: "ad_campaigns", targetId: id });
   });
-  revalidatePath("/admin/campaigns");
+  revalidatePath("/admin/campaigns", "layout");
 }
 
 // ---------------------------------------------------------------------------
@@ -364,7 +354,8 @@ export async function completeCampaignAction(fd: FormData): Promise<void> {
     if (!c || c.status === "completed") return;
     c.status = "completed";
     c.updated_at = now();
-    if (db.settings.advertiser_commission_basis === "campaign_completed") {
+    // 이전 대행사의 미정산 캠페인에만 기존 약정을 적용한다.
+    if (db.profiles.some(p => p.id === c.advertiser_id && p.role === "advertiser") && db.settings.advertiser_commission_basis === "campaign_completed") {
       createAdvertiserCommission(db, {
         agencyId: c.advertiser_id,
         baseAmount: c.total_cost,
@@ -374,7 +365,7 @@ export async function completeCampaignAction(fd: FormData): Promise<void> {
     }
     audit(db, { actorId: user.id, action: "complete_campaign", targetTable: "ad_campaigns", targetId: id });
   });
-  revalidatePath("/admin/campaigns");
+  revalidatePath("/admin/campaigns", "layout");
 }
 
 // === ADMIN: 캠페인 승인 (단독 액션) ====================================
@@ -452,60 +443,14 @@ export async function joinParticipationAction(fd: FormData): Promise<ActionState
   return outcome;
 }
 
-// === ADVERTISER/ADMIN: 참여 다단계 승인/반려 ============================
+// === ADMIN: 참여 다단계 승인/반려 ============================
 export async function reviewParticipationAction(fd: FormData): Promise<void> {
-  const user = getCurrentUser();
-  if (!user || (user.role !== "admin" && user.role !== "advertiser")) return;
+  const user = requireAdmin();
   const participationId = String(fd.get("participation_id") || "");
   const decision = String(fd.get("decision") || ""); // approve | reject
   const reason = String(fd.get("reason") || "");
-  tx((db) => {
-    const p = (db.campaign_participations ?? []).find((x) => x.id === participationId);
-    if (!p) return;
-    const campaign = db.ad_campaigns.find((c) => c.id === p.campaign_id);
-    if (!campaign) return;
-    if (user.role === "advertiser" && campaign.advertiser_id !== user.id) return;
-
-    const ptype = p.participation_type ?? "deploy";
-
-    if (p.status === "applied") {
-      // 단계 1: 크리에이터 선발 승인/반려
-      if (decision === "approve") {
-        p.status = "accepted";
-      } else if (decision === "reject") {
-        p.status = ptype === "video_production" ? "video_rejected" : "deploy_rejected";
-        p.rejection_reason = reason || "선발되지 않았습니다.";
-      }
-    } else if (p.status === "video_submitted") {
-      // 단계 3 (영상제작): 제출된 영상 승인/반려
-      if (decision === "approve") {
-        p.status = "video_approved";
-        // 제작·승인된 영상을 배포 풀(campaign_videos)에 추가
-        syncCampaignVideos(db, campaign);
-      }
-      else if (decision === "reject") { p.status = "video_rejected"; p.rejection_reason = reason || "반려 처리되었습니다."; }
-    } else if (p.status === "deploy_submitted") {
-      if (decision === "approve") {
-        // 정책설정의 플랫폼별 크리에이터 배포 지급액(평균) 적립
-        const reward = creatorDeployPayout(db, campaign.platforms);
-        addWalletTx(db, { userId: p.creator_id, type: "campaign_reward", amount: reward, status: "available", relatedTable: "campaign_participations", relatedId: p.id, memo: `배포 완료 수익: ${campaign.title}` });
-        // 분배받은 영상을 배포완료 처리
-        markVideoDistributed(db, p.id);
-        p.status = "completed";
-      } else if (decision === "reject") { p.status = "deploy_rejected"; p.rejection_reason = reason || "배포가 반려되었습니다."; }
-    } else if (p.status === "video_approved") {
-      if (decision === "approve") {
-        // 정책설정의 영상 길이 구간별 크리에이터 제작 단가 적립
-        const reward = creatorVideoPayout(db, campaign.video_duration_tier);
-        addWalletTx(db, { userId: p.creator_id, type: "campaign_reward", amount: reward, status: "available", relatedTable: "campaign_participations", relatedId: p.id, memo: `영상제작 완료 수익: ${campaign.title}` });
-        p.status = "completed";
-      }
-    }
-    p.updated_at = now();
-    audit(db, { actorId: user.id, action: `participation_${decision}_${p.status}`, targetTable: "campaign_participations", targetId: participationId });
-  });
-  revalidatePath("/advertiser/campaigns");
-  revalidatePath("/admin/campaigns");
+  reviewParticipation(user, participationId, String(fd.get("expected_status") || ""), decision, reason);
+  revalidatePath("/admin/campaigns", "layout");
   revalidatePath("/creator/campaigns");
 }
 

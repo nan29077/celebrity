@@ -7,7 +7,7 @@ import { tx, getDb } from "../db";
 import { genId, genReferralCode, hashPassword, verifyPassword } from "../crypto";
 import { setSession, clearSession } from "../session";
 import { audit, createReferralRewardRecord } from "../services";
-import type { AdvertiserType, Payment, Profile, Role } from "../schema";
+import type { Payment, Profile } from "../schema";
 import type { ActionState } from "@/components/form";
 import { roleHome } from "../routes";
 
@@ -19,8 +19,7 @@ const signupSchema = z.object({
   password: z.string().min(8, "비밀번호는 8자 이상이어야 합니다."),
   name: z.string().min(1, "이름을 입력하세요."),
   phone: z.string().optional(),
-  role: z.enum(["creator", "advertiser", "buyer"]),
-  advertiser_type: z.enum(["execution_company", "agency"]).optional(),
+  role: z.enum(["creator", "buyer"]),
   referral_code: z.string().optional(),
 });
 
@@ -34,7 +33,6 @@ export async function signupAction(
     name: formData.get("name"),
     phone: (formData.get("phone") as string)?.trim() || undefined,
     role: formData.get("role"),
-    advertiser_type: formData.get("advertiser_type") || undefined,
     referral_code: (formData.get("referral_code") as string)?.trim() || undefined,
   });
 
@@ -47,12 +45,7 @@ export async function signupAction(
   }
 
   const data = parsed.data;
-  const role = data.role as Role;
-  const advertiserType = (data.advertiser_type as AdvertiserType | undefined) ?? null;
-
-  if (role === "advertiser" && !advertiserType) {
-    return { ok: false, message: "광고주 유형(실행사/대행사)을 선택하세요." };
-  }
+  const role = data.role;
 
   // 크리에이터 회원가입 시 추천인 코드 필수
   if (role === "creator" && !data.referral_code) {
@@ -73,7 +66,7 @@ export async function signupAction(
     let referredBy: Profile | null = null;
     if (data.referral_code && db.settings.referral_system_enabled) {
       referredBy =
-        db.profiles.find((p) => p.referral_code === data.referral_code) ?? null;
+        db.profiles.find((p) => p.role !== "advertiser" && p.referral_code === data.referral_code) ?? null;
       if (!referredBy) {
         return {
           ok: false,
@@ -81,36 +74,6 @@ export async function signupAction(
           fieldErrors: { referral_code: "존재하지 않는 코드" },
         };
       }
-    }
-
-    // 대행사는 실행사 코드로만 가입 가능
-    if (role === "advertiser" && advertiserType === "agency") {
-      if (!data.referral_code) {
-        return {
-          ok: false,
-          message: "대행사는 실행사의 추천인 코드로만 가입할 수 있습니다.",
-          fieldErrors: { referral_code: "실행사 추천 코드 필수" },
-        };
-      }
-      if (!referredBy || referredBy.role !== "advertiser" || referredBy.advertiser_type !== "execution_company") {
-        return {
-          ok: false,
-          message: "유효한 실행사 코드가 아닙니다. 실행사로부터 추천 코드를 받아 입력하세요.",
-          fieldErrors: { referral_code: "실행사 코드만 사용 가능" },
-        };
-      }
-    }
-
-    // 대행사가 실행사 코드로 가입한 경우 상위 실행사 연결
-    let parentAdvertiserId: string | null = null;
-    if (
-      role === "advertiser" &&
-      advertiserType === "agency" &&
-      referredBy &&
-      referredBy.role === "advertiser" &&
-      referredBy.advertiser_type === "execution_company"
-    ) {
-      parentAdvertiserId = referredBy.id;
     }
 
     // 가입비 설정 확인
@@ -124,8 +87,8 @@ export async function signupAction(
       name: data.name,
       phone: data.phone ?? null,
       role,
-      advertiser_type: advertiserType,
-      parent_advertiser_id: parentAdvertiserId,
+      advertiser_type: null,
+      parent_advertiser_id: null,
       referral_code: genReferralCode(),
       referred_by_user_id: referredBy?.id ?? null,
       // 가입비 없음 -> 즉시 active / 있음 -> 결제 대기 pending
@@ -164,15 +127,6 @@ export async function signupAction(
         referral_type: "signup",
         created_at: now(),
       });
-      if (parentAdvertiserId) {
-        db.referral_relations.push({
-          id: genId(),
-          referrer_id: parentAdvertiserId,
-          referee_id: user.id,
-          referral_type: "advertiser_hierarchy",
-          created_at: now(),
-        });
-      }
     }
 
     // 가입비 결제 대기 시 payment 레코드 생성
@@ -197,7 +151,7 @@ export async function signupAction(
       action: "signup",
       targetTable: "profiles",
       targetId: user.id,
-      after: { role, advertiserType },
+      after: { role },
     });
 
     setSession(user.id);
@@ -222,7 +176,7 @@ export async function loginAction(
 
   const db = getDb();
   const user = db.profiles.find((p) => p.email === email);
-  if (!user || !verifyPassword(password, user.password_hash)) {
+  if (!user || user.role === "advertiser" || !verifyPassword(password, user.password_hash)) {
     return { ok: false, message: "이메일 또는 비밀번호가 올바르지 않습니다." };
   }
   if (user.status === "suspended") return { ok: false, message: "정지된 계정입니다." };

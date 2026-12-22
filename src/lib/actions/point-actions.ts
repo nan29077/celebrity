@@ -2,18 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { tx } from "../db";
-import { requireRole } from "../auth";
+import { requireAdmin } from "../auth";
 import { createPayment } from "../services";
 
-// === ADVERTISER: 포인트 충전 (5.4) -> Mock 결제 =======================
+// === 캠페인 운영 예산 충전 -> Mock 결제 =======================
 export async function chargePointsAction(fd: FormData): Promise<void> {
-  const user = requireRole("advertiser");
+  const user = requireAdmin();
   // 프리셋 또는 직접 입력
   const preset = Math.floor(Number(fd.get("preset") || 0));
   const custom = Math.floor(Number(fd.get("custom") || 0));
   const amount = preset > 0 ? preset : custom;
-  if (!amount || amount < 1000) {
-    redirect("/advertiser/points?error=amount");
+  if (!Number.isSafeInteger(amount) || amount < 1000) {
+    redirect("/admin/campaigns/budget?error=amount");
   }
 
   let pid = "";
@@ -25,5 +25,5 @@ export async function chargePointsAction(fd: FormData): Promise<void> {
     });
     pid = payment.id;
   });
-  redirect(`/payment/${pid}?next=/advertiser/points`);
+  redirect(`/payment/${pid}?next=/admin/campaigns/budget`);
 }

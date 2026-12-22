@@ -1,7 +1,7 @@
-export function Brand({ light = false }: { light?: boolean }) {
+export function Brand() {
   return (
-    <span className="celebrity-brand" style={{ color: light ? "#fff" : "#241e28" }}>
-      <img src="/favicon.svg" width="42" height="42" alt="" />
+    <span className="celebrity-brand">
+      <img src="/favicon.svg" width="44" height="44" alt="" />
       셀러브리티
     </span>
   );

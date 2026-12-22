@@ -1,9 +1,9 @@
 .backdrop {
   min-height: 100svh; display: grid; place-items: center; padding: 32px 18px;
-  background: linear-gradient(105deg,#fff3f8de,#fff9f7ce), url("/building/spring/wide.webp") center center / cover;
+  background: linear-gradient(105deg,#fff3f8de,#fff9f7ce), var(--building-bg) center center / cover;
   color: #2b222d; letter-spacing: -.024em;
 }
-.card { width: min(465px,100%); background: #fff; padding: 34px 38px; border-radius: 26px; box-shadow: 0 20px 80px #74355520; }
+.card { min-width:0; width: min(465px,100%); background: #fff; padding: 34px 38px; border-radius: 26px; box-shadow: 0 20px 80px #74355520; }
 .logo { display: block; text-align: center; font-size: 26px; }
 .card h1 { font-size: 23px; font-weight: 780; margin: 24px 0 16px; letter-spacing: -.043em; }
 .form { display: grid; gap: 15px; }
@@ -26,7 +26,7 @@
 .demo button svg:first-child { color: #ec3766; }
 .demo button svg:last-child { color: #948994; margin-left: auto; }
 .demo button:hover, .tabs button:is(:hover,[aria-pressed=true]) { border-color: #ef3865; color: #d82356; background: #fff2f5; }
-.tabs { grid-template-columns: repeat(3,1fr); gap: 6px; margin: 7px 0; }
+.tabs { gap: 6px; margin: 7px 0; }
 .tabs button { justify-content: center; padding: 10px 0; }
 .form fieldset p { color: #776875; font-size: 13px; }
 @media(max-width:500px) {

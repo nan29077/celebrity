@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "./auth";
-import type { AdCampaign, CampaignParticipation, Database, Profile, Role } from "./schema";
+import type { CampaignParticipation, Database, Profile, Role } from "./schema";
 
 // ===========================================================================
 // Route Handler(API) 전용 인증/권한 가드
@@ -49,39 +49,13 @@ export function requireApiUser(): ApiAuthResult {
   return requireApiRole();
 }
 
-/** 관리자 또는 해당 캠페인을 소유한 광고주인가 */
-export function canManageCampaign(user: Profile, campaign: AdCampaign): boolean {
-  if (user.role === "admin") return true;
-  if (user.role === "advertiser") return campaign.advertiser_id === user.id;
-  return false;
-}
-
-/**
- * 이 참여 건을 열람/조작할 수 있는가.
- * - admin: 전부
- * - advertiser: 자기 캠페인의 참여 건만
- * - creator: 자기 참여 건만
- */
+/** 최고관리자는 모든 참여 건, 크리에이터는 자신의 참여 건만 볼 수 있다. */
 export function canAccessParticipation(
-  db: Database,
+  _db: Database,
   user: Profile,
   participation: CampaignParticipation
 ): boolean {
   if (user.role === "admin") return true;
   if (user.role === "creator") return participation.creator_id === user.id;
-  if (user.role === "advertiser") {
-    const campaign = db.ad_campaigns.find((c) => c.id === participation.campaign_id);
-    return !!campaign && campaign.advertiser_id === user.id;
-  }
   return false;
-}
-
-/** 관리자 또는 캠페인 소유 광고주만 통과시키는 조합 가드 */
-export function ensureCampaignManager(
-  user: Profile,
-  campaign: AdCampaign | undefined
-): NextResponse | null {
-  if (!campaign) return NextResponse.json({ error: "캠페인을 찾을 수 없습니다." }, { status: 404 });
-  if (!canManageCampaign(user, campaign)) return forbidden();
-  return null;
 }

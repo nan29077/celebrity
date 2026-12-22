@@ -26,7 +26,7 @@ import {
 
 // ─── 타입 ──────────────────────────────────────────────────────────────────
 
-export interface AdvertiserCampaignRow {
+export interface ManagedCampaignRow {
   campaign: AdCampaign;
   participations: {
     participation: CampaignParticipation;
@@ -36,9 +36,9 @@ export interface AdvertiserCampaignRow {
 }
 
 interface Props {
-  rows: AdvertiserCampaignRow[];
-  advertiserId: string;
-  advertiserName: string;
+  rows: ManagedCampaignRow[];
+  adminId: string;
+  adminName: string;
 }
 
 // ─── 상수 ──────────────────────────────────────────────────────────────────
@@ -110,16 +110,16 @@ function ParticipantRow({
   creatorName,
   directMessages,
   campaignId,
-  advertiserId,
-  advertiserName,
+  adminId,
+  adminName,
   onUpdate,
 }: {
   participation: CampaignParticipation;
   creatorName: string;
   directMessages: CampaignDirectMessage[];
   campaignId: string;
-  advertiserId: string;
-  advertiserName: string;
+  adminId: string;
+  adminName: string;
   onUpdate: (updated: CampaignParticipation) => void;
 }) {
   const [chatOpen, setChatOpen] = useState(false);
@@ -141,14 +141,14 @@ function ParticipantRow({
       const res = await fetch(`/api/participations/${p.id}/review`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ decision: action, reason }),
+        body: JSON.stringify({ decision: action, reason, expected_status: p.status }),
       });
       if (res.ok) {
         const updated = await res.json();
         onUpdate(updated);
         showToast(action === "approve" ? "승인했습니다" : "반려했습니다");
       } else {
-        showToast("오류가 발생했습니다");
+        showToast(res.status === 409 ? "처리 상태가 바뀌었습니다. 새로고침해 주세요." : "검수하지 못했습니다.");
       }
     });
   }
@@ -241,6 +241,13 @@ function ParticipantRow({
                 <IconX size={11} /> 반려
               </button>
             </>
+          )}
+
+          {p.status === "video_approved" && (
+            <button onClick={() => review("approve")} disabled={isPending}
+              className="rounded-lg bg-accent-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+              제작비 정산
+            </button>
           )}
 
           {/* 배포 승인/반려 */}
@@ -358,9 +365,9 @@ function ParticipantRow({
             <div className="mt-2">
               <ParticipationCommentThread
                 participationId={p.id}
-                currentUserId={advertiserId}
-                currentUserName={advertiserName}
-                currentUserRole="advertiser"
+                currentUserId={adminId}
+                currentUserName={adminName}
+                currentUserRole="admin"
               />
             </div>
           )}
@@ -412,9 +419,9 @@ function ParticipantRow({
             participationId={p.id}
             campaignId={campaignId}
             creatorId={p.creator_id}
-            currentUserId={advertiserId}
-            currentUserName={advertiserName}
-            currentUserRole="advertiser"
+            currentUserId={adminId}
+            currentUserName={adminName}
+            currentUserRole="admin"
             initialMessages={directMessages}
           />
         </div>
@@ -427,12 +434,12 @@ function ParticipantRow({
 
 function CampaignCard({
   row,
-  advertiserId,
-  advertiserName,
+  adminId,
+  adminName,
 }: {
-  row: AdvertiserCampaignRow;
-  advertiserId: string;
-  advertiserName: string;
+  row: ManagedCampaignRow;
+  adminId: string;
+  adminName: string;
 }) {
   const { campaign: c } = row;
   const [expanded, setExpanded] = useState(false);
@@ -449,7 +456,7 @@ function CampaignCard({
 
   const totalParticipants = participations.length;
   const pendingCount = participations.filter((r) =>
-    ["applied", "video_submitted", "deploy_submitted"].includes(r.participation.status)
+    ["applied", "video_submitted", "deploy_submitted", "video_approved"].includes(r.participation.status)
   ).length;
 
   function handleUpdate(updated: CampaignParticipation) {
@@ -482,7 +489,7 @@ function CampaignCard({
               )}
             </div>
             <a
-              href={`/advertiser/campaigns/${c.id}`}
+              href={`/admin/campaigns/${c.id}`}
               className="font-bold text-gray-900 hover:text-indigo-700 hover:underline"
               onClick={(e) => e.stopPropagation()}
             >
@@ -556,8 +563,8 @@ function CampaignCard({
                     creatorName={creatorName}
                     directMessages={directMessages}
                     campaignId={c.id}
-                    advertiserId={advertiserId}
-                    advertiserName={advertiserName}
+                    adminId={adminId}
+                    adminName={adminName}
                     onUpdate={handleUpdate}
                   />
                 ))}
@@ -581,8 +588,8 @@ function CampaignCard({
                     creatorName={creatorName}
                     directMessages={directMessages}
                     campaignId={c.id}
-                    advertiserId={advertiserId}
-                    advertiserName={advertiserName}
+                    adminId={adminId}
+                    adminName={adminName}
                     onUpdate={handleUpdate}
                   />
                 ))}
@@ -597,7 +604,7 @@ function CampaignCard({
 
 // ─── 메인 컴포넌트 ─────────────────────────────────────────────────────────
 
-export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Props) {
+export function ManagedCampaignsUI({ rows, adminId, adminName }: Props) {
   const [tab, setTab] = useState<"pending" | "active">("active");
 
   const pendingRows = rows.filter((r) => PENDING_STATUSES.has(r.campaign.status));
@@ -610,7 +617,7 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
     (sum, r) =>
       sum +
       r.participations.filter((p) =>
-        ["applied", "video_submitted", "deploy_submitted"].includes(p.participation.status)
+        ["applied", "video_submitted", "deploy_submitted", "video_approved"].includes(p.participation.status)
       ).length,
     0
   );
@@ -654,8 +661,8 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
       {/* 탭 설명 */}
       <p className="mb-4 text-sm text-gray-500">
         {tab === "active"
-          ? "관리자 승인 후 크리에이터에게 노출된 캠페인입니다. 참여자를 선발하고 작업물을 검수하세요."
-          : "관리자 승인을 기다리거나 결제 대기 중인 캠페인입니다."}
+          ? "게시한 광고에서 참여자를 선발하고 제출물과 정산을 확인하세요."
+          : "광고 검수·게시에서 대기 중인 광고를 확인하세요."}
       </p>
 
 
@@ -667,7 +674,7 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
             {tab === "active" ? "진행 중인 캠페인이 없습니다" : "진행 예정 캠페인이 없습니다"}
           </p>
           {tab === "active" && (
-            <p className="mt-1 text-sm text-gray-500">캠페인을 만들면 관리자 승인 후 여기에 표시됩니다.</p>
+            <p className="mt-1 text-sm text-gray-500">광고를 등록하고 게시하면 여기에 표시됩니다.</p>
           )}
         </div>
       ) : (
@@ -676,8 +683,8 @@ export function AdvertiserCampaignsUI({ rows, advertiserId, advertiserName }: Pr
             <CampaignCard
               key={r.campaign.id}
               row={r}
-              advertiserId={advertiserId}
-              advertiserName={advertiserName}
+              adminId={adminId}
+              adminName={adminName}
             />
           ))}
         </div>

@@ -1,7 +1,9 @@
-import { themes, floors } from "@/app/tower-data";
+import { ThemePicker } from "./theme-picker";
+import { ChevronDown, ExternalLink } from "lucide-react";
+import { floors } from "@/app/tower-data";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, Field, Input, Textarea } from "@/components/ui";
+import { PageHeader, LinkButton, Card, Field, Input, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import {
   updateAnnouncementAction,
@@ -20,12 +22,13 @@ import {
 const ROLE_OPTIONS = [
   { value: "all",        label: "전체" },
   { value: "creator",    label: "크리에이터" },
-  { value: "advertiser", label: "광고주" },
+  { value: "buyer",      label: "구매자" },
 ];
 
 const GRADIENT_OPTIONS = [
-  { label: "퍼플→핑크 (기본)", value: "linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)" },
-  { label: "옐로우→레드",      value: "linear-gradient(135deg, #dc265c 0%, #ef4444 100%)" },
+  { label: "셀러브리티 로즈 (기본)", value: "linear-gradient(135deg, #ff685d 0%, #ec2763 100%)" },
+  { label: "퍼플→핑크", value: "linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)" },
+  { label: "로즈→레드",      value: "linear-gradient(135deg, #dc265c 0%, #ef4444 100%)" },
   { label: "블루→사이언",      value: "linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)" },
   { label: "그린→에메랄드",    value: "linear-gradient(135deg, #10b981 0%, #34d399 100%)" },
   { label: "다크",             value: "linear-gradient(135deg, #1f2937 0%, #374151 100%)" },
@@ -40,35 +43,24 @@ export default function SiteManagementPage() {
   const revenueStats = s.site_revenue_stats ?? [];
 
   return (
-    <div className="space-y-10">
-      <PageHeader title="사이트 관리" description="메인 빌딩의 기본 테마와 각 층의 소개를 관리합니다." />
+    <div className="space-y-5 sm:space-y-7">
+      <PageHeader title="사이트 관리" description="메인 빌딩의 기본 테마와 각 층의 소개를 관리합니다."
+        action={<LinkButton href="/" variant="outline">메인 보기 <ExternalLink size={15} /></LinkButton>} />
 
       <Card>
         <form action={updateTowerAction} className="space-y-6 text-gray-900">
-          <fieldset>
-            <legend className="text-lg font-bold">빌딩 테마</legend>
-            <p className="mt-1 mb-4 text-sm text-gray-600">처음 방문한 사람에게 보여 줄 테마입니다. 방문자가 직접 고른 테마는 해당 브라우저에 저장됩니다.</p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {themes.map(t => (
-                <label key={t.id} className="cursor-pointer overflow-hidden rounded-xl border border-gray-200 has-[:checked]:border-accent-400 has-[:checked]:bg-accent-50">
-                  <img alt="" src={"/building/" + t.id + "/preview.webp"} width={440} height={248} className="w-full" />
-                  <span className="flex items-center gap-2 p-3 text-sm font-semibold">
-                    <input type="radio" name="theme" value={t.id} defaultChecked={t.id === (s.tower?.theme ?? "spring")} className="accent-accent-400" />
-                    {t.name}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div>
+          <ThemePicker key={s.tower?.theme} initial={s.tower?.theme} />
+          <div className="site-floors">
             <h2 className="text-lg font-bold">층별 소개</h2>
             <p className="mb-3 text-sm text-gray-600">층을 열어 제목과 내용을 바꿀 수 있습니다. 비워 두고 저장하면 기본 문구로 돌아갑니다.</p>
             {floors.map((floor, i) => {
               const intro = s.tower?.introductions[floor.image] ?? floor;
               return (
-                <details key={floor.image} className="border-t border-gray-200 py-3">
-                  <summary className="cursor-pointer font-semibold"><span className="mx-2 text-accent-700">{8-i}F</span>{floor.name}</summary>
-                  <div className="mt-3 space-y-3">
+                <details key={floor.image}>
+                  <summary>
+                    <b>{floors.length - i}F</b>{floor.name}<span>{intro.title}</span><ChevronDown size={18} />
+                  </summary>
+                  <div className="mb-5 space-y-3">
                     <Field label="제목"><Input maxLength={48} name={floor.image + "-title"} defaultValue={intro.title} /></Field>
                     <Field label="소개"><Textarea maxLength={240} name={floor.image + "-text"} rows={3} defaultValue={intro.text} /></Field>
                   </div>

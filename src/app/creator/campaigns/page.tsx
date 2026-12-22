@@ -104,7 +104,7 @@ export default function CreatorCampaignsPage() {
     <div>
       <PageHeader
         title="캠페인"
-        description="광고주 캠페인과 셀러 스튜디오 의뢰에 참여하고 수익을 올려보세요."
+        description="브랜드 캠페인과 셀러 스튜디오 의뢰에 참여하고 수익을 올려보세요."
       />
       <CreatorCampaignsUI
         campaigns={campaigns}

@@ -16,11 +16,12 @@
 .ws-logo,.ws-head { height:74px; flex-shrink:0; display:flex; align-items:center; }
 .ws-logo { padding:0 24px; justify-content:space-between; font-size:23px; }
 .ws-links { flex:1; overflow:auto; padding:14px; overscroll-behavior:contain; }
-.ws-links p { color:#898490; font-size:12px; font-weight:650; margin:21px 14px 6px; }
+.ws-links p { display:flex; align-items:center; gap:10px; color:#797382; font-size:12px; font-weight:650; margin:21px 14px 6px; }
+.ws-links p::after { content:""; height:1px; background:#f1edf2; flex:1; }
 .ws-links a,.ws-exit button { display:flex; align-items:center; gap:12px; color:#5a5564; padding:11px 14px; border-radius:12px; font-weight:560; font-size:15px; line-height:1.45; transition:background .15s,color .15s; }
 .ws-links svg,.ws-exit svg { color:#807c88; stroke-width:1.75; }
 .ws-links a:hover,.ws-exit button:hover,.ws-home:hover { background:#faf7fa; color:var(--ink); }
-.ws-links a[aria-current],.ws-dialog a:focus { background:#fff0f4; color:var(--rose); font-weight:740; }
+.ws-links a[aria-current],.ws-dialog a:focus { background:linear-gradient(100deg,#ffe8ee,#fff5f8); color:var(--rose); font-weight:740; }
 .ws-links a[aria-current] svg,.ws-links a:hover svg { color:var(--rose); }
 .ws-exit { border-top:1px solid var(--rule); padding:12px 14px max(12px,env(safe-area-inset-bottom)); }
 .ws-exit button { width:100%; font-size:14px; }
@@ -33,8 +34,9 @@
 .ws-find kbd { background:white; border:1px solid var(--rule); padding:1px 6px; border-radius:5px; font:inherit; font-size:11px; margin-left:36px; }
 .ws-home { width:36px; height:36px; justify-content:center; color:#625869; border-radius:50%; }
 .ws-person { border-left:1px solid var(--rule); padding-left:20px; }
-.ws-person b { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:linear-gradient(145deg,#ffe9de,#ffd4e4); color:#b72355; }
+.ws-person b { width:38px; height:38px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 2px white, 0 0 0 3px #ffe2ed; }
 .ws-person span { max-width:160px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+.workspace :is(a,button,summary):focus-visible { outline:2px solid var(--rose); outline-offset:2px; }
 .ws-person small { display:block; color:var(--muted); font-size:12px; font-weight:500; }
 .ws-content { max-width:1480px; margin:auto; padding:30px var(--gutter) 56px; overflow-wrap:anywhere; }
 .ws-content :where(h1,h2,h3) { letter-spacing:-.035em; word-break:keep-all; }
@@ -62,6 +64,7 @@
 .workspace dialog::backdrop { background:#21172963; backdrop-filter:blur(4px); }
 html:has(.workspace dialog[open]) { overflow:hidden; }
 @media(max-width:1023px) {
+  html:has(.workspace) { scroll-padding-block:74px calc(76px + env(safe-area-inset-bottom)); }
   .ws-side,.ws-head .ws-person,.ws-crumb,.ws-find span,.ws-find kbd,.ws-home { display:none; }
   .ws-head { height:62px; gap:4px; }
   .ws-find,.ws-open,.ws-drawer button[type=button] { display:grid; place-items:center; background:none; border:0; padding:0; width:40px; height:40px; color:var(--ink); }

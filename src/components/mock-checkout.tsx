@@ -19,9 +19,9 @@ export function MockCheckout({
   orderName: string;
 }) {
   return (
-    <Card className="border-dashed">
-      <div className="mb-1 inline-flex rounded-full bg-brand-yellow/30 px-2 py-0.5 text-xs font-semibold text-yellow-800">
-        Mock Payment
+    <Card className="rounded-2xl border-accent-100 bg-accent-50/50 p-4">
+      <div className="mb-3 inline-flex rounded-full bg-accent-100 px-2.5 py-1 text-xs font-semibold text-accent-700">
+        테스트 결제
       </div>
       <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
       <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(amount)}</p>

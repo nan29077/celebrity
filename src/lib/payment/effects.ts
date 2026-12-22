@@ -60,7 +60,7 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
         memo: "포인트 충전",
       });
       // 대행사 포인트 충전 시 → 실행사 포인트 지갑에 commission rate% 적립
-      createAgencyPointCommission(db, payment.user_id, payment.amount, payment.id);
+      if (db.profiles.some(p => p.id === payment.user_id && p.role === "advertiser")) createAgencyPointCommission(db, payment.user_id, payment.amount, payment.id);
       break;
     }
 

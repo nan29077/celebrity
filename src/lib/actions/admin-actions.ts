@@ -14,7 +14,7 @@ const bool = (fd: FormData, k: string) => fd.get(k) === "on" || fd.get(k) === "1
 // === 4.1/4.2 구독료·추천수당 설정 (광고주 가입비 제외) ==================
 export async function updateFeesAction(fd: FormData): Promise<void> {
   requireAdmin();
-  const roles: Role[] = ["creator", "advertiser"];
+  const roles: Role[] = ["creator"];
   tx((db) => {
     for (const role of roles) {
       const f = db.settings.fees[role];

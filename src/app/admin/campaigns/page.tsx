@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
-import { Card, PageHeader, StatusBadge, EmptyState, Badge, Input } from "@/components/ui";
+import { Card, LinkButton, PageHeader, StatusBadge, EmptyState, Badge, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
@@ -15,10 +16,20 @@ import { AdminCampaignComments } from "@/components/campaigns/admin-campaign-com
 
 export const dynamic = "force-dynamic";
 
-export default function AdminCampaignsPage() {
+export default function AdminCampaignsPage({ searchParams }: { searchParams: { status?: string } }) {
   const user = requireRole("admin");
   const db = getDb();
-  const campaigns = [...db.ad_campaigns].sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+  const all = db.ad_campaigns;
+  const tabs = [
+    { key: "all", label: "전체", rows: all },
+    { key: "review", label: "검수 대기", rows: all.filter(c => c.status === "admin_review") },
+    { key: "active", label: "진행 중", rows: all.filter(c => ["recruiting", "published", "in_progress", "submitted"].includes(c.status)) },
+    { key: "closed", label: "종료", rows: all.filter(c => ["completed", "rejected", "cancelled", "refunded"].includes(c.status)) },
+  ];
+  const selected = tabs.find(t => t.key === searchParams.status) ?? tabs[0];
+  const campaigns = [...selected.rows].sort((a,b) =>
+    Number(b.status === "admin_review") - Number(a.status === "admin_review") || b.created_at.localeCompare(a.created_at)
+  );
 
   const commentsBycampaign: Record<string, import("@/lib/schema").CampaignComment[]> = {};
   for (const c of campaigns) {
@@ -27,7 +38,19 @@ export default function AdminCampaignsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="광고 캠페인 승인/노출 관리" description="캠페인 검토, 참여자/증빙 승인, 완료 처리" />
+      <PageHeader title="광고 검수·게시" description="캠페인을 검토해 공개하고 참여자의 작업과 집행을 마무리하세요."
+        action={<div className="flex flex-wrap gap-2">
+          <LinkButton href="/admin/campaigns/manage" variant="outline">참여자·결과물 검수</LinkButton>
+          <LinkButton href="/admin/campaigns/new">광고 등록</LinkButton>
+        </div>} />
+      <nav aria-label="광고 상태" className="flex flex-wrap gap-2">
+        {tabs.map(tab => (
+          <Link key={tab.key} aria-current={tab === selected ? "page" : undefined} href={"/admin/campaigns?status=" + tab.key}
+            className="flex min-h-10 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-600 aria-[current=page]:border-accent-200 aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-700">
+            {tab.label}<span className="text-xs">{tab.rows.length}</span>
+          </Link>
+        ))}
+      </nav>
       {campaigns.length === 0 ? (
         <EmptyState title="캠페인이 없습니다" />
       ) : (
@@ -38,13 +61,15 @@ export default function AdminCampaignsPage() {
             <Card key={c.id}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-gray-900">{c.title}</h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-bold text-gray-900"><Link className="break-all hover:text-accent-600" href={"/admin/campaigns/" + c.id}>{c.title}</Link></h3>
                     <StatusBadge status={c.status} />
                   </div>
                   <p className="mt-1 text-sm text-gray-500">
-                    {nameOf(db, c.advertiser_id)} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
-                    {c.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")} · {c.distribution_count}건
+                    {c.brand_name || "셀러브리티"} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
+                    {[c.platforms.map(pl => PLATFORM_LABELS[pl]).join(", "),
+                      c.video_production_count ? "제작 " + c.video_production_count + "건" : "",
+                      c.distribution_count ? "배포 " + c.distribution_count + "건" : ""].filter(Boolean).join(" · ")}
                     {c.platform_distributions && Object.keys(c.platform_distributions).length > 0 && (
                       <span className="ml-1 text-gray-500">
                         ({Object.entries(c.platform_distributions)
@@ -66,9 +91,9 @@ export default function AdminCampaignsPage() {
                   <input type="hidden" name="id" value={c.id} />
                   <Input name="admin_memo" placeholder="관리자 메모 (선택)" className="max-w-xs" />
                   <button name="decision" value="publish" className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-2 text-sm font-semibold text-white">
-                    승인 및 노출
+                    승인·게시
                   </button>
-                  <button name="decision" value="reject" className="rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white">
+                  <button name="decision" value="reject" className="rounded-xl border border-red-100 bg-white px-4 py-2 text-sm font-semibold text-red-600">
                     반려 (포인트 환불)
                   </button>
                 </form>
@@ -92,11 +117,13 @@ export default function AdminCampaignsPage() {
                             <div className="flex gap-1">
                               <form action={reviewParticipationAction}>
                                 <input type="hidden" name="participation_id" value={pt.id} />
+                                <input type="hidden" name="expected_status" value={pt.status} />
                                 <input type="hidden" name="decision" value="approve" />
                                 <SubmitButton size="sm">선발 승인</SubmitButton>
                               </form>
                               <form action={reviewParticipationAction}>
                                 <input type="hidden" name="participation_id" value={pt.id} />
+                                <input type="hidden" name="expected_status" value={pt.status} />
                                 <input type="hidden" name="decision" value="reject" />
                                 <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                               </form>
@@ -117,11 +144,13 @@ export default function AdminCampaignsPage() {
                           <div className="flex gap-1 mt-2">
                             <form action={reviewParticipationAction}>
                               <input type="hidden" name="participation_id" value={pt.id} />
+                              <input type="hidden" name="expected_status" value={pt.status} />
                               <input type="hidden" name="decision" value="approve" />
                               <SubmitButton size="sm">승인</SubmitButton>
                             </form>
                             <form action={reviewParticipationAction}>
                               <input type="hidden" name="participation_id" value={pt.id} />
+                              <input type="hidden" name="expected_status" value={pt.status} />
                               <input type="hidden" name="decision" value="reject" />
                               <SubmitButton size="sm" variant="outline">반려</SubmitButton>
                             </form>
@@ -131,6 +160,7 @@ export default function AdminCampaignsPage() {
                           <div className="mt-2">
                             <form action={reviewParticipationAction}>
                               <input type="hidden" name="participation_id" value={pt.id} />
+                              <input type="hidden" name="expected_status" value={pt.status} />
                               <input type="hidden" name="decision" value="approve" />
                               <SubmitButton size="sm">완료 처리 (수익 지급)</SubmitButton>
                             </form>

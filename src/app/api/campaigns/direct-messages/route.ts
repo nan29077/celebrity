@@ -6,7 +6,7 @@ import type { CampaignDirectMessage } from "@/lib/schema";
 
 // GET /api/campaigns/direct-messages?participation_id=...
 export async function GET(req: NextRequest) {
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
 
   const { searchParams } = new URL(req.url);
@@ -25,12 +25,8 @@ export async function GET(req: NextRequest) {
     if (!canAccessParticipation(db, auth.user, participation)) return forbidden();
     messages = messages.filter((m) => m.participation_id === participationId);
   } else if (campaignId && creatorId) {
-    // 크리에이터는 자기 스레드만, 광고주는 자기 캠페인만 열람 가능
+    // 크리에이터는 자기 스레드만 열람 가능
     if (auth.user.role === "creator" && creatorId !== auth.user.id) return forbidden();
-    if (auth.user.role === "advertiser") {
-      const campaign = db.ad_campaigns.find((c) => c.id === campaignId);
-      if (!campaign || campaign.advertiser_id !== auth.user.id) return forbidden();
-    }
     messages = messages.filter(
       (m) => m.campaign_id === campaignId && m.creator_id === creatorId
     );
@@ -45,7 +41,7 @@ export async function GET(req: NextRequest) {
 // POST /api/campaigns/direct-messages
 export async function POST(req: NextRequest) {
   // 발신자(from_role/from_name)는 body 를 신뢰하지 않고 세션에서 채운다.
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const user = auth.user;
 
@@ -65,7 +61,7 @@ export async function POST(req: NextRequest) {
   }
   if (!canAccessParticipation(db, user, participation)) return forbidden();
 
-  const from_role = user.role as "advertiser" | "admin" | "creator";
+  const from_role = user.role as "admin" | "creator";
 
   const msg: CampaignDirectMessage = {
     id: nanoid(),
@@ -97,7 +93,7 @@ export async function POST(req: NextRequest) {
 // PATCH /api/campaigns/direct-messages - mark as read
 export async function PATCH(req: NextRequest) {
   // 읽음 처리 주체(reader_role)도 세션에서 읽는다.
-  const auth = requireApiRole("admin", "advertiser", "creator");
+  const auth = requireApiRole("admin", "creator");
   if (!auth.ok) return auth.res;
   const reader_role = auth.user.role;
 

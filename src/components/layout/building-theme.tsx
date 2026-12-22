@@ -23,7 +23,7 @@ export function BuildingTheme({ theme, className, children }: { theme?: string; 
   );
 }
 
-export function RoomArtwork({ room }: { room: "studio" | "commerce" }) {
+export function RoomArtwork({ room }: { room: string }) {
   const chosen = useBuilding();
   return <img alt="" src={"/building/" + chosen.id + "/" + room + ".webp"} width={504} height={376} className="h-full w-full object-cover" />;
 }

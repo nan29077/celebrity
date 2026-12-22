@@ -83,10 +83,10 @@ function statusLabel(status: CampaignParticipation["status"]): string {
 
 function statusGuidance(status: CampaignParticipation["status"]): string {
   switch (status) {
-    case "applied": return "광고주 선발 심사 중입니다";
+    case "applied": return "운영팀 선발 심사 중입니다";
     case "accepted": return "선발 완료! 아래 버튼으로 작업물을 제출해주세요";
     case "video_submitted":
-    case "deploy_submitted": return "제출 완료. 광고주 검토 중입니다";
+    case "deploy_submitted": return "제출 완료. 운영팀 검토 중입니다";
     case "video_approved":
     case "deploy_approved": return "승인 완료! 수익이 지급됩니다";
     case "video_rejected":
@@ -149,7 +149,7 @@ function SourceBadge({ sourceType }: { sourceType?: string }) {
   }
   return (
     <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-      광고주 캠페인
+      브랜드 캠페인
     </span>
   );
 }
@@ -653,10 +653,10 @@ export function CreatorCampaignsUI({
               </div>
             )}
 
-            {/* 광고주 등록 캠페인 상세 — 영상 제작·배포에 필요한 모든 정보 */}
+            {/* 운영팀 등록 캠페인 상세 — 영상 제작·배포에 필요한 모든 정보 */}
             <div className="rounded-xl border border-gray-200">
               <div className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-800">
-                광고주 캠페인 상세 정보
+                브랜드 캠페인 상세 정보
               </div>
               <div className="space-y-4 px-4 py-3 text-sm">
                 <div className="space-y-1.5">
@@ -978,7 +978,7 @@ export function CreatorCampaignsUI({
             {participation && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="text-sm font-semibold text-gray-700">광고주와 채팅</div>
+                  <div className="text-sm font-semibold text-gray-700">운영팀과 채팅</div>
                   {myDMs.filter((m) => !m.read && m.from_role !== "creator").length > 0 && (
                     <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
                       {myDMs.filter((m) => !m.read && m.from_role !== "creator").length}
