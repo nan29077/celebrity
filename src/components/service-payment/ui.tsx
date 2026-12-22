@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import type { ServiceIconKey } from "@/lib/service-payment/catalog";
 
@@ -178,8 +179,8 @@ export function Stepper({ value, min = 1, max, onChange, unit }: { value: number
   const clamp = (v: number) => Math.max(min, Math.min(max, Number.isFinite(v) ? Math.floor(v) : min));
   return (
     <div className="inline-flex items-center gap-1.5">
-      <div className="inline-flex h-9 items-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
-        <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-full w-9 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="감소">
+      <div className="inline-flex h-11 items-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
+        <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={value <= min} className="flex h-full w-10 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="감소">
           <Ico.Minus size={14} />
         </button>
         <input
@@ -189,7 +190,7 @@ export function Stepper({ value, min = 1, max, onChange, unit }: { value: number
           className="h-full w-12 border-x border-gray-200 bg-transparent text-center text-sm font-bold text-gray-900 outline-none"
           aria-label="수량"
         />
-        <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} className="flex h-full w-9 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="증가">
+        <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={value >= max} className="flex h-full w-10 items-center justify-center text-gray-600 hover:bg-accent-50 disabled:opacity-30" aria-label="증가">
           <Ico.Plus size={14} />
         </button>
       </div>
@@ -199,26 +200,11 @@ export function Stepper({ value, min = 1, max, onChange, unit }: { value: number
 }
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; wide?: boolean }) {
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4" role="dialog" aria-modal>
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className={cn("relative max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-gray-200 bg-white p-6 shadow-2xl sm:rounded-2xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}>
-        <div className="mb-4 flex items-start justify-between gap-4">
-          {title ? <h3 className="text-lg font-extrabold text-gray-900">{title}</h3> : <span />}
-          <button type="button" onClick={onClose} className="-m-1 rounded-lg p-1 text-gray-500 hover:bg-accent-50 hover:text-accent-700" aria-label="닫기">
-            <Ico.X size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
+    <Dialog label={title || "결제 결과"} onClose={onClose} className={wide ? "sm:max-w-2xl" : "sm:max-w-md"}>
+      {children}
+    </Dialog>
   );
 }
 
@@ -239,7 +225,7 @@ export function CopyButton({ text, label = "복사" }: { text: string; label?: s
     setTimeout(() => setDone(false), 1500);
   };
   return (
-    <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-accent-50">
+    <button type="button" onClick={copy} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full border border-gray-200 px-3 py-1 text-xs font-semibold text-gray-600 hover:bg-accent-50">
       {done ? <Ico.Check size={12} className="text-green-700" /> : <Ico.Copy size={12} />}
       {done ? "복사됨" : label}
     </button>

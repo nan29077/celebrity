@@ -2,13 +2,12 @@ import { MediaImage } from "@/components/media-image";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, Badge, LinkButton, Table, Th, Td } from "@/components/ui";
+import { Card, Badge, LinkButton, PageHeader, Table, Td, Input, Select } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { formatDateTime } from "@/lib/date";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/schema";
 import { updateOrderShippingAction, setOrderStatusAction } from "@/lib/actions/commerce-actions";
-import { Input, Select } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +26,11 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-gray-900">발주서</h1>
-          <p className="mt-1 text-sm text-gray-500">주문번호 {o.order_no} · {formatDateTime(o.ordered_at)}</p>
-        </div>
-        <LinkButton href="/admin/products/orders" variant="outline" size="sm">목록으로</LinkButton>
-      </div>
+      <PageHeader
+        title="발주서"
+        description={`주문번호 ${o.order_no} · ${formatDateTime(o.ordered_at)}`}
+        action={<LinkButton href="/admin/products/orders" variant="outline" size="sm">목록으로</LinkButton>}
+      />
 
       <Card>
         <div className="mb-4 flex items-center justify-between">
@@ -70,28 +67,23 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
 
       <Card>
         <h2 className="mb-3 text-base font-bold">발주 품목</h2>
-        <Table>
-          <thead>
-            <tr><Th>상품</Th><Th>상품코드</Th><Th>단가</Th><Th>수량</Th><Th>금액</Th><Th>공급가</Th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <Td>
-                <div className="flex items-center gap-2">
-                  {o.product_image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <MediaImage product src={o.product_image} alt="" className="h-10 w-10 rounded object-cover" />
-                  ) : <div className="h-10 w-10 rounded bg-gray-100" />}
-                  <span className="font-medium text-gray-900">{o.product_name}{o.option && <span className="block text-xs font-normal text-gray-500">{o.option}</span>}</span>
-                </div>
-              </Td>
-              <Td className="font-mono text-xs">{product?.product_code ?? "-"}</Td>
-              <Td>{formatKRW(o.unit_price)}</Td>
-              <Td>{o.quantity}</Td>
-              <Td className="font-semibold">{formatKRW(o.amount)}</Td>
-              <Td className="text-gray-500">{product ? formatKRW(product.supply_price * o.quantity) : "-"}</Td>
-            </tr>
-          </tbody>
+        <Table columns={["상품", "상품코드", "단가", "수량", "금액", "공급가"]}>
+          <tr>
+            <Td>
+              <div className="flex items-center gap-2">
+                {o.product_image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <MediaImage product src={o.product_image} alt="" className="h-10 w-10 rounded object-cover" />
+                ) : <div className="h-10 w-10 rounded bg-gray-100" />}
+                <span className="font-medium text-gray-900">{o.product_name}{o.option && <span className="block text-xs font-normal text-gray-500">{o.option}</span>}</span>
+              </div>
+            </Td>
+            <Td className="font-mono text-xs">{product?.product_code ?? "-"}</Td>
+            <Td>{formatKRW(o.unit_price)}</Td>
+            <Td>{o.quantity}</Td>
+            <Td className="font-semibold">{formatKRW(o.amount)}</Td>
+            <Td className="text-gray-500">{product ? formatKRW(product.supply_price * o.quantity) : "-"}</Td>
+          </tr>
         </Table>
       </Card>
 
@@ -106,17 +98,17 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
               <SubmitButton>배송완료 처리</SubmitButton>
             </form>
           ) : (
-            <form action={updateOrderShippingAction} className="flex flex-wrap items-end gap-3">
+            <form action={updateOrderShippingAction} className="grid items-end gap-3 sm:grid-cols-[10rem_1fr_auto]">
               <input type="hidden" name="order_id" value={o.id} />
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">택배사</label>
-                <Select name="courier" defaultValue={COURIERS[0]} className="w-40">
+                <label htmlFor="courier" className="mb-1 block text-sm font-medium text-gray-700">택배사</label>
+                <Select id="courier" name="courier" defaultValue={COURIERS[0]}>
                   {COURIERS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-medium text-gray-700">운송장 번호</label>
-                <Input name="tracking_no" placeholder="숫자만 입력" className="w-48" />
+                <label htmlFor="tracking" className="mb-1 block text-sm font-medium text-gray-700">운송장 번호</label>
+                <Input id="tracking" name="tracking_no" placeholder="숫자만 입력" inputMode="numeric" />
               </div>
               <SubmitButton>발송 처리</SubmitButton>
             </form>

@@ -60,8 +60,8 @@ export function TossCheckout({ clientKey, paymentId, amount, orderName, next }: 
       <Script src="https://js.tosspayments.com/v2/standard" onReady={() => setReady(true)}
         onError={() => setError("결제창을 불러오지 못했습니다. 새로고침해 주세요.")} />
       <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
-      <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(amount)}</p>
-      <Button className="mt-5 w-full" onClick={pay} disabled={!ready}>{ready || error ? "카드·간편결제로 결제하기" : "결제창 준비 중..."}</Button>
+      <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-accent-600">{formatKRW(amount)}</p>
+      <Button className="mt-5 w-full px-3" onClick={pay} disabled={!ready}>{ready || error ? "카드·간편결제로 결제하기" : "결제창 준비 중..."}</Button>
       {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
     </Card>
   );

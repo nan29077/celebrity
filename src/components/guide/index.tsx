@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight, Plus } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { roleHome } from "@/lib/routes";
+import { PublicHeader } from "@/components/layout/public-header";
 import { Brand } from "@/components/brand";
 import { BuildingTheme, RoomArtwork } from "@/components/layout/building-theme";
 import { floors } from "@/app/tower-data";
@@ -20,18 +21,7 @@ export async function Guide({ path, children }: { path: string; children: Conten
   const join = path === "/video-request" ? "/signup?role=buyer" : "/signup";
   return (
     <BuildingTheme theme={getDb().settings.tower?.theme} className="guide">
-      <header>
-        <div className="guide-wrap">
-          <Link href="/" className="guide-brand"><Brand /></Link>
-          <nav aria-label="서비스 메뉴">
-            <Link href="/">홈</Link><Link href="/shorts-market">숏폼 마켓</Link>
-            <Link href="/live-market">라이브 마켓</Link><Link href="/video-request">맞춤 영상 의뢰</Link>
-            <Link href="/#income">이용 가이드</Link>
-          </nav>
-          {user ? <Link href={roleHome(user.role)} className="guide-sign">내 공간</Link> :
-            <><Link href="/login">로그인</Link><Link href={join} className="guide-sign">회원가입</Link></>}
-        </div>
-      </header>
+      <PublicHeader home={user ? roleHome(user.role) : null} join={join} />
       <main className="guide-wrap">
         <nav aria-label="서비스 안내" className="guide-tabs">
           {guides.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
@@ -42,7 +32,7 @@ export async function Guide({ path, children }: { path: string; children: Conten
         <Link href="/" className="guide-brand"><Brand /></Link>
         <Link href="/#income">전체 가이드</Link>
         <Link href="/terms">이용약관</Link>
-        <Link href={join}>회원가입</Link>
+        {user ? <Link href={roleHome(user.role)}>내 공간</Link> : <Link href={join}>회원가입</Link>}
       </footer>
     </BuildingTheme>
   );
@@ -113,11 +103,11 @@ export function Questions({ items }: {items: {q: string; a: string}[]}) {
 
 export function Comparison({ labels, rows }: { labels: string[]; rows: string[][] }) {
   return (
-    <div className="guide-table" tabIndex={0}>
-      <table>
+    <div className="guide-table">
+      <table className="ws-records">
         <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{rows.map(([name, ...cells]) => <tr key={name}>
-          <th scope="row">{name}</th>{cells.map((cell, i) => <td key={labels[i+1]}>{cell}</td>)}
+          <th scope="row">{name}</th>{cells.map((cell, i) => <td key={labels[i+1]} data-label={labels[i+1]}>{cell}</td>)}
         </tr>)}</tbody>
       </table>
     </div>

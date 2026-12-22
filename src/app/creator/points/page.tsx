@@ -1,7 +1,7 @@
 import { requirePartner } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, StatCard, Table, Th, Td, EmptyState, Badge } from "@/components/ui";
+import { Card, PageHeader, StatCard, Table, Td, EmptyState, Badge } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { PayoutForm } from "@/components/forms/payout-form";
 
@@ -53,36 +53,26 @@ export default async function CreatorPointsPage() {
         {campaignTxs.length === 0 ? (
           <EmptyState title="캠페인 수익 내역이 없습니다" description="캠페인에 참여하고 배포 승인을 받으면 수익이 적립됩니다." />
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>캠페인</Th>
-                <Th>금액</Th>
-                <Th>상태</Th>
-                <Th>적립일</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {campaignTxs.map((t) => {
-                const campaignTitle = t.related_id ? campaignMap[t.related_id] : null;
-                return (
-                  <tr key={t.id}>
-                    <Td className="text-sm text-gray-800">
-                      {t.memo ?? (campaignTitle ?? "-")}
-                    </Td>
-                    <Td className="font-semibold text-green-700">
-                      +{formatKRW(t.amount)}
-                    </Td>
-                    <Td>
-                      <Badge tone="green">적립 완료</Badge>
-                    </Td>
-                    <Td className="text-xs text-gray-500">
-                      {formatDate(t.created_at)}
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
+          <Table columns={["캠페인", "금액", "상태", "적립일"]}>
+            {campaignTxs.map((t) => {
+              const campaignTitle = t.related_id ? campaignMap[t.related_id] : null;
+              return (
+                <tr key={t.id}>
+                  <Td className="text-sm text-gray-800">
+                    {t.memo ?? (campaignTitle ?? "-")}
+                  </Td>
+                  <Td className="font-semibold text-green-700">
+                    +{formatKRW(t.amount)}
+                  </Td>
+                  <Td>
+                    <Badge tone="green">적립 완료</Badge>
+                  </Td>
+                  <Td className="text-xs text-gray-500">
+                    {formatDate(t.created_at)}
+                  </Td>
+                </tr>
+              );
+            })}
           </Table>
         )}
       </Card>

@@ -111,7 +111,7 @@ export default async function SiteManagementPage() {
             {banners.map((b, idx) => (
               <div
                 key={b.id}
-                className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 p-4"
+                className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-[auto_1fr_auto]"
               >
                 <div
                   className="h-10 w-10 shrink-0 rounded-xl"
@@ -122,7 +122,7 @@ export default async function SiteManagementPage() {
                   <div className="text-xs text-gray-500 truncate">{b.subtitle}</div>
                   <div className="text-xs text-gray-500">CTA: {b.cta_label} → {b.cta_href}</div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 sm:col-span-1">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                     b.is_active ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
                   }`}>
@@ -246,13 +246,13 @@ export default async function SiteManagementPage() {
         </h2>
         <Card>
           <form action={updateRevenueStatsAction} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               {revenueStats.map((st, i) => (
                 <div key={st.key} className="rounded-xl border border-gray-100 p-3 space-y-2">
                   <div className="text-xs font-bold text-gray-500">{st.label}</div>
                   <input type="hidden" name={`stats[${i}][key]`} value={st.key} />
-                  <div className="grid grid-cols-3 gap-2">
-                    <Field label="항목명">
+                  <div className="grid grid-cols-2 gap-2 xl:grid-cols-[1.5fr_1fr_1fr]">
+                    <Field label="항목명" className="col-span-2 xl:col-span-1">
                       <Input name={`stats[${i}][label]`} defaultValue={st.label} className="text-xs" />
                     </Field>
                     <Field label="값">

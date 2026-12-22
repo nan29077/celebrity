@@ -53,8 +53,9 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
   return (
     <div>
       <button
+        aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900"
+        className="flex min-h-10 w-full items-center gap-2 text-sm font-semibold text-gray-600 hover:text-accent-700"
       >
         <span>캠페인 채팅</span>
         {comments.length > 0 && (
@@ -62,7 +63,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
             {comments.length}
           </span>
         )}
-        <span className="text-gray-500 text-xs">{open ? "접기" : "펼치기"}</span>
+        <span className="ml-auto text-gray-500 text-xs">{open ? "접기" : "펼치기"}</span>
       </button>
 
       {open && (
@@ -75,7 +76,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
                     {cm.author_name.charAt(0)}
                   </div>
                   <div className="flex-1">
-                    <div className="flex items-center gap-1.5 mb-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
                       <span className="text-xs font-semibold text-gray-800">{cm.author_name}</span>
                       <span className={["inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold", roleColor[cm.author_role] ?? ""].join(" ")}>
                         {roleLabel[cm.author_role] ?? cm.author_role}
@@ -100,16 +101,18 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
           <div className="flex gap-2">
             <input
               type="text"
+              enterKeyHint="send"
+              aria-label="관리자 댓글"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); } }}
               placeholder="관리자 댓글 입력..."
               className="flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600/30"
             />
             <button
               onClick={handleSend}
               disabled={isPending || !text.trim()}
-              className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="brand-primary min-h-11 shrink-0 px-4 text-sm disabled:opacity-50"
             >
               전송
             </button>

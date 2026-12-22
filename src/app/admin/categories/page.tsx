@@ -16,7 +16,7 @@ export default async function AdminCategoriesPage() {
 
       <Card>
         <h2 className="text-base font-bold">카테고리 추가</h2>
-        <form action={addCategoryAction} className="mt-3 flex flex-wrap items-end gap-3">
+        <form action={addCategoryAction} className="mt-3 grid items-end gap-3 sm:grid-cols-[1fr_2fr_auto]">
           <Field label="플랫폼">
             <Select name="platform" defaultValue="youtube">
               {platforms.map((p) => (
@@ -40,8 +40,8 @@ export default async function AdminCategoriesPage() {
               {cats.map((c) => (
                 <form key={c.id} action={toggleCategoryAction}>
                   <input type="hidden" name="id" value={c.id} />
-                  <button className="transition hover:opacity-80">
-                    <Badge tone={c.is_active ? "purple" : "gray"}>
+                  <button aria-pressed={c.is_active} className="transition hover:opacity-80">
+                    <Badge className={c.is_active ? "min-h-10 whitespace-normal bg-accent-50 px-4 text-sm text-accent-700" : "min-h-10 whitespace-normal px-4 text-sm"}>
                       {c.name} {c.is_active ? "" : "(비활성)"}
                     </Badge>
                   </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, LinkButton, PageHeader } from "@/components/ui";
 import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -129,7 +130,7 @@ export default function NewLiveBroadcastPage() {
             <button
               type="button"
               onClick={() => router.push("/creator/live-commerce")}
-              className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-700 transition"
+              className="brand-primary min-h-11 px-4 py-2.5 text-sm"
             >
               내 방송 목록으로
             </button>
@@ -141,28 +142,19 @@ export default function NewLiveBroadcastPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/creator/live-commerce"
-          className="rounded-lg p-2 text-gray-500 hover:bg-gray-50 hover:text-accent-700 transition"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6"/>
-          </svg>
-        </Link>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">새 라이브 방송 만들기</h1>
-          <p className="text-sm text-gray-500">YouTube 라이브와 상품을 연결해 방송을 시작하세요</p>
-        </div>
-      </div>
+      <PageHeader
+        title="새 라이브 방송 만들기"
+        description="YouTube 라이브와 상품을 연결해 방송을 시작하세요."
+        action={<LinkButton href="/creator/live-commerce" variant="outline">방송 목록</LinkButton>}
+      />
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* 방송 기본 정보 */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-          <h2 className="text-sm font-bold text-accent-700 uppercase tracking-widest">방송 정보</h2>
+        <div className="ws-card space-y-4 border border-gray-200 bg-white p-6">
+          <h2 className="text-lg font-bold text-gray-900">방송 정보</h2>
 
           <div>
-            <label className="block text-sm font-medium text-gray-500 mb-1.5">방송 제목 *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
             <input
               name="title"
               required
@@ -172,7 +164,7 @@ export default function NewLiveBroadcastPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-500 mb-1.5">방송 설명</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
             <textarea
               name="description"
               rows={3}
@@ -182,7 +174,7 @@ export default function NewLiveBroadcastPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-500 mb-1.5">YouTube 라이브 URL *</label>
+            <label className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL *</label>
             <input
               name="youtube_url"
               required
@@ -195,13 +187,13 @@ export default function NewLiveBroadcastPage() {
         </div>
 
         {/* 상품 선택 */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
+        <div className="ws-card space-y-4 border border-gray-200 bg-white p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-accent-700 uppercase tracking-widest">상품 선택</h2>
+            <h2 className="text-lg font-bold text-gray-900">상품 선택</h2>
             <button
               type="button"
               onClick={loadProducts}
-              className="text-xs text-gray-500 hover:text-accent-700 transition"
+              className="min-h-10 px-2 text-sm font-semibold text-accent-700"
             >
               {productsLoaded ? "새로고침" : "상품 목록 불러오기"}
             </button>
@@ -267,17 +259,17 @@ export default function NewLiveBroadcastPage() {
         <div className="flex gap-3">
           <Link
             href="/creator/live-commerce"
-            className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-center text-sm font-medium text-gray-500 hover:bg-gray-50 transition"
+            className="flex-1 rounded-full border border-gray-200 bg-white px-3 py-3 text-center text-sm font-medium text-gray-500 hover:bg-gray-50 transition"
           >
             취소
           </Link>
-          <button
+          <Button
             type="submit"
             disabled={isPending}
-            className="flex-1 rounded-xl bg-accent-600 px-4 py-3 text-sm font-bold text-white hover:bg-accent-700 transition disabled:opacity-50"
+            className="flex-1 px-2"
           >
             {isPending ? "생성 중..." : "방송 생성"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/date";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, StatCard } from "@/components/ui";
+import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ROLE_LABELS, ADVERTISER_TYPE_LABELS, PLATFORM_LABELS, SOCIAL_PLATFORM_LABELS } from "@/lib/schema";
 import { formatKRW, formatPoint } from "@/lib/money";
@@ -74,18 +74,16 @@ export default async function MemberDetailPage(
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href="/admin/members" className="text-sm text-gray-500 hover:text-gray-700">← 회원 목록</Link>
-      </div>
       <PageHeader
-        title={`${member.name}`}
+        title={member.name}
+        action={<LinkButton href="/admin/members" variant="outline" size="sm">회원 목록</LinkButton>}
         description={`${ROLE_LABELS[member.role]}${member.advertiser_type ? ` · ${ADVERTISER_TYPE_LABELS[member.advertiser_type]}` : ""} · 가입일 ${formatDate(member.created_at)}`}
       />
 
       {/* 프로필 카드 */}
       <Card>
-        <div className="flex flex-wrap items-start gap-6">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-accent-600 text-2xl font-extrabold text-white">
+        <div className="grid grid-cols-[auto_1fr] items-start gap-3 sm:gap-5 md:grid-cols-[auto_1fr_auto]">
+          <div className="flex h-11 w-11 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-accent-600 text-2xl font-extrabold text-white">
             {member.name.slice(0, 1)}
           </div>
           <div className="flex-1 min-w-0">
@@ -113,13 +111,13 @@ export default async function MemberDetailPage(
               )}
             </div>
             <div className="mt-2">
-              <span className="rounded-lg bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-500">
+              <span className="w-fit rounded-lg bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-500">
                 추천코드 {member.referral_code}
               </span>
             </div>
           </div>
           {/* 상태 변경 */}
-          <div className="flex gap-2">
+          <div className="col-span-2 flex flex-wrap justify-end gap-2 md:col-span-1">
             {member.status !== "active" && (
               <form action={setMemberStatusAction}>
                 <input type="hidden" name="id" value={member.id} />
@@ -147,7 +145,7 @@ export default async function MemberDetailPage(
               <IconCreditCard size={15} className="text-accent-600" />
               서비스 이용대금 결제 ({svcOrders.length}건)
             </h3>
-            <Link href={`/admin/service-payments?q=${encodeURIComponent(member.email)}`} className="text-xs font-semibold text-accent-500 hover:underline">관리 페이지에서 보기 →</Link>
+            <Link href={`/admin/service-payments?q=${encodeURIComponent(member.email)}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-700 hover:underline">관리 페이지에서 보기 →</Link>
           </div>
           <div className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div><div className="text-xs text-gray-500">누적 결제</div><div className="font-bold text-gray-800">{formatKRW(svcPaid)}</div></div>
@@ -180,7 +178,7 @@ export default async function MemberDetailPage(
       {/* 크리에이터 전용 */}
       {member.role === "creator" && wallet && (
         <>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 max-[639px]:[&>:last-child]:col-span-2">
             <StatCard label="지급 대기 수익" value={formatKRW(wallet.pending_balance)} accent="yellow" />
             <StatCard label="지급 가능 수익" value={formatKRW(wallet.available_balance)} accent="purple" />
             <StatCard label="지급 완료" value={formatKRW(wallet.paid_balance)} accent="gray" />
@@ -194,22 +192,22 @@ export default async function MemberDetailPage(
             </h3>
             {videos.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="ws-records w-full text-sm">
                   <thead className="text-left text-xs text-gray-500 border-b">
                     <tr><th className="pb-2">제목</th><th className="pb-2">플랫폼</th><th className="pb-2">가격</th><th className="pb-2">상태</th><th className="pb-2">등록일</th></tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {videos.map((v) => (
                       <tr key={v.id}>
-                        <td className="py-2 font-medium text-gray-800 max-w-[200px] truncate">{v.title}</td>
-                        <td className="py-2 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
-                        <td className="py-2 font-semibold text-accent-600">{formatKRW(v.price)}</td>
-                        <td className="py-2">
+                        <td data-label="제목" className="py-2 font-medium text-gray-800 lg:max-w-[200px] lg:truncate">{v.title}</td>
+                        <td data-label="플랫폼" className="py-2 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
+                        <td data-label="가격" className="py-2 font-semibold text-accent-600">{formatKRW(v.price)}</td>
+                        <td data-label="상태" className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(v.status)]}`}>
                             {statusLabel(v.status)}
                           </span>
                         </td>
-                        <td className="py-2 text-xs text-gray-500">{formatDate(v.created_at)}</td>
+                        <td data-label="등록일" className="py-2 text-xs text-gray-500">{formatDate(v.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -227,11 +225,11 @@ export default async function MemberDetailPage(
               </h3>
               <div className="space-y-2">
                 {socials.map((s) => (
-                  <div key={s.id} className="flex items-center gap-3">
+                  <div key={s.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 p-3 sm:flex sm:bg-transparent sm:p-0">
                     <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-bold text-gray-600">{SOCIAL_PLATFORM_LABELS[s.platform]}</span>
-                    <span className="flex-1 text-sm font-medium text-gray-800">{s.account_name}</span>
-                    <span className="text-sm text-gray-500">팔로워 {s.follower_count.toLocaleString("ko-KR")}명</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(s.verified_status)]}`}>
+                    <span className="col-start-1 row-start-2 flex-1 text-sm font-medium text-gray-800">{s.account_name}</span>
+                    <span className="col-start-2 row-start-2 text-xs text-gray-500">팔로워 {s.follower_count.toLocaleString("ko-KR")}명</span>
+                    <span className={`w-fit justify-self-end rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(s.verified_status)]}`}>
                       {statusLabel(s.verified_status)}
                     </span>
                   </div>
@@ -306,17 +304,17 @@ export default async function MemberDetailPage(
                 캠페인 내역 ({campaigns.length}건)
               </h3>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="ws-records w-full text-sm">
                   <thead className="text-left text-xs text-gray-500 border-b">
                     <tr><th className="pb-2">제목</th><th className="pb-2">유형</th><th className="pb-2">금액</th><th className="pb-2">상태</th></tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {campaigns.map((c) => (
                       <tr key={c.id}>
-                        <td className="py-2 font-medium text-gray-800 max-w-[200px] truncate">{c.title}</td>
-                        <td className="py-2 text-gray-500">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</td>
-                        <td className="py-2 font-semibold text-accent-600">{formatKRW(c.total_cost)}</td>
-                        <td className="py-2">
+                        <td data-label="제목" className="py-2 font-medium text-gray-800 lg:max-w-[200px] lg:truncate">{c.title}</td>
+                        <td data-label="유형" className="py-2 text-gray-500">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</td>
+                        <td data-label="금액" className="py-2 font-semibold text-accent-600">{formatKRW(c.total_cost)}</td>
+                        <td data-label="상태" className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(c.status)]}`}>
                             {statusLabel(c.status)}
                           </span>

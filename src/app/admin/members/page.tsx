@@ -2,15 +2,13 @@ import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, EmptyState } from "@/components/ui";
+import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ROLE_LABELS } from "@/lib/schema";
 import { nameOf } from "@/lib/queries";
 import { statusLabel, statusTone } from "@/lib/labels";
 import { setMemberStatusAction } from "@/lib/actions/admin-actions";
-import {
-  IconUsers, IconFilm, IconShield, IconShoppingBag,
-} from "@/components/icons";
+import { AdminFilters } from "../filters";
 
 const toneClass: Record<string, string> = {
   gray:   "bg-gray-100 text-gray-600",
@@ -23,11 +21,11 @@ const toneClass: Record<string, string> = {
 
 type Tab = "all" | "creator" | "buyer" | "suspended";
 
-const TABS: { key: Tab; label: string; icon: typeof IconUsers }[] = [
-  { key: "all",        label: "전체",     icon: IconUsers       },
-  { key: "creator",    label: "크리에이터", icon: IconFilm        },
-  { key: "buyer",      label: "구매자",    icon: IconShoppingBag  },
-  { key: "suspended",  label: "정지 회원", icon: IconShield      },
+const TABS: { key: Tab; label: string }[] = [
+  { key: "all", label: "전체" },
+  { key: "creator", label: "크리에이터" },
+  { key: "buyer", label: "구매자" },
+  { key: "suspended", label: "정지 회원" },
 ];
 
 export default async function AdminMembersPage(
@@ -61,32 +59,13 @@ export default async function AdminMembersPage(
     <div className="space-y-6">
       <PageHeader title="회원 관리" description="회원 조회, 상태 변경, 상세 정보 확인" />
 
-      {/* 탭 */}
-      <div className="grid grid-cols-6 gap-2 sm:flex sm:flex-wrap">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <Link
-            key={key}
-            href={`/admin/members?tab=${key}`}
-            className={`col-span-2 flex items-center justify-center gap-1 rounded-xl border px-1 last:col-span-3 [&:nth-child(4)]:col-span-3 sm:gap-1.5 sm:px-3 py-2 text-sm font-medium transition ${
-              tab === key
-                ? "border-accent-600 bg-accent-600 text-white"
-                : "border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <Icon size={14} className="hidden sm:block" />
-            {label}
-            <span className={`rounded-full px-1.5 py-0.5 text-xs font-bold ${
-              tab === key ? "bg-gray-100 text-gray-900" : "bg-gray-100 text-gray-500"
-            }`}>
-              {counts[key]}
-            </span>
-          </Link>
-        ))}
-      </div>
+      <AdminFilters label="회원 유형" options={TABS.map(({ key, label }) => ({
+        label, count: counts[key], active: tab === key, href: `/admin/members?tab=${key}`,
+      }))} />
 
       {/* 회원 목록 */}
       {filtered.length === 0 ? (
-        <Card><EmptyState title="해당 회원이 없습니다" /></Card>
+        <EmptyState title="해당 회원이 없습니다" />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="overflow-x-auto">
@@ -112,7 +91,7 @@ export default async function AdminMembersPage(
                         </div>
                         <div>
                           <div className="font-semibold text-gray-900 group-hover:text-accent-600">{m.name}</div>
-                          <div className="text-xs text-gray-500">{m.email}</div>
+                          <div className="text-xs text-gray-500 break-all">{m.email}</div>
                         </div>
                       </Link>
                     </td>
@@ -129,10 +108,10 @@ export default async function AdminMembersPage(
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <Link
                           href={`/admin/members/${m.id}`}
-                          className="rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 hover:bg-gray-50"
+                          className="inline-flex min-h-10 items-center rounded-full border border-gray-200 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-50"
                         >
                           상세보기
                         </Link>

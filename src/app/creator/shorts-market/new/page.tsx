@@ -4,8 +4,7 @@ import { useActionState, useState } from "react";
 import { OriginalFileInput } from "@/components/shorts-market/file-input";
 import { submitShortsMarketAction } from "@/lib/actions/shorts-market-actions";
 import { initialActionState, SubmitButton, keepInput } from "@/components/form";
-import { Input, Textarea, Select, Label } from "@/components/ui";
-import Link from "next/link";
+import { Input, Textarea, Select, Label, LinkButton, PageHeader } from "@/components/ui";
 
 const CATEGORIES = [
   "스포츠", "오락", "유머", "음악", "게임",
@@ -25,14 +24,6 @@ const PRICE_OPTIONS = [
   { label: "직접 입력", value: "custom" },
 ];
 
-function ArrowLeftIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M19 12H5M5 12l7-7M5 12l7 7"/>
-    </svg>
-  );
-}
-
 export default function CreatorShortsNewPage() {
   const [state, action] = useActionState(submitShortsMarketAction, initialActionState);
   const [busy, setBusy] = useState(false);
@@ -40,20 +31,13 @@ export default function CreatorShortsNewPage() {
   return (
     <div>
       <div className="mx-auto max-w-xl">
-        <div className="mb-6">
-          <Link
-            href="/creator/shorts-market"
-            className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-accent-700"
-          >
-            <ArrowLeftIcon />내 숏폼 목록으로
-          </Link>
-          <h1 className="mt-4 text-2xl font-bold text-gray-900">숏폼 등록 신청</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            관리자 심사 후 숏폼마켓에 노출됩니다.
-          </p>
-        </div>
+        <PageHeader
+          title="숏폼 등록 신청"
+          description="관리자 심사 후 숏폼 마켓에 노출됩니다."
+          action={<LinkButton href="/creator/shorts-market" variant="outline">내 숏폼 목록</LinkButton>}
+        />
 
-        <form action={action} ref={keepInput} className="flex flex-col gap-5">
+        <form action={action} ref={keepInput} className="ws-card flex flex-col gap-5 border border-gray-200 bg-white p-6">
           {/* 제목 */}
           <div>
             <Label htmlFor="title" required>제목</Label>

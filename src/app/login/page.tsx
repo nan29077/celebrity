@@ -6,6 +6,7 @@ import { canUseDemo, accounts } from "@/lib/demo";
 import { LoginForm } from "./login-form";
 import s from "../auth.module.css";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "로그인" };
 const icons = { creator: Clapperboard, buyer: ShoppingBag, admin: ShieldCheck };
 

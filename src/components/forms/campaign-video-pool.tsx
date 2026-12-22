@@ -62,7 +62,7 @@ export function CampaignVideoPool({ maxCount, hint }: Props) {
         </span>
       ))}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <span className="text-sm font-medium text-gray-700">
           배포할 영상 ({valid.length}/{cap})
         </span>
@@ -84,7 +84,7 @@ export function CampaignVideoPool({ maxCount, hint }: Props) {
         <button
           type="button"
           onClick={add}
-          className="flex items-center gap-1.5 rounded-xl border border-dashed border-accent-600/50 px-3 py-2 text-sm font-medium text-accent-600 hover:bg-purple-50/40"
+          className="flex min-h-11 items-center gap-1.5 rounded-full border border-dashed border-accent-600/50 px-3 py-2 text-sm font-medium text-accent-600 hover:bg-accent-50"
         >
           <IconPlus size={16} /> 영상 추가
         </button>
@@ -139,7 +139,7 @@ function PoolRow({
           <button
             type="button"
             onClick={onRemove}
-            className="text-gray-500 hover:text-red-500"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-red-50 hover:text-red-600"
             aria-label="영상 제거"
           >
             <IconX size={14} />
@@ -149,10 +149,11 @@ function PoolRow({
 
       <input
         type="url"
+        aria-label={`영상 ${index + 1} URL`}
         value={item.url}
         onChange={(e) => onChange({ url: e.target.value })}
         placeholder="https://.../video.mp4 (영상 URL)"
-        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
+        className="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
       />
 
       {item.fileName ? (
@@ -161,13 +162,13 @@ function PoolRow({
           <span className="flex-1 truncate text-sm text-gray-700">{item.fileName}</span>
           {loading && <span className="text-xs text-gray-500">처리 중...</span>}
           {!loading && (
-            <button type="button" onClick={clearFile} className="text-gray-500 hover:text-red-500" aria-label="파일 제거">
+            <button type="button" onClick={clearFile} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-red-50 hover:text-red-600" aria-label="파일 제거">
               <IconX size={14} />
             </button>
           )}
         </div>
       ) : (
-        <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-white px-3 py-2 text-center hover:border-accent-600">
+        <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-white px-3 py-2 text-center hover:border-accent-600">
           <IconUpload size={16} className="text-gray-500" />
           <span className="text-xs font-medium text-gray-500">또는 영상 파일 첨부</span>
           <input ref={inputRef} type="file" accept="video/*" onChange={handleFile} className="hidden" />

@@ -46,17 +46,17 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
 
   if (diffDays < 0) {
-    return <span className="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-semibold text-gray-500">마감</span>;
+    return <span className="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-500">마감</span>;
   }
   if (diffDays <= 7) {
     return (
-      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">
         D-{diffDays} 임박
       </span>
     );
   }
   return (
-    <span className="text-[10px] text-gray-500">
+    <span className="text-xs text-gray-500">
       {end.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 마감
     </span>
   );
@@ -78,18 +78,19 @@ export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, us
   return (
     <div>
       {/* Tab */}
-      <div className="flex gap-1 rounded-xl bg-gray-100 p-1 mb-5">
+      <div className="mb-5 flex gap-1 rounded-full border border-gray-200 bg-white p-1 sm:max-w-md">
         {(["available", "my"] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
+            aria-pressed={tab === t}
             className={[
-              "flex-1 rounded-lg py-2 text-sm font-semibold transition-all",
-              tab === t ? "bg-white text-accent-600 shadow-sm" : "text-gray-500 hover:text-gray-700",
+              "min-h-11 flex-1 rounded-full py-2 text-sm font-semibold transition-colors",
+              tab === t ? "bg-accent-50 text-accent-700" : "text-gray-500 hover:text-gray-700",
             ].join(" ")}
           >
             {t === "available"
-              ? `참여 가능한 의뢰 (${openRequests.length})`
+              ? `참여 가능 (${openRequests.length})`
               : `내 신청·작업 (${myWork.length + applied.length})`}
           </button>
         ))}
@@ -98,7 +99,7 @@ export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, us
       {tab === "available" && (
         <>
           {openRequests.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-500">
+            <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-14 text-center text-gray-500">
               <ClipboardList size={32} className="mx-auto mb-2 opacity-40" strokeWidth={1.5} />
               <div className="font-semibold">참여 가능한 의뢰가 없습니다</div>
             </div>
@@ -120,7 +121,7 @@ export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, us
       {tab === "my" && (
         <>
           {myWork.length + applied.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-gray-200 p-10 text-center text-gray-500">
+            <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-14 text-center text-gray-500">
               <Video size={32} className="mx-auto mb-2 opacity-40" strokeWidth={1.5} />
               <div className="font-semibold">신청하거나 배정된 작업이 없습니다</div>
             </div>
@@ -177,8 +178,8 @@ function RequestCard({
   const application = myApplied.find((a) => a.request_id === r.id);
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm hover:shadow-md transition-shadow">
-      <div className="flex items-start justify-between gap-2 mb-3">
+    <div className="ws-card border border-gray-200 bg-white p-5">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
             <span className={["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", statusColor].join(" ")}>
@@ -189,7 +190,7 @@ function RequestCard({
           </div>
           <h3 className="font-bold text-gray-900 leading-tight">{r.title}</h3>
         </div>
-        <div className="text-right shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:text-right">
           <div className="text-base font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
           <div className="text-xs text-gray-500">{r.duration_seconds}초</div>
         </div>
@@ -197,7 +198,7 @@ function RequestCard({
 
       {/* Requester info */}
       {r.requester_company && (
-        <div className="flex items-center gap-1.5 mb-2">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-gray-500">의뢰자:</span>
           <span className="text-xs font-medium text-gray-700">{r.requester_company}</span>
           {r.requester_name && <span className="text-xs text-gray-500">({r.requester_name})</span>}
@@ -210,12 +211,12 @@ function RequestCard({
       {maxC != null && (
         <div className="mb-3">
           <div className="flex items-center justify-between mb-1">
-            <span className="text-[10px] font-semibold text-gray-500">참여 현황</span>
-            <span className="text-[10px] text-gray-500">{curS}/{maxC}명</span>
+            <span className="text-xs font-semibold text-gray-500">참여 현황</span>
+            <span className="text-xs text-gray-500">{curS}/{maxC}명</span>
           </div>
           <div className="w-full rounded-full bg-gray-100 h-1.5 overflow-hidden">
             <div
-              className="h-1.5 rounded-full bg-gradient-to-r from-blue-400 to-blue-500 transition-all"
+              className="h-1.5 rounded-full bg-gradient-to-r from-rose-400 to-accent-600 transition-all"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -225,14 +226,14 @@ function RequestCard({
       <div className="flex items-center gap-2">
         <button
           onClick={onDetail}
-          className="flex-1 rounded-xl border border-gray-300 bg-white py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+          className="min-h-11 flex-1 rounded-full border border-gray-200 bg-white py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
         >
           상세보기
         </button>
         {isMyWork && ["in_progress", "revision_requested"].includes(r.status) && (
           <button
             onClick={onDetail}
-            className="flex-1 rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 transition-colors"
+            className="brand-primary min-h-11 flex-1 py-2 text-sm font-semibold"
           >
             결과물 제출
           </button>
@@ -243,7 +244,7 @@ function RequestCard({
               {APPLICATION_LABELS[application.status]}
             </span>
           ) : (
-            <button onClick={onDetail} className="flex-1 rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-2 text-sm font-semibold text-white">
+            <button onClick={onDetail} className="brand-primary min-h-11 flex-1 py-2 text-sm font-semibold">
               신청하기
             </button>
           )

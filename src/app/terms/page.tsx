@@ -552,7 +552,7 @@ function RenderBlock({ block }: { block: Block }) {
     case "table":
       return (
         <div className="overflow-x-auto rounded-lg border" style={{ borderColor: "rgba(92,47,74,0.1)" }}>
-          <table className="w-full min-w-[420px] text-left text-sm">
+          <table className="w-full text-left text-sm [&_td]:align-top [&_td]:p-2.5 [&_th]:p-2.5 sm:[&_td]:px-4 sm:[&_th]:px-4">
             <thead>
               <tr style={{ background: "rgba(92,47,74,0.05)" }}>
                 <th className="px-4 py-2.5 font-semibold text-gray-800">{block.head[0]}</th>
@@ -610,7 +610,7 @@ export default function TermsPage() {
           ))}
 
           <section id="addendum" className="scroll-mt-24 border-t pt-10" style={{ borderColor: "rgba(92,47,74,0.08)" }}>
-            <h2 className="text-xl font-bold" style={{ color: "#ff638e" }}>부칙</h2>
+            <h2 className="text-xl font-bold" style={{ color: "var(--rose)" }}>부칙</h2>
             <p className="mt-4 leading-relaxed text-gray-800">제1조 (시행일) 본 약관은 2026년 09월 07일부터 시행합니다.</p>
           </section>
         </div>

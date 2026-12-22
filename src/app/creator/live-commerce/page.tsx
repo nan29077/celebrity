@@ -4,7 +4,8 @@ import { getDb } from "@/lib/db";
 import { roomTotals } from "@/lib/live-room";
 import { LIVE_BROADCAST_STATUS_LABELS, type Database, type LiveBroadcast } from "@/lib/schema";
 import { updateLiveBroadcastStatusAction } from "@/lib/actions/live-actions";
-import { PageHeader, Card } from "@/components/ui";
+import { Plus } from "lucide-react";
+import { EmptyState, LinkButton, PageHeader, Card } from "@/components/ui";
 import { CopyButton, ShareButton, ChatModalButton } from "./LiveCommerceClientButtons";
 
 function StatusBadge({ status }: { status: "scheduled" | "live" | "ended" }) {
@@ -29,8 +30,8 @@ function endedStats(db: Database, b: LiveBroadcast) {
 }
 
 const TABS = [
-  { key: "live",      label: "현재 방송중", status: "live" as const },
-  { key: "scheduled", label: "예정된 방송", status: "scheduled" as const },
+  { key: "live",      label: "방송 중", status: "live" as const },
+  { key: "scheduled", label: "방송 예정", status: "scheduled" as const },
   { key: "ended",     label: "지난 방송",   status: "ended" as const },
 ];
 
@@ -72,32 +73,23 @@ export default async function LiveCommercePage(
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader
-          title="라이브커머스"
-          description="YouTube 라이브 방송을 생성하고 상품을 연동해 판매하세요"
-        />
-        <Link
-          href="/creator/live-commerce/new"
-          className="flex items-center gap-2 rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white hover:bg-accent-700 transition"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          새 방송 만들기
-        </Link>
-      </div>
+      <PageHeader
+        title="라이브커머스"
+        description="YouTube 라이브 방송을 만들고 판매할 상품을 연결하세요."
+        action={<LinkButton href="/creator/live-commerce/new"><Plus size={16} />새 방송 만들기</LinkButton>}
+      />
 
       {/* 탭 */}
-      <div className="flex gap-1 border-b border-gray-200 pb-0">
+      <div className="grid grid-cols-3 gap-1 rounded-full border border-gray-200 bg-white p-1 sm:max-w-lg">
         {TABS.map(({ key, label }) => (
           <Link
             key={key}
             href={`?tab=${key}`}
-            className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 transition ${
+            aria-current={activeTab === key ? "page" : undefined}
+            className={`flex min-h-11 flex-wrap items-center justify-center gap-1 rounded-full py-2 text-[13px] font-semibold transition sm:text-sm ${
               activeTab === key
-                ? "border-accent-400 text-accent-700"
-                : "border-transparent text-gray-500 hover:text-gray-500"
+                ? "bg-accent-50 text-accent-700"
+                : "text-gray-600 hover:bg-gray-50"
             }`}
           >
             {label}
@@ -114,26 +106,11 @@ export default async function LiveCommercePage(
 
       {/* 방송 목록 */}
       {tabBroadcasts.length === 0 ? (
-        <Card className="py-16 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-50 mb-4">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="text-accent-700">
-              <path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
-            </svg>
-          </div>
-          <p className="text-gray-500 text-sm mb-4">
-            {activeTab === "live" ? "현재 진행중인 방송이 없습니다." :
-             activeTab === "scheduled" ? "예정된 방송이 없습니다." :
-             "지난 방송 기록이 없습니다."}
-          </p>
-          {activeTab !== "ended" && (
-            <Link
-              href="/creator/live-commerce/new"
-              className="inline-flex items-center gap-2 rounded-xl bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-700 transition"
-            >
-              새 방송 만들기
-            </Link>
-          )}
-        </Card>
+        <EmptyState
+          title={activeTab === "live" ? "현재 진행 중인 방송이 없습니다." :
+            activeTab === "scheduled" ? "예정된 방송이 없습니다." : "지난 방송 기록이 없습니다."}
+          action={activeTab !== "ended" && <LinkButton href="/creator/live-commerce/new">새 방송 만들기</LinkButton>}
+        />
       ) : (
         <div className="space-y-4">
           {tabBroadcasts.map((b) => {
@@ -184,7 +161,7 @@ export default async function LiveCommercePage(
                 )}
 
                 {/* 액션 버튼 영역 */}
-                <div className="mt-3 flex flex-wrap items-center gap-2 pt-3 border-t border-gray-200">
+                <div className="mt-3 grid grid-cols-2 items-center gap-2 border-t border-gray-200 pt-3 sm:flex sm:flex-wrap [&>a]:min-h-11 [&>a]:justify-center [&>button]:min-h-11 [&>button]:justify-center">
                   {/* 공통: 링크 복사 + 공유 */}
                   <CopyButton url={b.broadcast_url} />
                   <ShareButton url={b.broadcast_url} title={b.title} />
@@ -232,13 +209,13 @@ export default async function LiveCommercePage(
                   </Link>
 
                   {/* 상태 변경 */}
-                  <div className="ml-auto">
+                  <div className="sm:ml-auto">
                     {b.status === "scheduled" && (
                       <form action={async () => {
                         "use server";
                         await updateLiveBroadcastStatusAction(b.id, "live");
                       }}>
-                        <button type="submit" className="rounded-lg bg-red-50 border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-500/30 transition">
+                        <button type="submit" className="min-h-11 w-full rounded-lg bg-red-50 border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-500/30 transition">
                           방송 시작
                         </button>
                       </form>
@@ -248,7 +225,7 @@ export default async function LiveCommercePage(
                         "use server";
                         await updateLiveBroadcastStatusAction(b.id, "ended");
                       }}>
-                        <button type="submit" className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition">
+                        <button type="submit" className="min-h-11 w-full rounded-lg bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition">
                           방송 종료
                         </button>
                       </form>

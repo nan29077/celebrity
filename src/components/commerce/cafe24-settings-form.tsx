@@ -29,7 +29,7 @@ export function Cafe24SettingsForm({
         <label className="mb-4 flex items-center gap-2 text-sm font-semibold text-gray-800">
           <input
             type="checkbox" name="enabled" defaultChecked={settings.enabled}
-            className="h-4 w-4 rounded border-gray-300"
+            className="h-5 w-5 shrink-0 rounded border-gray-300"
           />
           실제 연동 사용 (체크 해제 시 미리보기 모드)
         </label>
@@ -53,7 +53,7 @@ export function Cafe24SettingsForm({
             <Input name="refresh_token" type="password" autoComplete="new-password" placeholder={saved.refresh_token ? "저장됨 (바꿀 때만 입력)" : "OAuth Refresh Token"} />
           </Field>
           <Field label="쇼핑몰 번호 (shop_no)">
-            <Input type="number" name="shop_no" min={1} defaultValue={settings.shop_no || 1} />
+            <Input type="number" inputMode="numeric" name="shop_no" min={1} defaultValue={settings.shop_no || 1} />
           </Field>
         </div>
       </Card>
@@ -61,12 +61,12 @@ export function Cafe24SettingsForm({
       <Card>
         <h2 className="mb-1 text-base font-bold">쇼츠 커머스 기본값</h2>
         <Field label="기본 판매 수수료율" hint="상품 등록 시 기본값으로 적용되는 크리에이터 수수료율(%)">
-          <Input type="number" name="default_commission_rate" min={0} max={90} defaultValue={defaultCommission} />
+          <Input type="number" inputMode="numeric" name="default_commission_rate" min={0} max={90} defaultValue={defaultCommission} />
         </Field>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <SubmitButton size="lg">설정 저장</SubmitButton>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SubmitButton className="shrink-0" size="lg">설정 저장</SubmitButton>
         <FormMessage state={state} />
       </div>
     </form>

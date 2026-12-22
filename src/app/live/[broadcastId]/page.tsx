@@ -1,3 +1,4 @@
+import { MarketShell } from "@/components/shorts-market/Market";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -32,17 +33,19 @@ export default async function LiveBroadcastPage(
   const embedUrl = embedFor(broadcast.youtube_url, broadcast.status === "live");
 
   return (
-    <LiveRoomClient
-      broadcast={broadcast}
-      products={products}
-      embedUrl={embedUrl}
-      isLoggedIn={isLoggedIn}
-      canModerate={currentUser?.role === "admin" || currentUser?.id === broadcast.creator_id}
-      buyer={currentUser?.role === "buyer" ? {
-        name: currentUser.name,
-        phone: currentUser.phone ?? "",
-        points: db.buyer_wallets?.find((w) => w.buyer_id === currentUser.id)?.point_balance ?? 0,
-      } : null}
-    />
+    <MarketShell theme={db.settings.tower?.theme} role={currentUser?.role} room>
+      <LiveRoomClient
+        broadcast={broadcast}
+        products={products}
+        embedUrl={embedUrl}
+        isLoggedIn={isLoggedIn}
+        canModerate={currentUser?.role === "admin" || currentUser?.id === broadcast.creator_id}
+        buyer={currentUser?.role === "buyer" ? {
+          name: currentUser.name,
+          phone: currentUser.phone ?? "",
+          points: db.buyer_wallets?.find((w) => w.buyer_id === currentUser.id)?.point_balance ?? 0,
+        } : null}
+      />
+    </MarketShell>
   );
 }

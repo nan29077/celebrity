@@ -3,43 +3,15 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowRight, ChevronLeft, ChevronRight, Check, Menu, Palette, Play, X, ArrowUpRight,
+  ArrowRight, ChevronLeft, ChevronRight, Check, Palette, Play, X, ArrowUpRight,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { logoutAction } from "@/lib/actions/auth-actions";
+import { PublicHeader } from "@/components/layout/public-header";
 import type { AppSettings } from "@/lib/schema";
 import { floors, themes } from "./tower-data";
 import s from "./tower.module.css";
 
 const themeKey = "celebrity.tower.theme";
-const markets = [
-  ["/shorts-market", "숏폼 마켓"],
-  ["/live-market", "라이브 마켓"],
-  ["/video-request", "맞춤 영상 의뢰"],
-];
-
-function Header({ home }: { home: string | null }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <header className={s.header} onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
-      <div className={s.bar}>
-        <Link href="/" className={s.logo}><Brand /></Link>
-        <nav id="tower-menu" aria-label="주 메뉴" className={open ? s.open : ""} onClick={() => setOpen(false)}>
-          <Link href="/" aria-current="page">홈</Link>
-          {markets.map(([url, label]) => <Link key={url} href={url}>{label}{url === "/live-market" && <i />}</Link>)}
-          <a href="#income">이용 가이드</a>
-        </nav>
-        <div className={s.account}>
-          {home ? <><form action={logoutAction}><button>로그아웃</button></form><Link href={home}>내 공간</Link></> :
-            <><Link href="/login">로그인</Link><Link href="/signup">회원가입</Link></>}
-          <button className={s.menu} aria-controls="tower-menu" aria-expanded={open} aria-label={open ? "메뉴 닫기" : "메뉴 열기"} onClick={() => setOpen(!open)}>
-            {open ? <X /> : <Menu />}
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function Sparkles() {
   return <svg aria-hidden="true" viewBox="0 0 52 48">
@@ -84,7 +56,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
 
   return (
     <div className={s.site} style={{ "--tint": theme.tint } as CSSProperties}>
-      <Header home={home} />
+      <PublicHeader home={home} />
       {announcement && <p className={s.announcement}>{announcement}</p>}
       <main>
         <section className={s.hero} aria-label="셀러브리티 빌딩">
@@ -116,7 +88,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
           <div className={s.sectionHead}>
             <h2 id="theme-title"><Palette size={22} />빌딩 테마</h2>
             <div className={s.paging}>
-              <span aria-live="polite"><b>{String(themeIndex + 1).padStart(2, "0")}</b> / 10</span>
+              <span aria-live="polite"><b>{String(themeIndex + 1).padStart(2, "0")}</b> / {themes.length}</span>
               <button aria-label="이전 테마" onClick={() => selectTheme(themeIndex - 1)}><ChevronLeft size={17}/></button>
               <button aria-label="다음 테마" onClick={() => selectTheme(themeIndex + 1)}><ChevronRight size={17}/></button>
             </div>

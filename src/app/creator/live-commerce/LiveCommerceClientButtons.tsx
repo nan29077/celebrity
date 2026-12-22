@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
 import { useLiveRoom } from "@/components/use-live-room";
 
 // ─── 링크 복사 버튼 ────────────────────────────────────────────────────────
@@ -89,37 +89,37 @@ function ChatModal({ broadcastId, broadcastTitle, onClose }: { broadcastId: stri
   }
 
   return (
-    <div role="dialog" aria-label="채팅 관리" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-gray-900">채팅 관리</h3>
-            <p className="mt-0.5 truncate text-xs text-gray-500">{broadcastTitle} · {room.watching.toLocaleString()}명 시청 중</p>
-          </div>
-          <button type="button" aria-label="닫기" onClick={onClose} className="p-1 text-gray-500 hover:text-gray-900"><X size={16} /></button>
-        </div>
-        <div ref={list} className="h-64 space-y-3 overflow-y-auto p-4">
-          {room.messages.length === 0 && <p className="py-20 text-center text-xs text-gray-500">아직 채팅이 없습니다.</p>}
-          {room.messages.map((m) => (
-            <div key={m.id} className="text-xs">
-              <div className="flex items-baseline gap-2">
-                <span className={`font-semibold ${m.host ? "text-accent-700" : "text-gray-700"}`}>{m.name}{m.host && " (방송자)"}</span>
-                <span className="text-gray-500">{new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
-                <button type="button" onClick={() => room.remove(m.id)} className="ml-auto shrink-0 text-gray-500 hover:text-red-700">삭제</button>
-              </div>
-              <p className="mt-0.5 break-words text-gray-600">{m.text}</p>
+    <Dialog
+      padded={false}
+      label="채팅 관리"
+      className="sm:max-w-md"
+      onClose={onClose}
+      title={<>
+        <h2>채팅 관리</h2>
+        <p className="mt-1 truncate text-xs font-medium text-gray-500">{broadcastTitle} · {room.watching.toLocaleString()}명 시청 중</p>
+      </>}
+    >
+      <div ref={list} role="log" aria-label="채팅 메시지" className="h-[min(50dvh,24rem)] space-y-3 overflow-y-auto overscroll-contain p-4">
+        {room.messages.length === 0 && <p className="py-20 text-center text-xs text-gray-500">아직 채팅이 없습니다.</p>}
+        {room.messages.map((m) => (
+          <div key={m.id} className="text-xs">
+            <div className="flex items-baseline gap-2">
+              <span className={`font-semibold ${m.host ? "text-accent-700" : "text-gray-700"}`}>{m.name}{m.host && " (방송자)"}</span>
+              <span className="text-gray-500">{new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
+              <button type="button" onClick={() => room.remove(m.id)} className="ml-auto min-h-10 shrink-0 px-2 text-gray-500 hover:text-red-700">삭제</button>
             </div>
-          ))}
-        </div>
-        <form onSubmit={send} className="border-t border-gray-200 px-4 py-3">
-          {room.error && <p role="alert" className="mb-2 text-xs text-red-700">{room.error}</p>}
-          <div className="flex gap-2">
-            <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="채팅 입력..." aria-label="채팅"
-              className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none" />
-            <button className="shrink-0 rounded-xl bg-accent-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-accent-700">보내기</button>
+            <p className="mt-0.5 break-words text-sm text-gray-800">{m.text}</p>
           </div>
-        </form>
+        ))}
       </div>
-    </div>
+      <form onSubmit={send} className="border-t border-gray-200 px-4 py-3">
+        {room.error && <p role="alert" className="mb-2 text-xs text-red-700">{room.error}</p>}
+        <div className="flex gap-2">
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="채팅 입력..." aria-label="채팅"
+            className="min-h-11 min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none" />
+          <button className="brand-primary min-h-11 shrink-0 px-4 text-sm">보내기</button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

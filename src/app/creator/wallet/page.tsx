@@ -1,7 +1,7 @@
 import { requirePartner } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, StatCard, Table, Th, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
+import { Card, PageHeader, StatCard, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { PayoutForm } from "@/components/forms/payout-form";
@@ -56,9 +56,10 @@ export default async function CreatorWalletPage(
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-gray-900">정산 내역</h2>
-          <form className="flex flex-wrap gap-2">
+          <form className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <select
               name="type"
+              aria-label="정산 유형"
               defaultValue={typeFilter}
               className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-accent-400 focus:outline-none"
             >
@@ -70,6 +71,7 @@ export default async function CreatorWalletPage(
             </select>
             <select
               name="sort"
+              aria-label="정렬 순서"
               defaultValue={sortOrder}
               className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-sm text-gray-900 focus:border-accent-400 focus:outline-none"
             >
@@ -78,14 +80,14 @@ export default async function CreatorWalletPage(
             </select>
             <button
               type="submit"
-              className="rounded-lg bg-accent-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-accent-700 transition"
+              className="brand-primary min-h-11 px-4 py-1.5 text-sm"
             >
               적용
             </button>
             {(typeFilter || sortOrder !== "desc") && (
               <a
                 href="/creator/wallet"
-                className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm text-gray-500 hover:text-accent-700 transition"
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-gray-200 px-3 py-1.5 text-sm text-gray-500 hover:text-accent-700 transition"
               >
                 초기화
               </a>
@@ -96,33 +98,22 @@ export default async function CreatorWalletPage(
         {txs.length === 0 ? (
           <EmptyState title="정산 내역이 없습니다" />
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>유형</Th>
-                <Th>금액</Th>
-                <Th>상태</Th>
-                <Th>메모</Th>
-                <Th>일시</Th>
+          <Table columns={["유형", "금액", "상태", "메모", "일시"]}>
+            {txs.map((t) => (
+              <tr key={t.id}>
+                <Td>
+                  <Badge tone={t.type === "signup_referral" ? "yellow" : t.type === "payout" ? "red" : "purple"}>
+                    {WALLET_TX_TYPE_LABELS[t.type] ?? t.type}
+                  </Badge>
+                </Td>
+                <Td className={t.amount >= 0 ? "text-green-700" : "text-red-700"}>
+                  {t.amount >= 0 ? "+" : ""}{formatKRW(t.amount)}
+                </Td>
+                <Td><StatusBadge status={t.status} /></Td>
+                <Td className="text-gray-600">{t.memo ?? "-"}</Td>
+                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
               </tr>
-            </thead>
-            <tbody>
-              {txs.map((t) => (
-                <tr key={t.id}>
-                  <Td>
-                    <Badge tone={t.type === "signup_referral" ? "yellow" : t.type === "payout" ? "red" : "purple"}>
-                      {WALLET_TX_TYPE_LABELS[t.type] ?? t.type}
-                    </Badge>
-                  </Td>
-                  <Td className={t.amount >= 0 ? "text-green-700" : "text-red-700"}>
-                    {t.amount >= 0 ? "+" : ""}{formatKRW(t.amount)}
-                  </Td>
-                  <Td><StatusBadge status={t.status} /></Td>
-                  <Td className="text-gray-600">{t.memo ?? "-"}</Td>
-                  <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
-                </tr>
-              ))}
-            </tbody>
+            ))}
           </Table>
         )}
       </Card>
@@ -130,20 +121,15 @@ export default async function CreatorWalletPage(
       {payouts.length > 0 && (
         <Card>
           <h2 className="mb-3 text-base font-bold text-gray-900">출금 신청 내역</h2>
-          <Table>
-            <thead>
-              <tr><Th>금액</Th><Th>계좌</Th><Th>상태</Th><Th>신청일</Th></tr>
-            </thead>
-            <tbody>
-              {payouts.map((p) => (
-                <tr key={p.id}>
-                  <Td>{formatKRW(p.amount)}</Td>
-                  <Td className="text-xs text-gray-600">{p.bank_name} {p.bank_account_number}</Td>
-                  <Td><StatusBadge status={p.status} /></Td>
-                  <Td className="text-xs text-gray-500">{formatDate(p.requested_at)}</Td>
-                </tr>
-              ))}
-            </tbody>
+          <Table columns={["금액", "계좌", "상태", "신청일"]}>
+            {payouts.map((p) => (
+              <tr key={p.id}>
+                <Td>{formatKRW(p.amount)}</Td>
+                <Td className="text-xs text-gray-600">{p.bank_name} {p.bank_account_number}</Td>
+                <Td><StatusBadge status={p.status} /></Td>
+                <Td className="text-xs text-gray-500">{formatDate(p.requested_at)}</Td>
+              </tr>
+            ))}
           </Table>
         </Card>
       )}

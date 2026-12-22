@@ -42,9 +42,9 @@ export default function EditBroadcastForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="ws-card space-y-5 border border-gray-200 bg-white p-6">
       <div>
-        <label className="block text-sm font-semibold text-gray-500 mb-1.5">방송 제목 *</label>
+        <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
         <input
           type="text"
           value={title}
@@ -56,7 +56,7 @@ export default function EditBroadcastForm({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-gray-500 mb-1.5">방송 설명</label>
+        <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -67,7 +67,7 @@ export default function EditBroadcastForm({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-gray-500 mb-1.5">YouTube 라이브 URL *</label>
+        <label className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL *</label>
         <input
           type="url"
           value={youtubeUrl}
@@ -88,14 +88,14 @@ export default function EditBroadcastForm({
       <div className="flex gap-3 pt-2">
         <Link
           href="/creator/live-commerce"
-          className="flex-1 rounded-xl border border-gray-200 py-3 text-center text-sm font-semibold text-gray-500 hover:bg-gray-50 transition"
+          className="flex-1 rounded-full border border-gray-200 py-3 text-center text-sm font-semibold text-gray-500 hover:bg-gray-50 transition"
         >
           취소
         </Link>
         <button
           type="submit"
           disabled={isPending}
-          className="flex-1 rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition disabled:opacity-60"
+          className="brand-primary min-h-11 flex-1 py-3 text-sm disabled:opacity-60"
         >
           {isPending ? "저장 중..." : "저장하기"}
         </button>

@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // 개발 중에도 모바일 하단 탭과 테마 선택 버튼을 가리지 않는다.
+  devIndicators: false,
   distDir: process.env.NODE_ENV === "production" ? ".next-build" : ".next",
   poweredByHeader: false,
 

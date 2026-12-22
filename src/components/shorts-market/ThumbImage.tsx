@@ -1,35 +1,29 @@
 "use client";
 
-// 썸네일이 없거나 로드 실패 시 사용할 fallback 이미지 (세로형 9:16 비율)
-const FALLBACK_PORTRAIT = "/building/spring/commerce.webp";
-// 가로형 16:9 fallback
-const FALLBACK_LANDSCAPE = "/building/spring/studio.webp";
+import { useState } from "react";
+import { useBuilding } from "@/components/layout/building-theme";
 
 interface ThumbImageProps {
   src: string;
   alt: string;
   className?: string;
-  portrait?: boolean; // true면 9:16 fallback, false면 16:9 fallback
+  portrait?: boolean;
 }
 
 export function ThumbImage({ src, alt, className, portrait = false }: ThumbImageProps) {
-  const fallback = portrait ? FALLBACK_PORTRAIT : FALLBACK_LANDSCAPE;
-
-  function handleError(e: React.SyntheticEvent<HTMLImageElement>) {
-    const img = e.currentTarget;
-    if (img.getAttribute("src") !== fallback) {
-      img.onerror = null;
-      img.src = fallback;
-    }
-  }
-
+  const theme = useBuilding();
+  const fallback = `/building/${theme.id}/${portrait ? "commerce" : "studio"}.webp`;
+  const [failed, setFailed] = useState<string>();
+  const useFallback = !src?.trim() || failed === src;
   return (
     <img
-      src={src && src.trim() !== "" ? src : fallback}
+      src={useFallback ? fallback : src}
       alt={alt}
       className={className}
       referrerPolicy="no-referrer"
-      onError={handleError}
+      loading="lazy"
+      onError={() => setFailed(src)}
+      ref={img => { if (!useFallback && img?.complete && !img.naturalWidth) setFailed(src); }}
     />
   );
 }

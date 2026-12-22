@@ -25,9 +25,9 @@ export default async function AdminSettingsPage() {
 
       {/* 추천인 제도 + 유료 부업 통합 설정 */}
       <Card>
-        <div className="flex items-center gap-3 mb-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50">
-            <IconUsers size={18} className="text-purple-700" />
+        <div className="mb-5 grid grid-cols-[auto_1fr] items-start gap-3 sm:flex sm:items-center">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50">
+            <IconUsers size={18} className="text-accent-700" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-gray-900">추천인 제도 설정</h2>
@@ -36,12 +36,12 @@ export default async function AdminSettingsPage() {
             </p>
           </div>
           {s.referral_system_enabled ? (
-            <span className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
+            <span className="col-start-2 w-fit shrink-0 whitespace-nowrap sm:ml-auto flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
               <IconCheckCircle size={12} />
               사용 중
             </span>
           ) : (
-            <span className="ml-auto shrink-0 whitespace-nowrap rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+            <span className="col-start-2 w-fit shrink-0 whitespace-nowrap sm:ml-auto rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
               비활성
             </span>
           )}
@@ -54,7 +54,7 @@ export default async function AdminSettingsPage() {
                 type="checkbox"
                 name="referral_system_enabled"
                 defaultChecked={s.referral_system_enabled}
-                className="mt-0.5 h-4 w-4 rounded accent-accent-400"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent-600"
               />
               <div>
                 <div className="font-semibold text-gray-800">추천인 제도 사용</div>
@@ -68,7 +68,7 @@ export default async function AdminSettingsPage() {
                 type="checkbox"
                 name="is_paid_model"
                 defaultChecked={s.is_paid_model}
-                className="mt-0.5 h-4 w-4 rounded accent-accent-400"
+                className="mt-0.5 h-5 w-5 shrink-0 rounded accent-accent-600"
               />
               <div>
                 <div className="font-semibold text-gray-800">유료 부업 활성화</div>
@@ -104,25 +104,25 @@ export default async function AdminSettingsPage() {
                   {role === "creator" && (
                     <>
                       <label className="flex items-center gap-2 text-sm text-gray-600">
-                        <input type="checkbox" name={`${role}_signup_enabled`} defaultChecked={f.signup_fee_enabled} className="accent-accent-400" />
+                        <input type="checkbox" name={`${role}_signup_enabled`} defaultChecked={f.signup_fee_enabled} className="h-5 w-5 shrink-0 accent-accent-600" />
                         가입비 사용
                       </label>
                       <Field label="가입비 금액(원)">
-                        <Input type="number" name={`${role}_signup_amount`} defaultValue={f.signup_fee_amount} min={0} />
+                        <Input type="number" inputMode="decimal" name={`${role}_signup_amount`} defaultValue={f.signup_fee_amount} min={0} />
                       </Field>
                     </>
                   )}
                   <Field label="추천 수당(원)" hint="이 역할로 가입 시 추천인에게 지급">
-                    <Input type="number" name={`${role}_referral_amount`} defaultValue={f.referral_reward_amount} min={0} />
+                    <Input type="number" inputMode="decimal" name={`${role}_referral_amount`} defaultValue={f.referral_reward_amount} min={0} />
                   </Field>
                   {role === "creator" && (
                     <>
                       <label className="flex items-center gap-2 text-sm text-gray-600">
-                        <input type="checkbox" name={`${role}_sub_enabled`} defaultChecked={f.subscription_enabled} className="accent-accent-400" />
+                        <input type="checkbox" name={`${role}_sub_enabled`} defaultChecked={f.subscription_enabled} className="h-5 w-5 shrink-0 accent-accent-600" />
                         월 구독료 사용
                       </label>
                       <Field label="월 구독료(원)">
-                        <Input type="number" name={`${role}_sub_amount`} defaultValue={f.subscription_amount} min={0} />
+                        <Input type="number" inputMode="decimal" name={`${role}_sub_amount`} defaultValue={f.subscription_amount} min={0} />
                       </Field>
                     </>
                   )}
@@ -149,12 +149,13 @@ export default async function AdminSettingsPage() {
             <div key={t.key} className="grid items-end gap-3 sm:grid-cols-[120px_1fr_1fr_1fr] rounded-xl border border-gray-200 p-3 sm:border-0 sm:p-1">
               <Label>{t.label}{t.max_seconds === null ? " (기준가)" : ""}</Label>
               <Field label="캠페인 집행 단가">
-                <Input type="number" name={`tier_${t.key}_charge`} defaultValue={t.advertiser_charge ?? 0} min={0} />
+                <Input type="number" inputMode="decimal" name={`tier_${t.key}_charge`} defaultValue={t.advertiser_charge ?? 0} min={0} />
               </Field>
               <Field label="크리에이터 제작 단가">
-                <Input type="number" name={`tier_${t.key}`} defaultValue={t.amount} min={0} />
+                <Input type="number" inputMode="decimal" name={`tier_${t.key}`} defaultValue={t.amount} min={0} />
               </Field>
               <div className="text-sm font-semibold text-green-600 pb-2">
+                <span className="sm:hidden">건당 회사 수익 </span>
                 {((t.advertiser_charge ?? 0) - t.amount).toLocaleString()}원
               </div>
             </div>
@@ -169,14 +170,14 @@ export default async function AdminSettingsPage() {
         <form action={updateVideoSaleAction} className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="플랫폼 수수료율(%)" hint="판매자 정산율 = 100% - 수수료율">
-              <Input type="number" name="platform_fee_rate" defaultValue={s.video_sale_platform_fee_rate} min={0} max={100} />
+              <Input type="number" inputMode="decimal" name="platform_fee_rate" defaultValue={s.video_sale_platform_fee_rate} min={0} max={100} />
             </Field>
             <Field label="맞춤 의뢰 수수료율(%)" hint="구매자가 예치한 금액에서 뺍니다. 저장한 뒤 작업자를 선정하는 의뢰부터 적용됩니다.">
-              <Input type="number" name="custom_request_fee_rate" defaultValue={s.custom_request_fee_rate ?? 0} min={0} max={100} />
+              <Input type="number" inputMode="decimal" name="custom_request_fee_rate" defaultValue={s.custom_request_fee_rate ?? 0} min={0} max={100} />
             </Field>
             <div className="flex items-end">
               <label className="flex items-center gap-2 text-sm text-gray-600">
-                <input type="checkbox" name="video_auto_approve" defaultChecked={s.video_auto_approve} className="accent-accent-400" />
+                <input type="checkbox" name="video_auto_approve" defaultChecked={s.video_auto_approve} className="h-5 w-5 shrink-0 accent-accent-600" />
                 영상 등록 시 자동 판매 (체크 해제 시 관리자 승인 대기)
               </label>
             </div>
@@ -196,12 +197,13 @@ export default async function AdminSettingsPage() {
             <div key={r.platform} className="grid items-end gap-3 sm:grid-cols-4 rounded-xl border border-gray-200 p-3 sm:border-0 sm:p-1">
               <Label>{r.label}</Label>
               <Field label="CREATOR 지급액(원)">
-                <Input type="number" name={`${r.platform}_payout`} defaultValue={r.creator_payout} min={0} />
+                <Input type="number" inputMode="decimal" name={`${r.platform}_payout`} defaultValue={r.creator_payout} min={0} />
               </Field>
               <Field label="캠페인 집행액(원)">
-                <Input type="number" name={`${r.platform}_charge`} defaultValue={r.advertiser_charge} min={0} />
+                <Input type="number" inputMode="decimal" name={`${r.platform}_charge`} defaultValue={r.advertiser_charge} min={0} />
               </Field>
               <div className="text-sm font-semibold text-green-600 pb-2">
+                <span className="sm:hidden">건당 회사 수익 </span>
                 {(r.advertiser_charge - r.creator_payout).toLocaleString()}원
               </div>
             </div>
@@ -209,12 +211,13 @@ export default async function AdminSettingsPage() {
           <div className="grid items-end gap-3 sm:grid-cols-4 rounded-xl border border-gray-200 p-3 sm:border-0 sm:p-1">
             <Label>영상 제작 포함 시 추가 제작비</Label>
             <Field label="크리에이터 지급액 (원)">
-              <Input type="number" name="extra_creation_creator_payout" defaultValue={s.extra_creation_creator_payout} min={0} />
+              <Input type="number" inputMode="decimal" name="extra_creation_creator_payout" defaultValue={s.extra_creation_creator_payout} min={0} />
             </Field>
             <Field label="캠페인 집행액 (원)">
-              <Input type="number" name="extra_creation_advertiser_charge" defaultValue={s.extra_creation_advertiser_charge} min={0} />
+              <Input type="number" inputMode="decimal" name="extra_creation_advertiser_charge" defaultValue={s.extra_creation_advertiser_charge} min={0} />
             </Field>
             <div className="text-sm font-semibold text-green-600 pb-2">
+              <span className="sm:hidden">건당 회사 수익 </span>
               {(s.extra_creation_advertiser_charge - s.extra_creation_creator_payout).toLocaleString()}원
             </div>
           </div>
@@ -235,13 +238,13 @@ export default async function AdminSettingsPage() {
                 <div className="text-sm font-semibold text-gray-800">{t.label} <span className="text-xs font-normal text-gray-500">{t.max_seconds ? `${t.max_seconds}초 이하` : "90초 초과"}</span></div>
                 <Field label="셀러 스튜디오 회원 판매가격">
                   <div className="relative">
-                    <Input type="number" name={`tier_${t.key}_price`} defaultValue={t.price} min={0} step={100} />
+                    <Input type="number" inputMode="decimal" name={`tier_${t.key}_price`} defaultValue={t.price} min={0} step={100} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">원</span>
                   </div>
                 </Field>
                 <Field label="크리에이터 제작 단가">
                   <div className="relative">
-                    <Input type="number" name={`tier_${t.key}_creator`} defaultValue={t.creator_payout ?? 0} min={0} step={100} />
+                    <Input type="number" inputMode="decimal" name={`tier_${t.key}_creator`} defaultValue={t.creator_payout ?? 0} min={0} step={100} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">원</span>
                   </div>
                 </Field>

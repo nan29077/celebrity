@@ -1,3 +1,4 @@
+import { MarketShell } from "@/components/shorts-market/Market";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -16,13 +17,15 @@ export default async function ShortsMarketDetailPage({
   const purchase = user && db.shorts_market_purchases?.find((p) => p.item_id === id && p.buyer_id === user.id && p.status === "completed");
 
   return (
-    <ShortsDetailClient
-      item={{ ...item, admin_memo: null, original_file: null }}
-      hasFile={!!item.original_file}
-      own={user?.id === item.creator_id}
-      role={user?.role ?? null}
-      purchaseId={purchase?.id ?? null}
-      wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}
-    />
+    <MarketShell theme={db.settings.tower?.theme} role={user?.role}>
+      <ShortsDetailClient
+        item={{ ...item, admin_memo: null, original_file: null }}
+        hasFile={!!item.original_file}
+        own={user?.id === item.creator_id}
+        role={user?.role ?? null}
+        purchaseId={purchase?.id ?? null}
+        wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}
+      />
+    </MarketShell>
   );
 }

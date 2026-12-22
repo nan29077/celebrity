@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Table, Th, Td, EmptyState } from "@/components/ui";
+import { PageHeader, Table, Td, EmptyState } from "@/components/ui";
 import { nameOf } from "@/lib/queries";
 
 export default async function AdminLogsPage() {
@@ -13,20 +13,15 @@ export default async function AdminLogsPage() {
       {logs.length === 0 ? (
         <EmptyState title="로그가 없습니다" />
       ) : (
-        <Table>
-          <thead>
-            <tr><Th>일시</Th><Th>행위자</Th><Th>액션</Th><Th>대상</Th></tr>
-          </thead>
-          <tbody>
-            {logs.map((l) => (
-              <tr key={l.id}>
-                <Td className="text-xs text-gray-500">{l.created_at.slice(0, 19).replace("T", " ")}</Td>
-                <Td>{l.actor_id ? nameOf(db, l.actor_id) : "시스템"}</Td>
-                <Td className="font-mono text-xs">{l.action}</Td>
-                <Td className="text-gray-500">{l.target_table ?? "-"}</Td>
-              </tr>
-            ))}
-          </tbody>
+        <Table columns={["일시", "행위자", "액션", "대상"]}>
+          {logs.map((l) => (
+            <tr key={l.id}>
+              <Td className="text-xs text-gray-500">{l.created_at.slice(0, 19).replace("T", " ")}</Td>
+              <Td>{l.actor_id ? nameOf(db, l.actor_id) : "시스템"}</Td>
+              <Td className="font-mono text-xs">{l.action}</Td>
+              <Td className="text-gray-500">{l.target_table ?? "-"}</Td>
+            </tr>
+          ))}
         </Table>
       )}
     </div>

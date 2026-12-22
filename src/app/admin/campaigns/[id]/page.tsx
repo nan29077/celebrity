@@ -110,41 +110,42 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="flex min-w-max items-start gap-0">
-              {STATUS_TIMELINE.map((step, i) => {
-                const isDone = currentStatusIndex > i;
-                const isActive = currentStatusIndex === i;
-                return (
-                  <div key={step.status} className="flex flex-col items-center">
-                    <div className="flex w-full items-center">
-                      {i > 0 && <div className={`h-0.5 w-10 ${isDone || isActive ? "bg-accent-600" : "bg-gray-200"}`} />}
-                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg transition-all ${isActive ? "bg-accent-600 shadow-md ring-4 ring-accent-600/20" : isDone ? "bg-accent-600/20" : "bg-gray-100"}`}>
-                        <StatusIcon icon={step.icon} />
-                      </div>
-                      {i < STATUS_TIMELINE.length - 1 && <div className={`h-0.5 w-10 ${isDone ? "bg-accent-600" : "bg-gray-200"}`} />}
-                    </div>
-                    <div className="mt-2 w-20 text-center">
-                      <div className={`text-xs font-semibold ${isActive ? "text-accent-600" : isDone ? "text-accent-600/70" : "text-gray-500"}`}>{step.label}</div>
-                      <div className="text-[10px] text-gray-500 leading-tight mt-0.5">{step.description}</div>
-                    </div>
+          <ol className="grid gap-2 md:grid-cols-7 md:gap-0">
+            {STATUS_TIMELINE.map((step, i) => {
+              const isDone = currentStatusIndex > i;
+              const isActive = currentStatusIndex === i;
+              return (
+                <li
+                  key={step.status}
+                  aria-current={isActive ? "step" : undefined}
+                  className="relative flex items-center gap-3 md:flex-col md:gap-2 md:text-center"
+                >
+                  {i > 0 && (
+                    <span aria-hidden className={`absolute -top-2 left-[15px] h-2 w-0.5 md:-left-1/2 md:top-5 md:h-0.5 md:w-full ${isDone || isActive ? "bg-accent-300" : "bg-gray-200"}`} />
+                  )}
+                  <div className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full md:h-10 md:w-10 ${isActive ? "brand-primary ring-4 ring-accent-100" : isDone ? "bg-accent-100 text-accent-700" : "bg-gray-100 text-gray-500"}`}>
+                    <StatusIcon icon={step.icon} />
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  <div className="grid flex-1 grid-cols-[3.5rem_auto] items-center gap-1 md:flex md:flex-col">
+                    <div className={`text-[13px] font-semibold ${isActive ? "text-accent-700" : isDone ? "text-accent-600" : "text-gray-600"}`}>{step.label}</div>
+                    <div className="break-keep text-xs text-gray-500 md:px-1">{step.description}</div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         )}
         {campaign.admin_memo && !isRejected && (
           <div className="mt-3 rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-700">관리자 메모: {campaign.admin_memo}</div>
         )}
-        <div className="mt-4 flex gap-4 text-sm">
+        <div className="mt-5 grid grid-cols-3 gap-1 border-t border-gray-100 pt-4 text-sm">
           <div className="text-center">
             <div className="text-2xl font-bold text-accent-600">{allPts.length}</div>
-            <div className="text-xs text-gray-500">신청 크리에이터</div>
+            <div className="text-xs text-gray-500">신청자</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-green-600">{acceptedPtsCount}</div>
-            <div className="text-xs text-gray-500">승인 크리에이터</div>
+            <div className="text-xs text-gray-500">승인 인원</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-blue-600">{submittedPtsCount}</div>
@@ -204,12 +205,12 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
             {deployPts.map((pt) => (
               <div key={pt.id} className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{nameOf(db, pt.creator_id)}</span>
                     <StatusBadge status={pt.status} />
                   </div>
                   {pt.status === "applied" && (
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
                         <input type="hidden" name="expected_status" value={pt.status} />
@@ -228,7 +229,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                 </div>
                 {pt.status === "deploy_submitted" && (
                   <div className="mt-2 space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-gray-500">배포 링크:</span>
                       {pt.deploy_link
                         ? <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="text-accent-600 underline font-medium break-all">게시물 확인하기</a>
@@ -236,7 +237,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                       }
                     </div>
                     {pt.deploy_note && <p className="text-xs text-gray-500">{pt.deploy_note}</p>}
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
                         <input type="hidden" name="expected_status" value={pt.status} />
@@ -268,12 +269,12 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
             {videoPts.map((pt) => (
               <div key={pt.id} className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{nameOf(db, pt.creator_id)}</span>
                     <StatusBadge status={pt.status} />
                   </div>
                   {pt.status === "applied" && (
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
                         <input type="hidden" name="expected_status" value={pt.status} />
@@ -292,7 +293,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                 </div>
                 {pt.status === "video_submitted" && (
                   <div className="mt-2 space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="text-gray-500">제출 영상:</span>
                       {pt.video_url
                         ? <a href={pt.video_url} target="_blank" rel="noreferrer" className="text-accent-600 underline font-medium break-all">영상 확인하기</a>
@@ -300,7 +301,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                       }
                     </div>
                     {pt.video_note && <p className="text-xs text-gray-500">{pt.video_note}</p>}
-                    <div className="flex gap-1">
+                    <div className="flex flex-wrap gap-1">
                       <form action={reviewParticipationAction}>
                         <input type="hidden" name="participation_id" value={pt.id} />
                         <input type="hidden" name="expected_status" value={pt.status} />
@@ -317,7 +318,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                   </div>
                 )}
                 {pt.status === "video_approved" && (
-                  <div className="mt-2 flex gap-1">
+                  <div className="mt-2 flex flex-wrap gap-1">
                     <form action={reviewParticipationAction}>
                       <input type="hidden" name="participation_id" value={pt.id} />
                       <input type="hidden" name="expected_status" value={pt.status} />

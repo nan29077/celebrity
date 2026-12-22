@@ -15,11 +15,11 @@ export function Welcome({ room, label, title, description, primary, secondary }:
 }) {
   return (
     <Banner room={room}>
-      <div className="dash-eyebrow"><img src="/favicon.svg" alt="" width="21" height="21" />{label}</div>
+      <div className="dash-eyebrow">{label}</div>
       <h1>{title}</h1>
       <p>{description}</p>
       <div className="dash-actions">
-        <Link href={primary[1]}>{primary[0]} <ArrowUpRight size={16} /></Link>
+        <Link className="brand-primary" href={primary[1]}>{primary[0]} <ArrowUpRight size={16} /></Link>
         <Link href={secondary[1]}>{secondary[0]}</Link>
       </div>
     </Banner>

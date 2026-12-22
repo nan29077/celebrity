@@ -49,7 +49,7 @@ export function Timeline({ title, values, today, unit, initialDays = 30 }: {
           <path d={line} stroke="#f33972" strokeWidth="2.6" strokeLinejoin="round" vectorEffect="non-scaling-stroke" fill="none" />
         </svg>
         <i style={{left:x(point)+"%", top:y(point)+"%"}} />
-        {active !== null && <output style={{left:"clamp(73px,"+x(point)+"%,100% - 73px)", bottom:(107-y(point))+"%"}}>
+        {active !== null && <output style={{left:"clamp(min(50%, 86px),"+x(point)+"%,max(50%, 100% - 86px))", bottom:(107-y(point))+"%"}}>
           {date(point)} · {format(sums[point])}
         </output>}
         <input aria-label={title + " 날짜별 누적 합계"} type="range" min={0} max={days-1} value={point}
@@ -59,7 +59,8 @@ export function Timeline({ title, values, today, unit, initialDays = 30 }: {
             const box = e.currentTarget.getBoundingClientRect();
             setActive(Math.max(0,Math.min(days-1, Math.round((e.clientX-box.left)/box.width*(days-1)))));
           }}
-          onFocus={() => setActive(point)} onBlur={() => setActive(null)} onPointerLeave={() => setActive(null)} />
+          onFocus={() => setActive(point)} onBlur={() => setActive(null)}
+          onPointerLeave={event => { if (event.pointerType === "mouse") setActive(null); }} />
       </div>
       <div className="dash-dates">{[0,1,2,3,4].map(i => <span key={i}>{date(Math.round(i*(days-1)/4))}</span>)}</div>
     </section>

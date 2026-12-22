@@ -21,6 +21,7 @@ import {
   adminVoidGiftCardAction,
 } from "@/lib/actions/service-payment-actions";
 import { CopyButton, Ico, InfoList, Modal, won } from "@/components/service-payment/ui";
+import { AdminFilters } from "../filters";
 import { PageHeader, StatCard } from "@/components/ui";
 
 export interface AdminOrderRow {
@@ -68,9 +69,9 @@ const toneCls: Record<Tone, string> = {
   purple: "bg-purple-50 text-purple-700",
 };
 const Pill = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => (
-  <span className={cn("inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold", toneCls[tone])}>{children}</span>
+  <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", toneCls[tone])}>{children}</span>
 );
-const inputCls = "h-10 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none";
+const inputCls = "h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none";
 
 type ActionKind = "confirm" | "cancel" | "refund" | "quote";
 
@@ -190,19 +191,11 @@ export function AdminServicePaymentsClient({
         </div>
       )}
 
-      <div className="flex gap-1 rounded-xl border border-gray-200 bg-gray-100 p-1">
-        {(
-          [
-            ["orders", `주문 관리 (${orders.length})`],
-            ["cards", `상품권 관리 (${cards.length})`],
-            ["settings", "결제 설정"],
-          ] as const
-        ).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setTab(k)} className={cn("h-9 flex-1 rounded-lg text-sm font-bold transition", tab === k ? "bg-white text-black" : "text-gray-500 hover:text-accent-700")}>
-            {l}
-          </button>
-        ))}
-      </div>
+      <AdminFilters label="이용대금 관리" options={[
+        { label: "주문 관리", count: orders.length, active: tab === "orders", onSelect: () => setTab("orders") },
+        { label: "상품권 관리", count: cards.length, active: tab === "cards", onSelect: () => setTab("cards") },
+        { label: "결제 설정", active: tab === "settings", onSelect: () => setTab("settings") },
+      ]} />
 
       {tab === "orders" && (
         <div className="space-y-3">
@@ -212,13 +205,14 @@ export function AdminServicePaymentsClient({
                 key={s}
                 type="button"
                 onClick={() => setStatusFilter(s)}
-                className={cn("rounded-lg border px-3 py-1.5 text-xs font-semibold", statusFilter === s ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-500")}
+                aria-pressed={statusFilter === s}
+                className={cn("min-h-10 rounded-full border bg-white px-3 py-1.5 text-[13px] font-semibold", statusFilter === s ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-500")}
               >
                 {s === "all" ? "전체" : SERVICE_ORDER_STATUS_LABELS[s]?.label}
                 <span className="ml-1 opacity-60">{s === "all" ? orders.length : orders.filter((o) => o.status === s).length}</span>
               </button>
             ))}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="주문번호 · 회원 · 입금자명 검색" className={cn(inputCls, "ml-auto h-9 w-full sm:w-64")} />
+            <input type="search" aria-label="주문 검색" value={q} onChange={(e) => setQ(e.target.value)} placeholder="주문번호 · 회원 · 입금자명 검색" className={cn(inputCls, "ml-auto w-full sm:w-64")} />
           </div>
 
           {filtered.length === 0 ? (
@@ -228,7 +222,7 @@ export function AdminServicePaymentsClient({
               {filtered.map((o) => {
                 const st = SERVICE_ORDER_STATUS_LABELS[o.status] ?? { label: o.status, tone: "gray" as Tone };
                 return (
-                  <div key={o.id} className="rounded-2xl border border-gray-200 bg-gray-100 p-4">
+                  <div key={o.id} className="rounded-2xl border border-gray-200 bg-white p-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-bold text-gray-900">{o.order_no}</span>
                       <Pill tone={o.method === "gift_card" ? "green" : o.method === "quote" ? "purple" : "blue"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
@@ -260,16 +254,16 @@ export function AdminServicePaymentsClient({
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       {(o.status === "awaiting_deposit" || o.status === "expired") && (
-                        <button type="button" onClick={() => openAction("confirm", o)} className="h-8 rounded-lg bg-accent-600 px-3 text-xs font-bold text-white hover:bg-accent-700">입금 확인</button>
+                        <button type="button" onClick={() => openAction("confirm", o)} className="brand-primary min-h-11 px-4 text-sm">입금 확인</button>
                       )}
                       {o.status === "quote_requested" && (
-                        <button type="button" onClick={() => openAction("quote", o)} className="h-8 rounded-lg bg-accent-600 px-3 text-xs font-bold text-white hover:bg-accent-700">견적 확정</button>
+                        <button type="button" onClick={() => openAction("quote", o)} className="brand-primary min-h-11 px-4 text-sm">견적 확정</button>
                       )}
                       {["awaiting_deposit", "quote_requested", "expired"].includes(o.status) && (
-                        <button type="button" onClick={() => openAction("cancel", o)} className="h-8 rounded-lg border border-gray-200 px-3 text-xs font-semibold text-gray-600 hover:bg-accent-50">취소</button>
+                        <button type="button" onClick={() => openAction("cancel", o)} className="min-h-11 rounded-full border border-gray-200 px-3 text-sm font-semibold text-gray-600 hover:bg-accent-50">취소</button>
                       )}
                       {o.status === "paid" && (
-                        <button type="button" onClick={() => openAction("refund", o)} className="h-8 rounded-lg border border-red-500/40 px-3 text-xs font-semibold text-red-700 hover:bg-red-50">환불</button>
+                        <button type="button" onClick={() => openAction("refund", o)} className="min-h-11 rounded-full border border-red-500/40 px-3 text-sm font-semibold text-red-700 hover:bg-red-50">환불</button>
                       )}
                     </div>
                   </div>
@@ -282,24 +276,24 @@ export function AdminServicePaymentsClient({
 
       {tab === "cards" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-200 bg-gray-100 p-5">
+          <div className="rounded-2xl border border-gray-200 bg-white p-5">
             <h3 className="font-bold text-gray-900">상품권 발행</h3>
             <p className="mt-1 text-xs text-gray-500">이벤트 지급·테스트용 상품권을 발행합니다. 발행된 PIN은 발행 직후에만 확인할 수 있습니다.</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_160px_100px_auto]">
-              <select value={issue.brand} onChange={(e) => setIssue({ ...issue, brand: e.target.value })} className={cn(inputCls, "[&>option]:bg-white")}>
+              <select aria-label="상품권 종류" value={issue.brand} onChange={(e) => setIssue({ ...issue, brand: e.target.value })} className={cn(inputCls, "[&>option]:bg-white")}>
                 {GIFT_CARD_BRANDS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
               </select>
-              <input value={issue.amount} onChange={(e) => setIssue({ ...issue, amount: e.target.value.replace(/\D/g, "") })} placeholder="금액(원)" inputMode="numeric" className={inputCls} />
-              <input value={issue.count} onChange={(e) => setIssue({ ...issue, count: e.target.value.replace(/\D/g, "") })} placeholder="수량" inputMode="numeric" className={inputCls} />
-              <button type="button" onClick={submitIssue} disabled={pending} className="h-10 rounded-xl bg-accent-600 px-4 text-sm font-bold text-white hover:bg-accent-700 disabled:opacity-40">발행</button>
+              <input aria-label="상품권 금액(원)" value={issue.amount} onChange={(e) => setIssue({ ...issue, amount: e.target.value.replace(/\D/g, "") })} placeholder="금액(원)" inputMode="numeric" className={inputCls} />
+              <input aria-label="발행 수량" value={issue.count} onChange={(e) => setIssue({ ...issue, count: e.target.value.replace(/\D/g, "") })} placeholder="수량" inputMode="numeric" className={inputCls} />
+              <button type="button" onClick={submitIssue} disabled={pending} className="brand-primary min-h-11 px-4 text-sm disabled:opacity-40">발행</button>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-gray-100">
+          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
             {cards.length === 0 ? (
               <p className="py-14 text-center text-sm text-gray-500">발행된 상품권이 없습니다.</p>
             ) : (
-              <table className="w-full min-w-[900px] text-left text-sm">
+              <table className="ws-records w-full text-left text-sm">
                 <thead className="text-xs text-gray-500">
                   <tr>
                     {["발행일시", "종류", "PIN", "액면가", "잔액", "경로", "소유 회원", "상태", "유효기간", ""].map((h) => <th key={h} className="px-4 py-3 font-semibold">{h}</th>)}
@@ -310,18 +304,18 @@ export function AdminServicePaymentsClient({
                     const st = GIFT_CARD_STATUS_LABELS[c.status] ?? { label: c.status, tone: "gray" as Tone };
                     return (
                       <tr key={c.id} className="border-t border-gray-200 text-gray-600">
-                        <td className="whitespace-nowrap px-4 py-2.5 text-gray-500">{c.created_at}</td>
-                        <td className="px-4 py-2.5">{c.brand_label}</td>
-                        <td className="px-4 py-2.5 font-mono text-xs">{c.pin_masked}</td>
-                        <td className="px-4 py-2.5">{won(c.face_value)}</td>
-                        <td className="px-4 py-2.5 font-semibold text-gray-900">{won(c.balance)}</td>
-                        <td className="px-4 py-2.5 text-gray-500">{GIFT_CARD_SOURCE_LABELS[c.source] ?? c.source}</td>
-                        <td className="max-w-[200px] truncate px-4 py-2.5 text-gray-500">{c.owner}</td>
-                        <td className="px-4 py-2.5"><Pill tone={st.tone}>{st.label}</Pill></td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-gray-500">{c.expires_at?.slice(0, 10) ?? "-"}</td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td data-label="발행일시" className="whitespace-nowrap px-4 py-2.5 text-gray-500">{c.created_at}</td>
+                        <td data-label="종류" className="px-4 py-2.5">{c.brand_label}</td>
+                        <td data-label="PIN" className="px-4 py-2.5 font-mono text-xs">{c.pin_masked}</td>
+                        <td data-label="액면가" className="px-4 py-2.5">{won(c.face_value)}</td>
+                        <td data-label="잔액" className="px-4 py-2.5 font-semibold text-gray-900">{won(c.balance)}</td>
+                        <td data-label="경로" className="px-4 py-2.5 text-gray-500">{GIFT_CARD_SOURCE_LABELS[c.source] ?? c.source}</td>
+                        <td data-label="소유 회원" className="lg:max-w-[200px] lg:truncate px-4 py-2.5 text-gray-500">{c.owner}</td>
+                        <td data-label="상태" className="px-4 py-2.5"><Pill tone={st.tone}>{st.label}</Pill></td>
+                        <td data-label="유효기간" className="whitespace-nowrap px-4 py-2.5 text-xs text-gray-500">{c.expires_at?.slice(0, 10) ?? "-"}</td>
+                        <td data-label="관리" className="px-4 py-2.5 text-right">
                           {c.status !== "void" && (
-                            <button type="button" onClick={() => setVoidTarget(c)} className="rounded-lg border border-red-500/40 px-2.5 py-1 text-xs text-red-700 hover:bg-red-50">사용 중지</button>
+                            <button type="button" onClick={() => setVoidTarget(c)} className="min-h-10 rounded-full border border-red-500/40 px-3 py-1 text-xs text-red-700 hover:bg-red-50">사용 중지</button>
                           )}
                         </td>
                       </tr>
@@ -335,8 +329,8 @@ export function AdminServicePaymentsClient({
       )}
 
       {tab === "settings" && (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-          <div className="space-y-5 rounded-2xl border border-gray-200 bg-gray-100 p-5">
+        <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+          <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5">
             <div className="grid gap-3 sm:grid-cols-2">
               {(
                 [
@@ -378,8 +372,9 @@ export function AdminServicePaymentsClient({
                     <button
                       key={b.key}
                       type="button"
+                      aria-pressed={on}
                       onClick={() => setForm({ ...form, gift_card_brands: on ? form.gift_card_brands.filter((x) => x !== b.key) : [...form.gift_card_brands, b.key] })}
-                      className={cn("rounded-lg border px-3 py-1.5 text-xs font-semibold", on ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-500")}
+                      className={cn("min-h-10 rounded-full border bg-white px-3 py-1.5 text-[13px] font-semibold", on ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-500")}
                     >
                       {b.label}
                     </button>
@@ -395,10 +390,10 @@ export function AdminServicePaymentsClient({
               <span className="mb-1 block text-gray-600">결제 이용 안내 추가 문구</span>
               <textarea value={form.notice ?? ""} onChange={(e) => setForm({ ...form, notice: e.target.value })} rows={3} className={cn(inputCls, "h-auto py-2")} />
             </label>
-            <button type="button" onClick={saveSettings} disabled={pending} className="h-11 rounded-xl bg-accent-600 px-6 text-sm font-bold text-white hover:bg-accent-700 disabled:opacity-40">설정 저장</button>
+            <button type="button" onClick={saveSettings} disabled={pending} className="brand-primary min-h-11 w-full px-6 text-sm sm:w-auto disabled:opacity-40">설정 저장</button>
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-gray-200 bg-gray-100 p-5 text-sm">
+          <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5 text-sm">
             <h3 className="font-bold text-gray-900">결제 연동 상태</h3>
             {(
               [

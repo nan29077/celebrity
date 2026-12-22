@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageHeader, StatCard, Button } from "@/components/ui";
+import { AdminFilters } from "../filters";
 import { formatDate } from "@/lib/date";
-import { IconFilm, IconLink, IconUsers, IconTag, IconClock } from "@/components/icons";
+import { IconFilm, IconUsers, IconTag, IconClock } from "@/components/icons";
 
 // ─── 타입 ──────────────────────────────────────────────────────────────────
 
@@ -91,58 +93,21 @@ export default function AdminStudioPage() {
     setActionLoading(null);
   };
 
-  const tabBtn = (key: typeof tab, label: string, count: number) => (
-    <button
-      key={key}
-      onClick={() => setTab(key)}
-      className={[
-        "flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
-        tab === key
-          ? "bg-accent-600 text-white shadow"
-          : "bg-gray-100 text-gray-600 hover:bg-gray-200",
-      ].join(" ")}
-    >
-      {label}
-      <span className={[
-        "rounded-full px-1.5 py-0.5 text-xs font-bold",
-        tab === key ? "bg-gray-100 text-gray-900" : "bg-gray-200 text-gray-600",
-      ].join(" ")}>{count}</span>
-    </button>
-  );
-
   return (
     <div className="space-y-6">
-      {/* 헤더 */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-100">
-          <IconLink size={20} className="text-accent-600" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">셀러 스튜디오 연동 관리</h1>
-          <p className="text-sm text-gray-500">영상 판매 노출 승인 및 의뢰 현황을 관리합니다.</p>
-        </div>
+      <PageHeader title="셀러 스튜디오 연동 관리" description="영상 판매 노출 승인 및 의뢰 현황을 관리합니다." />
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <StatCard label="승인 대기" value={pendingVideos.length + "건"} accent="pink" />
+        <StatCard label="판매 중" value={approvedVideos.length + "건"} accent="gray" />
+        <StatCard label="의뢰 현황" value={requests.length + "건"} accent="yellow" />
       </div>
 
-      {/* 요약 카드 */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: "승인 대기", value: pendingVideos.length, cls: "text-yellow-600" },
-          { label: "판매 중", value: approvedVideos.length, cls: "text-green-600" },
-          { label: "의뢰 현황", value: requests.length, cls: "text-blue-600" },
-        ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-4">
-            <p className="text-xs text-gray-500">{item.label}</p>
-            <p className={`mt-1 text-2xl font-bold ${item.cls}`}>{item.value}건</p>
-          </div>
-        ))}
-      </div>
-
-      {/* 탭 */}
-      <div className="flex gap-2">
-        {tabBtn("pending", "승인 대기", pendingVideos.length)}
-        {tabBtn("approved", "판매 중 영상", approvedVideos.length)}
-        {tabBtn("requests", "셀러 스튜디오 의뢰", requests.length)}
-      </div>
+      <AdminFilters label="스튜디오 목록" options={[
+        { label: "승인 대기", active: tab === "pending", onSelect: () => setTab("pending") },
+        { label: "판매 중 영상", active: tab === "approved", onSelect: () => setTab("approved") },
+        { label: "제작 의뢰", active: tab === "requests", onSelect: () => setTab("requests") },
+      ]} />
 
       {/* 탭 콘텐츠 */}
       {loading ? (
@@ -181,17 +146,17 @@ export default function AdminStudioPage() {
                         )}
                       </div>
                       <div className="flex gap-2 border-t border-gray-100 pt-3">
-                        <button
+                        <Button
                           onClick={() => handleAction(v.id, "approve")}
                           disabled={actionLoading === v.id + "approve"}
-                          className="flex-1 rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
+                          className="flex-1"
                         >
-                          ✓ 승인
-                        </button>
+                          승인
+                        </Button>
                         <button
                           onClick={() => handleAction(v.id, "reject")}
                           disabled={actionLoading === v.id + "reject"}
-                          className="flex-1 rounded-xl bg-red-50 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+                          className="min-h-11 flex-1 rounded-full bg-red-50 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
                         >
                           ✕ 거절
                         </button>
@@ -209,7 +174,7 @@ export default function AdminStudioPage() {
               {approvedVideos.length === 0 ? (
                 <div className="py-16 text-center text-sm text-gray-500">셀러 스튜디오 판매 중인 영상이 없습니다.</div>
               ) : (
-                <table className="w-full text-sm">
+                <table className="ws-records w-full text-sm">
                   <thead className="bg-gray-50 text-left text-xs font-bold text-gray-500">
                     <tr>
                       <th className="px-4 py-3">제목</th>
@@ -223,16 +188,16 @@ export default function AdminStudioPage() {
                   <tbody className="divide-y divide-gray-100">
                     {approvedVideos.map((v) => (
                       <tr key={v.id} className="hover:bg-gray-50/50">
-                        <td className="px-4 py-3 font-medium text-gray-900 max-w-[160px] truncate">{v.title}</td>
-                        <td className="px-4 py-3 text-gray-600">{v.creator_name}</td>
-                        <td className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform] ?? v.platform}</td>
-                        <td className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.studio_price ?? v.price)}</td>
-                        <td className="px-4 py-3 text-xs text-gray-500">{v.studio_approved_at ? formatDate(v.studio_approved_at) : "-"}</td>
-                        <td className="px-4 py-3">
+                        <td data-label="제목" className="px-4 py-3 font-medium text-gray-900 lg:max-w-[160px] lg:truncate">{v.title}</td>
+                        <td data-label="크리에이터" className="px-4 py-3 text-gray-600">{v.creator_name}</td>
+                        <td data-label="플랫폼" className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform] ?? v.platform}</td>
+                        <td data-label="가격" className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.studio_price ?? v.price)}</td>
+                        <td data-label="승인일" className="px-4 py-3 text-xs text-gray-500">{v.studio_approved_at ? formatDate(v.studio_approved_at) : "-"}</td>
+                        <td data-label="관리" className="px-4 py-3">
                           <button
                             onClick={() => handleAction(v.id, "reject")}
                             disabled={actionLoading === v.id + "reject"}
-                            className="rounded-lg bg-red-50 px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+                            className="min-h-10 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
                           >
                             노출 해제
                           </button>
@@ -257,10 +222,10 @@ export default function AdminStudioPage() {
                   const st = STATUS_MAP[r.status] ?? { label: r.status, cls: "bg-gray-100 text-gray-500" };
                   return (
                     <div key={r.id} className="rounded-2xl border border-gray-200 bg-white p-4">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-gray-900 truncate">{r.title}</h3>
+                            <h3 className="font-bold text-gray-900">{r.title}</h3>
                             <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${st.cls}`}>
                               {st.label}
                             </span>

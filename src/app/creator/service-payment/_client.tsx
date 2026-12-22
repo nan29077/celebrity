@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/cn";
+import { Button, PageHeader } from "@/components/ui";
 import {
   SERVICE_CATALOG,
   SERVICE_ORDER_STATUS_LABELS,
@@ -219,16 +220,15 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 pb-10">
       {/* 헤더 */}
-      <div className="ws-title flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight text-gray-900 sm:text-[32px]">서비스 이용대금 결제</h1>
-          <p className="mt-2 text-sm text-gray-500">크리에이터 활동에 필요한 서비스 이용대금을 결제하고, 캠페인 및 다양한 서비스를 이용하세요.</p>
-        </div>
-        <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold text-gray-800 hover:bg-accent-50">
-          <Ico.Help size={18} />
-          결제 이용 안내
-        </button>
-      </div>
+      <PageHeader
+        title="서비스 이용대금 결제"
+        description="서비스와 결제 방법을 선택하고 결제 내역을 확인하세요."
+        action={
+          <Button type="button" onClick={() => setGuideOpen(true)} variant="outline" aria-haspopup="dialog">
+            <Ico.Help size={18} />결제 이용 안내
+          </Button>
+        }
+      />
 
       {flash && (
         <div className={cn("flex items-start gap-2 rounded-xl border px-4 py-3 text-sm", flash.ok ? "border-green-500/30 bg-green-50 text-green-700" : "border-red-500/30 bg-red-50 text-red-700")} role="status">
@@ -241,7 +241,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       )}
 
       {/* 결제 방법 탭 */}
-      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-gray-200 sm:grid-cols-2">
+      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200">
         {(
           [
             { key: "bank_transfer", title: "계좌이체 결제", desc: "계좌로 입금하여 결제", icon: Ico.Card },
@@ -258,7 +258,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               disabled={disabled}
               onClick={() => setMethod(t.key)}
               className={cn(
-                "flex items-center gap-5 px-6 py-5 text-left transition sm:px-10",
+                "flex flex-col items-center gap-1 px-2 py-4 transition sm:flex-row sm:gap-4 sm:px-5 sm:text-left",
                 active ? "bg-accent-50 text-accent-700 ring-1 ring-inset ring-accent-200" : "bg-white text-gray-700 hover:bg-gray-50",
                 disabled && "cursor-not-allowed opacity-40"
               )}
@@ -266,8 +266,8 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             >
               <I size={30} className={active ? "text-accent-600" : "text-gray-800"} />
               <span>
-                <span className="block text-lg font-extrabold">{t.title}</span>
-                <span className={cn("block text-sm", active ? "text-black/60" : "text-gray-500")}>{disabled ? "현재 이용할 수 없습니다" : t.desc}</span>
+                <span className="block text-sm font-extrabold sm:text-lg">{t.title}</span>
+                <span className={cn(disabled ? "block text-xs" : "sr-only text-sm sm:not-sr-only", active ? "text-black/60" : "text-gray-500")}>{disabled ? "현재 이용할 수 없습니다" : t.desc}</span>
               </span>
             </button>
           );
@@ -275,9 +275,9 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       </div>
 
       {/* 본문 2단 */}
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-gray-200">
+      <div className="grid gap-6 xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
         {/* 1. 서비스 선택 */}
-        <section className="lg:pr-8">
+        <section>
           <StepHeader n={1} title="서비스 선택" desc="이용하실 서비스를 선택하세요. (복수 선택 가능)" />
           <div className="divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white">
             {SERVICE_CATALOG.map((def) => {
@@ -286,12 +286,12 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               const item = sel && calc && calc.ok ? calc.items.find((i) => i.service_key === def.key) : undefined;
               return (
                 <div key={def.key} className={cn("transition", sel && "bg-accent-400/[0.04]")}>
-                  <button type="button" onClick={() => toggle(def)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent-50" aria-pressed={!!sel}>
+                  <button type="button" onClick={() => toggle(def)} className="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-accent-50 sm:gap-3 sm:px-4" aria-pressed={!!sel}>
                     <Checkbox checked={!!sel} />
                     <ServiceTile icon={def.icon} tile={def.tile} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold text-gray-900">{def.name}</span>
-                      <span className="block truncate text-xs text-gray-500">{def.description}</span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-gray-500">{def.description}</span>
                       <span className="mt-0.5 block text-xs font-semibold text-gray-600 sm:hidden">{def.priceLabel}</span>
                     </span>
                     <span className="hidden shrink-0 text-right text-[13px] text-gray-800 sm:block">
@@ -310,7 +310,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                               type="button"
                               onClick={() => patch(def.key, { option_key: o.key })}
                               className={cn(
-                                "rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                                "min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
                                 sel.option_key === o.key ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-600 hover:border-gray-200"
                               )}
                             >
@@ -331,7 +331,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                                   type="button"
                                   onClick={() => patch(def.key, { channels: on ? sel.channels.filter((x) => x !== c.key) : [...sel.channels, c.key] })}
                                   className={cn(
-                                    "inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold transition",
+                                    "inline-flex items-center gap-1 min-h-10 rounded-full border px-3 py-1.5 text-xs font-semibold transition",
                                     on ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-600 hover:border-gray-200"
                                   )}
                                 >
@@ -356,7 +356,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                         </div>
                       ) : (
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="text-xs text-gray-500">{def.pricing.kind === "sns" ? "크리에이터 수" : "수량"}</span>
                             <Stepper value={sel.quantity} max={def.maxQuantity} onChange={(v) => patch(def.key, { quantity: v })} unit={def.pricing.unit} />
                           </div>
@@ -372,42 +372,15 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             })}
           </div>
 
-          {/* 합계 + 결제 버튼 */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-100 px-5 py-4">
-            <div className="text-sm text-gray-500">
-              {calc && calc.ok ? (
-                <>
-                  선택 {calc.items.length}건
-                  {calc.quotes.length > 0 && <span className="text-blue-700"> (견적 요청 {calc.quotes.length}건)</span>}
-                  <div className="mt-0.5 text-xl font-black text-gray-900">
-                    {won(total)}
-                    <span className="ml-1 text-xs font-medium text-gray-500">결제 금액</span>
-                  </div>
-                </>
-              ) : calc && !calc.ok ? (
-                <span className="text-red-700">{calc.message}</span>
-              ) : (
-                "선택된 서비스가 없습니다."
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={submitPayment}
-              disabled={payDisabled}
-              className="h-12 min-w-[200px] rounded-xl bg-accent-600 px-6 text-base font-extrabold text-white transition hover:bg-accent-700 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {busy === "pay" ? "처리 중..." : payLabel}
-            </button>
-          </div>
         </section>
 
         {/* 우측: 결제 수단별 */}
-        <section className="space-y-8 lg:pl-8">
+        <section className="space-y-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {method === "bank_transfer" ? (
             <>
               <div>
                 <StepHeader n={2} title="입금 정보" desc="회원 전용 고정식 가상계좌로 입금하면 자동으로 확인됩니다." />
-                <div className="space-y-4 rounded-2xl border border-gray-200 bg-gray-100 p-5">
+                <div className="ws-card space-y-4 border border-gray-200 bg-white p-5">
                   {data.virtualAccount ? (
                     <div className="rounded-xl bg-gray-50 p-4">
                       <div className="flex items-center gap-2 text-xs text-gray-500">
@@ -508,7 +481,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             <>
               <div>
                 <StepHeader n={2} title="상품권 구매" desc="구매하실 상품권 종류와 금액을 선택하세요." />
-                <div className="space-y-4 rounded-2xl border border-gray-200 bg-gray-100 p-5">
+                <div className="ws-card space-y-4 border border-gray-200 bg-white p-5">
                   <div>
                     <span className="mb-1.5 block text-sm font-semibold text-gray-800">상품권 종류 선택</span>
                     <div className="relative flex h-12 items-center rounded-xl border border-gray-200 bg-gray-50">
@@ -551,7 +524,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     type="button"
                     onClick={() => setBuyConfirm(true)}
                     disabled={!brand || !buyAmount || pending || !settings.gift_card_purchase_enabled}
-                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent-600 text-base font-extrabold text-white transition hover:bg-accent-700 disabled:opacity-40"
+                    className="flex h-12 w-full items-center justify-center gap-2 brand-primary text-base transition disabled:opacity-40"
                   >
                     <Ico.Cart size={20} />
                     {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
@@ -561,12 +534,13 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
               <div>
                 <StepHeader n={3} title="상품권 사용하기" desc="보유하고 있는 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요." />
-                <div className="flex gap-2">
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <input
                     value={pin}
                     onChange={(e) => setPin(formatPinInput(e.target.value))}
                     onKeyDown={(e) => e.key === "Enter" && pin.length >= 19 && applyPin()}
-                    placeholder="상품권 PIN 번호를 입력하세요 (예: XXXX-XXXX-XXXX-XXXX)"
+                    aria-label="상품권 PIN 번호"
+                    placeholder="XXXX-XXXX-XXXX-XXXX"
                     className="h-12 min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 font-mono text-sm tracking-wide text-gray-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none"
                     autoComplete="off"
                     spellCheck={false}
@@ -575,7 +549,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     type="button"
                     onClick={applyPin}
                     disabled={pin.length < 19 || pending}
-                    className="h-12 shrink-0 rounded-xl bg-accent-600 px-5 text-sm font-extrabold text-white transition hover:bg-accent-700 disabled:opacity-40"
+                    className="h-12 shrink-0 brand-primary px-5 text-sm transition disabled:opacity-40"
                   >
                     {busy === "pin" ? "확인 중..." : "상품권 사용하기"}
                   </button>
@@ -655,11 +629,39 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             </>
           )}
         </section>
+
+        {/* 합계 + 결제 버튼 */}
+        <div className="ws-card flex flex-wrap items-center justify-between gap-3 self-start border border-accent-200 bg-accent-50 px-5 py-4 xl:col-start-1 xl:row-start-2">
+          <div className="text-sm text-gray-500">
+            {calc && calc.ok ? (
+              <>
+                선택 {calc.items.length}건
+                {calc.quotes.length > 0 && <span className="text-blue-700"> (견적 요청 {calc.quotes.length}건)</span>}
+                <div className="mt-0.5 text-xl font-black text-gray-900">
+                  {won(total)}
+                  <span className="ml-1 text-xs font-medium text-gray-500">결제 금액</span>
+                </div>
+              </>
+            ) : calc && !calc.ok ? (
+              <span className="text-red-700">{calc.message}</span>
+            ) : (
+              "선택된 서비스가 없습니다."
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={submitPayment}
+            disabled={payDisabled}
+            className="brand-primary h-12 w-full px-6 text-base transition sm:w-auto active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {busy === "pay" ? "처리 중..." : payLabel}
+          </button>
+        </div>
       </div>
 
       {/* 내역 */}
       <section>
-        <div className="flex">
+        <div className="grid grid-cols-2 sm:flex">
           {(
             [
               ["orders", "결제 내역", data.orders.length],
@@ -670,8 +672,9 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               key={k}
               type="button"
               onClick={() => setHistoryTab(k)}
+              aria-pressed={historyTab === k}
               className={cn(
-                "h-11 min-w-[150px] border px-5 text-sm font-bold transition first:rounded-tl-xl last:rounded-tr-xl",
+                "min-h-11 border px-1 text-sm font-bold sm:min-w-[150px] sm:px-5 transition first:rounded-tl-xl last:rounded-tr-xl",
                 historyTab === k ? "border-accent-200 bg-accent-50 text-accent-700" : "border-gray-200 bg-gray-100 text-gray-500 hover:text-accent-700"
               )}
             >
@@ -679,12 +682,12 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             </button>
           ))}
         </div>
-        <div className="overflow-x-auto rounded-b-2xl rounded-tr-2xl border border-gray-200 bg-gray-100">
+        <div className="overflow-x-auto rounded-b-2xl border border-gray-200 bg-white sm:rounded-tr-2xl">
           {historyTab === "orders" ? (
             data.orders.length === 0 ? (
               <p className="px-6 py-14 text-center text-sm text-gray-500">결제 내역이 없습니다.</p>
             ) : (
-              <table className="w-full min-w-[860px] text-left text-sm">
+              <table className="ws-records w-full min-w-[860px] text-left text-sm">
                 <thead className="bg-gray-100 text-xs text-gray-500">
                   <tr>
                     <th className="px-4 py-3 text-center font-semibold">No.</th>
@@ -702,22 +705,22 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     const st = SERVICE_ORDER_STATUS_LABELS[o.status] ?? { label: o.status, tone: "gray" as Tone };
                     return (
                       <tr key={o.id} className="border-t border-gray-200 text-gray-600 hover:bg-accent-50">
-                        <td className="px-4 py-3 text-center text-gray-500">{i + 1}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-gray-500">{o.paid_at ?? o.created_at}</td>
-                        <td className="px-4 py-3">
+                        <td data-label="No." className="px-4 py-3 text-center text-gray-500">{i + 1}</td>
+                        <td data-label="결제일시" className="whitespace-nowrap px-4 py-3 text-gray-500">{o.paid_at ?? o.created_at}</td>
+                        <td data-label="결제방법" className="px-4 py-3">
                           <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
                         </td>
-                        <td className="max-w-[220px] truncate px-4 py-3 text-gray-800">
+                        <td data-label="서비스 항목" className="max-w-[220px] truncate px-4 py-3 text-gray-800">
                           {o.items[0]?.service_name}
                           {o.items.length > 1 && <span className="text-gray-500"> 외 {o.items.length - 1}건</span>}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">{o.method === "quote" && o.total_amount === 0 ? "-" : won(o.total_amount)}</td>
-                        <td className="px-4 py-3">
+                        <td data-label="결제 금액" className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">{o.method === "quote" && o.total_amount === 0 ? "-" : won(o.total_amount)}</td>
+                        <td data-label="상태" className="px-4 py-3">
                           <Pill tone={st.tone}>{st.label}</Pill>
                         </td>
-                        <td className="max-w-[260px] truncate px-4 py-3 text-xs text-gray-500">{remarkOf(o)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right">
-                          <button type="button" onClick={() => setDetail(o)} className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-accent-50">
+                        <td data-label="비고" className="max-w-[260px] truncate px-4 py-3 text-xs text-gray-500">{remarkOf(o)}</td>
+                        <td data-label="관리" className="whitespace-nowrap px-4 py-3 text-right">
+                          <button type="button" aria-haspopup="dialog" onClick={() => setDetail(o)} className="min-h-10 rounded-full border border-gray-200 px-4 py-1 text-sm font-semibold text-gray-600 hover:bg-accent-50">
                             상세
                           </button>
                         </td>
@@ -730,7 +733,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           ) : data.giftCards.length === 0 ? (
             <p className="px-6 py-14 text-center text-sm text-gray-500">등록된 상품권이 없습니다.</p>
           ) : (
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="ws-records w-full min-w-[820px] text-left text-sm">
               <thead className="bg-gray-100 text-xs text-gray-500">
                 <tr>
                   <th className="px-4 py-3 text-center font-semibold">No.</th>
@@ -749,17 +752,17 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   const st = GIFT_CARD_STATUS_LABELS[g.status] ?? { label: g.status, tone: "gray" as Tone };
                   return (
                     <tr key={g.id} className="border-t border-gray-200 text-gray-600">
-                      <td className="px-4 py-3 text-center text-gray-500">{i + 1}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-gray-500">{g.registered_at}</td>
-                      <td className="px-4 py-3 text-gray-800">{g.brand_label}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-gray-500">{g.pin_masked}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">{won(g.face_value)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">{won(g.balance)}</td>
-                      <td className="px-4 py-3 text-gray-500">{GIFT_CARD_SOURCE_LABELS[g.source] ?? g.source}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="No." className="px-4 py-3 text-center text-gray-500">{i + 1}</td>
+                      <td data-label="등록일시" className="whitespace-nowrap px-4 py-3 text-gray-500">{g.registered_at}</td>
+                      <td data-label="상품권 종류" className="px-4 py-3 text-gray-800">{g.brand_label}</td>
+                      <td data-label="PIN 번호" className="px-4 py-3 font-mono text-xs text-gray-500">{g.pin_masked}</td>
+                      <td data-label="액면가" className="whitespace-nowrap px-4 py-3 text-right">{won(g.face_value)}</td>
+                      <td data-label="잔액" className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">{won(g.balance)}</td>
+                      <td data-label="등록 경로" className="px-4 py-3 text-gray-500">{GIFT_CARD_SOURCE_LABELS[g.source] ?? g.source}</td>
+                      <td data-label="상태" className="px-4 py-3">
                         <Pill tone={st.tone}>{st.label}</Pill>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">{g.expires_at?.slice(0, 10) ?? "-"}</td>
+                      <td data-label="유효기간" className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">{g.expires_at?.slice(0, 10) ?? "-"}</td>
                     </tr>
                   );
                 })}
@@ -844,7 +847,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
             <button type="button" onClick={() => setBuyConfirm(false)} className="h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-accent-50">
               취소
             </button>
-            <button type="button" onClick={buyGiftCard} disabled={pending} className="h-11 rounded-xl bg-accent-600 text-sm font-extrabold text-white hover:bg-accent-700 disabled:opacity-40">
+            <button type="button" onClick={buyGiftCard} disabled={pending} className="h-11 brand-primary text-sm disabled:opacity-40">
               {busy === "buy" ? "결제 중..." : `${won(buyAmount)} 결제하기`}
             </button>
           </div>
@@ -879,7 +882,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   setApplied((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, { id: p.id, brand: p.brand, brand_label: p.brand_label, balance: p.balance, face_value: p.face_value, pin_masked: p.pin_masked }]));
                   setPurchased(null);
                 }}
-                className="h-11 rounded-xl bg-accent-600 text-sm font-extrabold text-white hover:bg-accent-700"
+                className="h-11 brand-primary text-sm"
               >
                 바로 결제에 적용
               </button>
@@ -967,7 +970,7 @@ function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; o
 
       {s.quote_order_no && !isQuote && <p className="text-[13px] text-blue-700">견적 서비스는 별도 주문({s.quote_order_no})으로 접수되었습니다.</p>}
 
-      <button type="button" onClick={onClose} className="h-11 w-full rounded-xl bg-accent-600 text-sm font-extrabold text-white hover:bg-accent-700">
+      <button type="button" onClick={onClose} className="h-11 w-full brand-primary text-sm">
         확인
       </button>
     </div>
@@ -981,7 +984,7 @@ function kstLabel(iso: string) {
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-gray-500">{k}</span>
+      <span className="shrink-0 text-gray-500">{k}</span>
       <span className="text-right text-gray-800">{v ?? "-"}</span>
     </div>
   );
@@ -1000,7 +1003,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-gray-200">
-        <table className="w-full min-w-[480px] text-left text-[13px]">
+        <table className="ws-records w-full min-w-[480px] text-left text-[13px]">
           <thead className="bg-gray-100 text-gray-500">
             <tr>
               <th className="px-3 py-2 font-semibold">서비스</th>
@@ -1012,23 +1015,21 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
           <tbody>
             {o.items.map((it, i) => (
               <tr key={i} className="border-t border-gray-200 text-gray-600">
-                <td className="px-3 py-2">
+                <td data-label="서비스" className="px-3 py-2">
                   {it.service_name}
                   {it.note && <div className="mt-0.5 text-xs text-gray-500">{it.note}</div>}
                 </td>
-                <td className="px-3 py-2 text-gray-500">{it.option_label ?? "-"}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-right text-gray-500">{it.is_quote ? "견적" : `${won(it.unit_price)} × ${it.quantity}${it.unit_label}`}</td>
-                <td className="whitespace-nowrap px-3 py-2 text-right font-semibold text-gray-900">{it.is_quote ? "-" : won(it.amount)}</td>
+                <td data-label="옵션" className="px-3 py-2 text-gray-500">{it.option_label ?? "-"}</td>
+                <td data-label="단가 × 수량" className="whitespace-nowrap px-3 py-2 text-right text-gray-500">{it.is_quote ? "견적" : `${won(it.unit_price)} × ${it.quantity}${it.unit_label}`}</td>
+                <td data-label="금액" className="whitespace-nowrap px-3 py-2 text-right font-semibold text-gray-900">{it.is_quote ? "-" : won(it.amount)}</td>
               </tr>
             ))}
           </tbody>
-          <tfoot>
-            <tr className="border-t border-gray-200">
-              <td colSpan={3} className="px-3 py-2.5 text-right text-gray-500">합계</td>
-              <td className="px-3 py-2.5 text-right text-base font-black text-gray-900">{o.total_amount ? won(o.total_amount) : "-"}</td>
-            </tr>
-          </tfoot>
         </table>
+        <div className="flex items-center justify-end gap-4 border-t border-gray-200 bg-gray-50 px-3 py-3">
+          <span className="text-gray-500">합계</span>
+          <strong className="text-base text-gray-900">{o.total_amount ? won(o.total_amount) : "-"}</strong>
+        </div>
       </div>
 
       <div className="space-y-2 rounded-xl bg-gray-100 p-4">

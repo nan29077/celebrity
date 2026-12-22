@@ -22,8 +22,8 @@ export default async function AdminProductCategoriesPage() {
 
       <Card>
         <h2 className="mb-3 text-base font-bold">카테고리 추가</h2>
-        <form action={addProductCategoryAction} className="flex flex-wrap items-end gap-3">
-          <Field label="상위 분류" hint="비우면 대분류로 추가됩니다">
+        <form action={addProductCategoryAction} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <Field label="상위 분류">
             <Select name="parent_id" defaultValue="">
               <option value="">— 대분류로 추가 —</option>
               {tree.map((m) => (
@@ -34,7 +34,7 @@ export default async function AdminProductCategoriesPage() {
           <Field label="카테고리명">
             <Input name="name" placeholder="예: 스킨케어" required />
           </Field>
-          <SubmitButton size="sm">추가</SubmitButton>
+          <SubmitButton>추가</SubmitButton>
         </form>
       </Card>
 
@@ -45,8 +45,8 @@ export default async function AdminProductCategoriesPage() {
               <h3 className="text-base font-bold">{major.name}</h3>
               <form action={toggleProductCategoryAction}>
                 <input type="hidden" name="id" value={major.id} />
-                <button className="transition hover:opacity-80">
-                  <Badge tone={major.is_active ? "purple" : "gray"}>
+                <button aria-pressed={major.is_active} className="transition hover:opacity-80">
+                    <Badge className={major.is_active ? "min-h-10 whitespace-normal bg-accent-50 px-4 text-sm text-accent-700" : "min-h-10 whitespace-normal px-4 text-sm"}>
                     {major.is_active ? "활성" : "비활성"}
                   </Badge>
                 </button>
@@ -56,8 +56,8 @@ export default async function AdminProductCategoriesPage() {
               {major.children.map((sub) => (
                 <form key={sub.id} action={toggleProductCategoryAction}>
                   <input type="hidden" name="id" value={sub.id} />
-                  <button className="transition hover:opacity-80">
-                    <Badge tone={sub.is_active ? "blue" : "gray"}>
+                  <button aria-pressed={sub.is_active} className="transition hover:opacity-80">
+                    <Badge className={sub.is_active ? "min-h-10 whitespace-normal bg-accent-50 px-4 text-sm text-accent-700" : "min-h-10 whitespace-normal px-4 text-sm"}>
                       {sub.name}{sub.is_active ? "" : " (비활성)"}
                     </Badge>
                   </button>

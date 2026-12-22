@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { Button, LinkButton, PageHeader } from "@/components/ui";
 import { createCustomRequestAction } from "@/lib/actions/custom-request-actions";
 
 // ─── 타입 ────────────────────────────────────────────────────────────────────
@@ -59,7 +58,8 @@ function ChipToggle({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+      aria-pressed={selected}
+      className={`min-h-10 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
         selected
           ? "border-accent-400 bg-accent-50 text-accent-600"
           : "border-gray-200 bg-white text-gray-600 hover:border-accent-300"
@@ -290,7 +290,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
       </Field>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="성별">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {GENDERS.map((g) => (
               <ChipToggle key={g} label={g} selected={data.creatorGender === g}
                 onClick={() => setData({ ...data, creatorGender: data.creatorGender === g ? "" : g })} />
@@ -317,7 +317,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           </select>
         </Field>
         <Field label="저작권 라이선스" required>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {LICENSES.map((l) => (
               <ChipToggle key={l} label={l} selected={data.license === l}
                 onClick={() => setData({ ...data, license: data.license === l ? "" : l })} />
@@ -330,7 +330,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           type="checkbox"
           checked={data.exclusiveRights}
           onChange={(e) => setData({ ...data, exclusiveRights: e.target.checked })}
-          className="h-4 w-4 rounded border-gray-300 accent-accent-400"
+          className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600"
         />
         <span className="text-sm text-gray-700">독점 사용권 요청 (추가 비용 발생 가능)</span>
       </label>
@@ -362,8 +362,8 @@ function SummaryRow({ label, value }: { label: string; value: string | undefined
   if (!value) return null;
   return (
     <div className="flex gap-3 py-2 border-b border-gray-100 last:border-0">
-      <span className="w-28 shrink-0 text-xs text-gray-500">{label}</span>
-      <span className="text-xs text-gray-800">{value}</span>
+      <span className="w-20 shrink-0 text-sm text-gray-500 sm:w-28">{label}</span>
+      <span className="min-w-0 text-sm text-gray-800">{value}</span>
     </div>
   );
 }
@@ -420,12 +420,12 @@ function Step5({ data, setData, terms, setTerms }: {
         <h3 className="text-sm font-bold text-gray-800">약관 동의</h3>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={terms.privacy} onChange={(e) => setTerms({ ...terms, privacy: e.target.checked })}
-            className="h-4 w-4 rounded border-gray-300 accent-accent-400" />
+            className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600" />
           <span className="text-sm text-gray-700">개인정보 처리방침 동의 <span className="text-accent-500">*</span></span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={terms.service} onChange={(e) => setTerms({ ...terms, service: e.target.checked })}
-            className="h-4 w-4 rounded border-gray-300 accent-accent-400" />
+            className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600" />
           <span className="text-sm text-gray-700">서비스 이용약관 동의 <span className="text-accent-500">*</span></span>
         </label>
       </div>
@@ -470,7 +470,6 @@ function validate(step: number, data: WizardData): string | null {
 }
 
 export default function CustomRequestNewPage() {
-  const router = useRouter();
   const [step, setStep] = useState(1);
   const [data, setData] = useState<WizardData>(INITIAL);
   const [terms, setTerms] = useState({ privacy: false, service: false });
@@ -533,85 +532,58 @@ export default function CustomRequestNewPage() {
   };
 
   return (
-    <section>
-      <div className="max-w-2xl">
-        {/* 헤더 */}
-        <div className="ws-title mb-5 flex items-center gap-3">
-          <Link aria-label="의뢰 내역으로" href="/buyer/custom-requests" className="text-gray-500 hover:text-gray-600">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </Link>
-          <h1 className="text-xl font-bold text-gray-900">영상 제작 의뢰</h1>
-        </div>
+    <section className="mx-auto max-w-3xl">
+      <PageHeader
+        title="영상 제작 의뢰"
+        action={<LinkButton href="/buyer/custom-requests" variant="outline">의뢰 내역</LinkButton>}
+      />
 
-        {/* 진행 바 */}
-        <div className="mb-6">
-          <div className="mb-2 flex gap-2">
-            {STEPS.map(({ num, label }) => (
-              <div key={num} className="flex-1">
-                <div className={`h-1 rounded-full transition-all ${step >= num ? "bg-accent-600" : "bg-gray-200"}`} />
-                <p className={`mt-1 hidden text-center text-xs font-medium sm:block ${step === num ? "text-accent-600" : "text-gray-500"}`}>{label}</p>
-              </div>
-            ))}
-          </div>
-          <p className="text-right text-sm font-semibold text-accent-700">{step} / 5단계</p>
-        </div>
-
-        {/* 폼 카드 */}
-        <div className="rounded-2xl bg-white border border-gray-100 shadow-sm p-6">
-          <h2 className="mb-5 text-base font-bold text-gray-900">{STEPS[step - 1].label}</h2>
-
-          {step === 1 && <Step1 data={data} setData={setData} />}
-          {step === 2 && <Step2 data={data} setData={setData} />}
-          {step === 3 && <Step3 data={data} setData={setData} />}
-          {step === 4 && <Step4 data={data} setData={setData} />}
-          {step === 5 && <Step5 data={data} setData={setData} terms={terms} setTerms={setTerms} />}
-
-          {error && (
-            <div className="mt-4 rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600">
-              {error}
+      {/* 진행 바 */}
+      <div className="mb-4" role="progressbar" aria-label="의뢰 진행 단계" aria-valuenow={step} aria-valuemin={1} aria-valuemax={STEPS.length}>
+        <div className="flex gap-2">
+          {STEPS.map(({ num, label }) => (
+            <div key={num} className="flex-1">
+              <div className={`h-1 rounded-full transition-all ${step >= num ? "bg-accent-600" : "bg-gray-200"}`} />
+              <p className={`mt-1 hidden text-center text-xs font-medium sm:block ${step === num ? "text-accent-600" : "text-gray-500"}`}>{label}</p>
             </div>
-          )}
+          ))}
         </div>
+      </div>
 
-        {/* 네비게이션 버튼 */}
-        <div className="mt-5 flex gap-3">
-          {step > 1 ? (
-            <button
-              type="button"
-              onClick={prev}
-              className="flex-1 rounded-xl border border-gray-200 bg-white py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition"
-            >
-              이전
-            </button>
-          ) : (
-            <Link
-              href="/buyer/custom-requests"
-              className="flex-1 rounded-xl border border-gray-200 bg-white py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50 transition"
-            >
-              취소
-            </Link>
-          )}
-          {step < 5 ? (
-            <button
-              type="button"
-              onClick={next}
-              className="flex-1 rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition"
-            >
-              다음
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isPending}
-              className="flex-1 rounded-xl bg-accent-600 py-3 text-sm font-bold text-white hover:bg-accent-700 transition disabled:opacity-60"
-            >
-              {isPending ? "제출 중..." : "의뢰 제출"}
-            </button>
-          )}
-        </div>
+      {/* 폼 카드 */}
+      <div className="ws-card border border-gray-200 bg-white p-6">
+        <h2 aria-live="polite" className="mb-5 flex flex-wrap items-center justify-between gap-2 text-lg font-bold text-gray-900">
+          {STEPS[step - 1].label}
+          <span className="text-sm font-semibold text-accent-700">{step} / {STEPS.length}단계</span>
+        </h2>
+
+        {step === 1 && <Step1 data={data} setData={setData} />}
+        {step === 2 && <Step2 data={data} setData={setData} />}
+        {step === 3 && <Step3 data={data} setData={setData} />}
+        {step === 4 && <Step4 data={data} setData={setData} />}
+        {step === 5 && <Step5 data={data} setData={setData} terms={terms} setTerms={setTerms} />}
+
+        {error && (
+          <div role="alert" className="mt-4 rounded-xl bg-red-50 border border-red-100 px-4 py-3 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+      </div>
+
+      {/* 네비게이션 버튼 */}
+      <div className="mt-5 flex gap-3">
+        {step > 1 ? (
+          <Button type="button" onClick={prev} variant="outline" className="flex-1">이전</Button>
+        ) : (
+          <LinkButton href="/buyer/custom-requests" variant="outline" className="flex-1">취소</LinkButton>
+        )}
+        {step < STEPS.length ? (
+          <Button type="button" onClick={next} className="flex-1">다음</Button>
+        ) : (
+          <Button type="button" onClick={handleSubmit} disabled={isPending} className="flex-1">
+            {isPending ? "제출 중..." : "의뢰 제출"}
+          </Button>
+        )}
       </div>
     </section>
   );

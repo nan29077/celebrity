@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Table, Th, Td, EmptyState, Badge } from "@/components/ui";
+import { PageHeader, Table, Td, EmptyState, Badge } from "@/components/ui";
 import { formatPoint } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { POINT_TX_TYPE_LABELS } from "@/lib/labels";
@@ -15,7 +15,7 @@ export default async function AdminPointsPage() {
       <PageHeader title="포인트 충전/사용 내역" description="캠페인 운영과 이전 거래의 전체 기록입니다." />
       {previous.length > 0 && (
         <details className="mb-4 rounded-2xl border border-gray-200 bg-white p-4 text-sm">
-          <summary className="cursor-pointer font-semibold">이전 거래처별 충전·수수료 내역</summary>
+          <summary className="-my-3 cursor-pointer py-3 font-semibold">이전 거래처별 충전·수수료 내역</summary>
           {previous.map(p => {
             const accounts = new Set(db.payments.filter(t => t.user_id === p.id).map(t => t.id));
             const charged = txs.filter(t => t.advertiser_id === p.id && t.type === "charge");
@@ -38,24 +38,19 @@ export default async function AdminPointsPage() {
       {txs.length === 0 ? (
         <EmptyState title="포인트 내역이 없습니다" />
       ) : (
-        <Table>
-          <thead>
-            <tr><Th>계정</Th><Th>유형</Th><Th>변동</Th><Th>잔액</Th><Th>메모</Th><Th>일시</Th></tr>
-          </thead>
-          <tbody>
-            {txs.map((t) => (
-              <tr key={t.id}>
-                <Td>{nameOf(db, t.advertiser_id)}</Td>
-                <Td><Badge tone={t.amount >= 0 ? "green" : "yellow"}>{POINT_TX_TYPE_LABELS[t.type]}</Badge></Td>
-                <Td className={t.amount >= 0 ? "text-green-600" : "text-red-500"}>
-                  {t.amount >= 0 ? "+" : ""}{formatPoint(t.amount)}
-                </Td>
-                <Td>{formatPoint(t.balance_after)}</Td>
-                <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
-              </tr>
-            ))}
-          </tbody>
+        <Table columns={["계정", "유형", "변동", "잔액", "메모", "일시"]}>
+          {txs.map((t) => (
+            <tr key={t.id}>
+              <Td>{nameOf(db, t.advertiser_id)}</Td>
+              <Td><Badge tone={t.amount >= 0 ? "green" : "yellow"}>{POINT_TX_TYPE_LABELS[t.type]}</Badge></Td>
+              <Td className={t.amount >= 0 ? "text-green-600" : "text-red-500"}>
+                {t.amount >= 0 ? "+" : ""}{formatPoint(t.amount)}
+              </Td>
+              <Td>{formatPoint(t.balance_after)}</Td>
+              <Td className="text-gray-500">{t.memo ?? "-"}</Td>
+              <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+            </tr>
+          ))}
         </Table>
       )}
     </div>

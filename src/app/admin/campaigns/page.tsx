@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminFilters } from "../filters";
 import { getDb } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { Card, LinkButton, PageHeader, StatusBadge, EmptyState, Badge, Input } from "@/components/ui";
@@ -40,19 +41,14 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
   return (
     <div className="space-y-4">
       <PageHeader title="광고 검수·게시" description="캠페인을 검토해 공개하고 참여자의 작업과 집행을 마무리하세요."
-        action={<div className="flex flex-wrap gap-2">
+        action={<div className="grid gap-2 min-[380px]:flex min-[380px]:flex-wrap">
           <LinkButton href="/admin/campaigns/manage" variant="outline">참여자·결과물 검수</LinkButton>
           <LinkButton href="/admin/campaigns/new">광고 등록</LinkButton>
         </div>} />
       {searchParams.error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{searchParams.error.slice(0, 100)}</p>}
-      <nav aria-label="광고 상태" className="flex flex-wrap gap-2">
-        {tabs.map(tab => (
-          <Link key={tab.key} aria-current={tab === selected ? "page" : undefined} href={"/admin/campaigns?status=" + tab.key}
-            className="flex min-h-10 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 text-sm font-semibold text-gray-600 aria-[current=page]:border-accent-200 aria-[current=page]:bg-accent-50 aria-[current=page]:text-accent-700">
-            {tab.label}<span className="text-xs">{tab.rows.length}</span>
-          </Link>
-        ))}
-      </nav>
+      <AdminFilters label="광고 상태" options={tabs.map(tab => ({
+        label: tab.label, count: tab.rows.length, active: tab === selected, href: "/admin/campaigns?status=" + tab.key,
+      }))} />
       {campaigns.length === 0 ? (
         <EmptyState title="캠페인이 없습니다" />
       ) : (
@@ -92,10 +88,10 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                 <form action={reviewCampaignAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
                   <input type="hidden" name="id" value={c.id} />
                   <Input name="admin_memo" placeholder="관리자 메모 (선택)" className="max-w-xs" />
-                  <button name="decision" value="publish" className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-2 text-sm font-semibold text-white">
+                  <button name="decision" value="publish" className="brand-primary min-h-11 px-3 py-2 text-sm font-semibold">
                     승인·게시
                   </button>
-                  <button name="decision" value="reject" className="rounded-xl border border-red-100 bg-white px-4 py-2 text-sm font-semibold text-red-600">
+                  <button name="decision" value="reject" className="min-h-11 rounded-full border border-red-100 bg-white px-3 py-2 text-sm font-semibold text-red-600">
                     반려 (포인트 환불)
                   </button>
                 </form>
@@ -108,7 +104,7 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                     {pts.map((pt) => (
                       <div key={pt.id} className="rounded-lg bg-gray-50 px-3 py-2 text-sm">
                         <div className="flex items-center justify-between flex-wrap gap-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium">{nameOf(db, pt.creator_id)}</span>
                             <Badge tone={pt.participation_type === "deploy" ? "blue" : "purple"}>
                               {pt.participation_type === "deploy" ? "배포" : "영상제작"}

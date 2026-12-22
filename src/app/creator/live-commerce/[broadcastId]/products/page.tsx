@@ -1,6 +1,7 @@
 import { MediaImage } from "@/components/media-image";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { LinkButton, PageHeader } from "@/components/ui";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { addProductToBroadcastAction, removeProductFromBroadcastAction } from "@/lib/actions/live-actions";
@@ -28,17 +29,11 @@ export default async function BroadcastProductsPage(
     <div>
       <div className="mx-auto max-w-2xl">
         {/* 헤더 */}
-        <div className="ws-title mb-6 flex items-center gap-3">
-          <Link href="/creator/live-commerce" className="text-gray-500 hover:text-accent-600">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </Link>
-          <div>
-            <h1 className="text-lg font-bold text-gray-900">상품 추가하기</h1>
-            <p className="mt-1 line-clamp-2 text-xs text-gray-600">{broadcast.title}</p>
-          </div>
-        </div>
+        <PageHeader
+          title="상품 추가하기"
+          description={broadcast.title}
+          action={<LinkButton href="/creator/live-commerce" variant="outline">방송 목록</LinkButton>}
+        />
 
         {/* ── 현재 방송에 추가된 상품 ───────────────────────────────────── */}
         <section className="mb-8">
@@ -64,10 +59,10 @@ export default async function BroadcastProductsPage(
                 return (
                   <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-accent-400/20 bg-accent-400/5 p-4">
 
-                    <MediaImage product src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-xl object-cover shrink-0" />
+                    <MediaImage product src={p.main_image_url} alt={p.name} className="h-12 w-12 rounded-xl sm:h-14 sm:w-14 object-cover shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 line-clamp-1">{p.name}</p>
-                      <div className="flex items-center gap-1.5 mt-0.5">
+                      <p className="text-sm font-semibold text-gray-900 line-clamp-2">{p.name}</p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         {discount > 0 && <span className="text-xs font-bold text-red-700">{discount}%</span>}
                         <span className="text-sm font-bold text-accent-700">{p.price.toLocaleString()}원</span>
                         {p.retail_price > p.price && (
@@ -81,7 +76,7 @@ export default async function BroadcastProductsPage(
                     }}>
                       <button
                         type="submit"
-                        className="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 transition shrink-0"
+                        className="min-h-11 whitespace-nowrap rounded-full border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 transition shrink-0"
                       >
                         제거
                       </button>
@@ -132,11 +127,11 @@ export default async function BroadcastProductsPage(
                     }`}
                   >
 
-                    <MediaImage product src={p.main_image_url} alt={p.name} className="h-14 w-14 rounded-xl object-cover shrink-0" />
+                    <MediaImage product src={p.main_image_url} alt={p.name} className="h-12 w-12 rounded-xl sm:h-14 sm:w-14 object-cover shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 line-clamp-1">{p.name}</p>
+                      <p className="text-sm font-semibold text-gray-900 line-clamp-2">{p.name}</p>
                       <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">{p.summary}</p>
-                      <div className="flex items-center gap-1.5 mt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         {discount > 0 && <span className="text-xs font-bold text-red-700">{discount}%</span>}
                         <span className="text-sm font-bold text-accent-700">{p.price.toLocaleString()}원</span>
                         {p.retail_price > p.price && (
@@ -152,7 +147,7 @@ export default async function BroadcastProductsPage(
                       }}>
                         <button
                           type="submit"
-                          className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 hover:text-accent-700 transition shrink-0"
+                          className="min-h-11 whitespace-nowrap rounded-full border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 hover:text-accent-700 transition shrink-0"
                         >
                           제거
                         </button>
@@ -164,7 +159,7 @@ export default async function BroadcastProductsPage(
                       }}>
                         <button
                           type="submit"
-                          className="rounded-lg bg-accent-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-accent-700 transition shrink-0"
+                          className="brand-primary min-h-11 whitespace-nowrap px-3 text-xs"
                         >
                           추가
                         </button>
@@ -181,7 +176,7 @@ export default async function BroadcastProductsPage(
         <div className="mt-8 pt-6 border-t border-gray-200">
           <Link
             href="/creator/live-commerce"
-            className="block w-full rounded-xl bg-gray-50 py-3 text-center text-sm font-semibold text-gray-500 hover:bg-gray-50 transition"
+            className="brand-primary block w-full py-3 text-center text-sm"
           >
             완료
           </Link>

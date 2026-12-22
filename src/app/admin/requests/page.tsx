@@ -38,7 +38,7 @@ function DeadlineCountdown({ deadline }: { deadline: string }) {
   const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
   if (diffDays < 0) return <span className="text-xs text-red-500 font-semibold">마감됨</span>;
   if (diffDays <= 7) {
-    return <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">D-{diffDays} 임박</span>;
+    return <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">D-{diffDays} 임박</span>;
   }
   return <span className="text-xs text-gray-500">{end.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })} 마감</span>;
 }
@@ -67,7 +67,7 @@ export default async function AdminRequestsPage() {
             <div key={r.id} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
               {/* Header */}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
+                <div className="w-full min-w-0 sm:flex-1">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className={["inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", statusColor].join(" ")}>
                       {statusLabel}
@@ -78,7 +78,7 @@ export default async function AdminRequestsPage() {
                   <h3 className="font-bold text-gray-900">{r.title}</h3>
                   <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{r.requirements}</p>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="flex w-full items-center justify-between sm:block sm:w-auto sm:text-right">
                   <div className="text-sm text-gray-500">예산</div>
                   <div className="text-lg font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
                 </div>
@@ -104,7 +104,7 @@ export default async function AdminRequestsPage() {
                   </div>
                 )}
                 {r.reference_url && (
-                  <a href={r.reference_url} target="_blank" rel="noreferrer" className="text-blue-600 underline text-sm">
+                  <a href={r.reference_url} target="_blank" rel="noreferrer" className="text-accent-700 underline text-sm">
                     참고 자료
                   </a>
                 )}
@@ -115,7 +115,7 @@ export default async function AdminRequestsPage() {
                 <div className="mt-3">
                   <div className="w-full rounded-full bg-gray-100 h-1.5 overflow-hidden">
                     <div
-                      className="h-1.5 rounded-full bg-gradient-to-r from-blue-400 to-blue-500 transition-all"
+                      className="h-1.5 rounded-full bg-gradient-to-r from-rose-400 to-accent-600 transition-all"
                       style={{ width: `${Math.min(100, Math.round((curS / maxC) * 100))}%` }}
                     />
                   </div>
@@ -146,15 +146,15 @@ export default async function AdminRequestsPage() {
                   <div className="space-y-2">
                     {deliveries.map((d) => (
                       <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5">
+                        <div className="w-full min-w-0 sm:flex-1">
+                          <div className="flex flex-wrap items-center gap-2 mb-0.5">
                             <span className="text-sm font-medium text-gray-800">{nameOf(db, d.creator_id)}</span>
-                            <span className={["inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold", STATUS_COLORS[d.status] ?? "bg-gray-100 text-gray-600"].join(" ")}>
+                            <span className={["inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold", STATUS_COLORS[d.status] ?? "bg-gray-100 text-gray-600"].join(" ")}>
                               {STATUS_LABELS[d.status] ?? d.status}
                             </span>
                           </div>
                           {d.video_url && (
-                            <a href={d.video_url} target="_blank" rel="noreferrer" className="text-sm text-blue-600 underline truncate block max-w-xs">
+                            <a href={d.video_url} target="_blank" rel="noreferrer" className="text-sm text-accent-700 underline break-all block max-w-full">
                               {d.video_url.startsWith("/uploads/") ? "업로드된 파일 보기" : d.video_url}
                             </a>
                           )}

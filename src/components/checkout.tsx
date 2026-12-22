@@ -25,11 +25,11 @@ export function Checkout({ db, user, payment, orderName, next }: {
   return (
     <Card>
       <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
-      <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(payment.amount)}</p>
+      <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-accent-600">{formatKRW(payment.amount)}</p>
       {account ? (
         <>
           <p className="mt-4 break-keep text-sm text-gray-600">아래 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다.</p>
-          <dl className="mt-3 grid gap-2 rounded-xl bg-gray-50 p-4 text-sm">
+          <dl className="mt-3 grid gap-3 rounded-xl bg-gray-50 p-3 text-sm [&_dt]:shrink-0 [&_dd]:text-right">
             <div className="flex justify-between gap-3"><dt className="text-gray-500">계좌</dt><dd className="font-bold text-gray-900">{bank} {account}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-gray-500">예금주</dt><dd className="font-bold text-gray-900">{holder}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-gray-500">입금자명</dt><dd className="font-bold text-gray-900">{user.name}</dd></div>

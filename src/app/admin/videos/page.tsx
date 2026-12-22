@@ -165,7 +165,7 @@ export default async function AdminVideosPage() {
         ) : (
           <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="ws-records w-full text-sm">
                 <thead className="bg-gray-50 text-left text-xs font-bold text-gray-500">
                   <tr>
                     <th className="px-4 py-3">제목</th>
@@ -180,17 +180,17 @@ export default async function AdminVideosPage() {
                 <tbody className="divide-y divide-gray-100">
                   {others.map((v) => (
                     <tr key={v.id} className="hover:bg-gray-50/50">
-                      <td className="px-4 py-3 font-medium text-gray-900 max-w-[180px] truncate">{v.title}</td>
-                      <td className="px-4 py-3 text-gray-600">{nameOf(db, v.creator_id)}</td>
-                      <td className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
-                      <td className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.price)}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="제목" className="px-4 py-3 font-medium text-gray-900 lg:max-w-[180px] lg:truncate">{v.title}</td>
+                      <td data-label="크리에이터" className="px-4 py-3 text-gray-600">{nameOf(db, v.creator_id)}</td>
+                      <td data-label="플랫폼" className="px-4 py-3 text-gray-500">{PLATFORM_LABELS[v.platform]}</td>
+                      <td data-label="가격" className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.price)}</td>
+                      <td data-label="상태" className="px-4 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(v.status)]}`}>
                           {statusLabel(v.status)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-gray-500">{nameOf(db, v.sold_to_user_id) || "-"}</td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{formatDate(v.created_at)}</td>
+                      <td data-label="구매자" className="px-4 py-3 text-gray-500">{nameOf(db, v.sold_to_user_id) || "-"}</td>
+                      <td data-label="등록일" className="px-4 py-3 text-xs text-gray-500">{formatDate(v.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>

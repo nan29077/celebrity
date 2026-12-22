@@ -2,6 +2,7 @@
 
 import { canSubmitWork } from "@/lib/participation-rules";
 import { useState, useTransition } from "react";
+import { Dialog } from "@/components/ui/dialog";
 import type { AdCampaign, CampaignParticipation, CampaignComment, CampaignDirectMessage } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
@@ -9,7 +10,6 @@ import { PLATFORM_LABELS } from "@/lib/schema";
 import { DirectMessageThread } from "@/components/campaigns/direct-message-thread";
 import {
   IconMessageSquare as MessageSquare,
-  IconX as X,
   IconCheck as Check,
   IconClipboardList as ClipboardList,
   IconTarget as Target,
@@ -187,7 +187,7 @@ function Stepper({ currentStep, rejected }: { currentStep: number; rejected?: bo
         const isLast = i === STEPS.length - 1;
         const stepRejected = rejected && active;
         return (
-          <div key={label} className="flex items-center flex-1">
+          <div key={label} className="relative flex min-w-0 flex-1 items-center">
             <div className="flex flex-col items-center flex-1">
               <div
                 className={[
@@ -201,7 +201,7 @@ function Stepper({ currentStep, rejected }: { currentStep: number; rejected?: bo
                 {done ? <Check size={13} strokeWidth={2.5} /> : i + 1}
               </div>
               <span className={[
-                "mt-1 text-[10px] text-center leading-tight",
+                "mt-1 whitespace-nowrap text-[11px] text-center leading-tight",
                 done ? "text-accent-600 font-semibold" :
                 stepRejected ? "text-red-600 font-semibold" :
                 active ? "text-accent-600 font-semibold" :
@@ -211,7 +211,7 @@ function Stepper({ currentStep, rejected }: { currentStep: number; rejected?: bo
               </span>
             </div>
             {!isLast && (
-              <div className={["h-0.5 flex-1 mt-[-14px]", done ? "bg-accent-600" : "bg-gray-200"].join(" ")} />
+              <div className={["absolute left-[calc(50%+18px)] top-[13px] h-0.5 w-[calc(100%-36px)]", done ? "bg-accent-600" : "bg-gray-200"].join(" ")} />
             )}
           </div>
         );
@@ -389,10 +389,9 @@ export function CreatorCampaignsUI({
 
     return (
       <div
-        className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-        onClick={() => setSelectedEntry({ campaignId: c.id, participationType })}
+        className="ws-card relative border border-gray-200 bg-white p-5 transition hover:border-accent-300"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <SourceBadge sourceType={c.source_type} />
@@ -403,7 +402,7 @@ export function CreatorCampaignsUI({
                 </span>
               )}
             </div>
-            <h3 className="font-bold text-gray-900 truncate">{c.title}</h3>
+            <h3 className="mb-1 line-clamp-2 text-base font-bold text-gray-900">{c.title}</h3>
             <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{c.description}</p>
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
               <span>{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
@@ -431,29 +430,37 @@ export function CreatorCampaignsUI({
                     style={{ width: `${Math.min(100, Math.round((currentCount / limit) * 100))}%` }}
                   />
                 </div>
-                <div className="mt-0.5 text-right text-[10px] text-gray-500">
+                <div className="mt-0.5 text-right text-xs text-gray-500">
                   {isFull ? "마감" : `${limit - currentCount}명 남음`}
                 </div>
               </div>
             )}
           </div>
-          <div className="text-right shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:text-right">
             <div className="text-xs text-gray-500">건당 예상 수익</div>
             <div className="text-sm font-bold text-accent-600">
               {formatKRW(rewardFor(c.id, participationType))}
             </div>
           </div>
         </div>
-        <div className="mt-3 flex justify-end">
+        <div className="mt-4 flex gap-2 sm:justify-end">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => setSelectedEntry({ campaignId: c.id, participationType })}
+            className="min-h-11 rounded-full border border-gray-200 px-4 text-sm font-semibold text-gray-700 after:absolute after:inset-0 after:rounded-2xl hover:bg-accent-50 max-sm:flex-1"
+          >
+            상세 보기
+          </button>
           {isFull ? (
             <span className="rounded-xl bg-gray-200 px-4 py-1.5 text-sm font-semibold text-gray-500 cursor-not-allowed">
               참여마감
             </span>
           ) : (
             <button
-              onClick={(e) => { e.stopPropagation(); handleJoin(c.id, participationType); }}
+              onClick={() => handleJoin(c.id, participationType)}
               disabled={isPending}
-              className="rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 px-4 py-1.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              className="brand-primary relative min-h-11 px-4 text-sm font-semibold disabled:opacity-50 max-sm:flex-1"
             >
               {slotLabel(c.campaign_type === "story_creation", participationType)} 신청
             </button>
@@ -476,10 +483,9 @@ export function CreatorCampaignsUI({
 
     return (
       <div
-        className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
-        onClick={() => setSelectedEntry({ campaignId: c.id, participationType: ptype })}
+        className="ws-card relative border border-gray-200 bg-white p-5 transition hover:border-accent-300"
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <SourceBadge sourceType={c.source_type} />
@@ -495,7 +501,7 @@ export function CreatorCampaignsUI({
                 </span>
               )}
             </div>
-            <h3 className="font-bold text-gray-900 truncate">{c.title}</h3>
+            <h3 className="mb-1 line-clamp-2 text-base font-bold text-gray-900">{c.title}</h3>
             <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{c.description}</p>
             <div className="mt-2 flex flex-wrap gap-2 text-xs text-gray-500">
               <span>{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
@@ -503,13 +509,20 @@ export function CreatorCampaignsUI({
               <span>{c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</span>
             </div>
           </div>
-          <div className="text-right shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:text-right">
             <div className="text-xs text-gray-500">건당 예상 수익</div>
             <div className="text-sm font-bold text-accent-600">
               {formatKRW(rewardFor(c.id, ptype))}
             </div>
           </div>
         </div>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={c.title + " 상세 보기"}
+          onClick={() => setSelectedEntry({ campaignId: c.id, participationType: ptype })}
+          className="absolute inset-0 z-10 rounded-2xl"
+        />
         <Stepper currentStep={step} rejected={isRejected} />
         {statusGuidance(participation) && (
           <div className={[
@@ -525,7 +538,14 @@ export function CreatorCampaignsUI({
 
   // ─── 상세 모달 ───────────────────────────────────────────────────────────
 
-  function Modal() {
+  const notification = toast && (
+    <div role="status" className="fixed top-4 left-1/2 z-[100] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg">
+      {toast}
+    </div>
+  );
+
+  // 입력이나 메시지 갱신 중에도 같은 대화상자와 포커스를 유지한다.
+  function renderModal() {
     if (!selectedCampaign || !selectedEntry) return null;
     const c = selectedCampaign;
     const participation = selectedParticipation;
@@ -546,463 +566,454 @@ export function CreatorCampaignsUI({
     ].filter(Boolean).join(", ");
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setSelectedEntry(null)}>
-        <div
-          className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-gray-100 bg-white px-6 py-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <SourceBadge sourceType={c.source_type} />
-                {slotBadge(c.campaign_type === "story_creation", ptype)}
-              </div>
-              <h2 className="text-lg font-bold text-gray-900 leading-tight">{c.title}</h2>
+      <Dialog
+        padded={false}
+        label={c.title}
+        onClose={() => setSelectedEntry(null)}
+        title={<>
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <SourceBadge sourceType={c.source_type} />
+            {slotBadge(c.campaign_type === "story_creation", ptype)}
+          </div>
+          <h2 className="line-clamp-2">{c.title}</h2>
+        </>}
+      >
+        {notification}
+        <div className="space-y-5 p-4 sm:px-6">
+          <div className="rounded-xl bg-gray-50 p-4 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-500">건당 예상 수익</span>
+              <span className="font-semibold text-accent-600">
+                {formatKRW(rewardFor(c.id, ptype))}
+              </span>
             </div>
-            <button
-              onClick={() => setSelectedEntry(null)}
-              className="shrink-0 rounded-xl p-1.5 text-gray-500 hover:bg-gray-100"
-            >
-              <X size={18} strokeWidth={2} />
-            </button>
+            <div className="flex justify-between">
+              <span className="text-gray-500">유형</span>
+              <span className="font-medium text-gray-800">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-500">플랫폼</span>
+              <span className="font-medium text-gray-800">{c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</span>
+            </div>
+            {ptype === "deploy" && c.distribution_count > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">배포 건수</span>
+                <span className="font-medium text-gray-800">{c.distribution_count}건</span>
+              </div>
+            )}
+            {ptype === "video_production" && (c.video_production_count ?? 0) > 0 && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">영상제작 건수</span>
+                <span className="font-medium text-gray-800">{c.video_production_count}건</span>
+              </div>
+            )}
+            {c.participation_limit && (
+              <div className="flex justify-between">
+                <span className="text-gray-500">참여 제한</span>
+                <span className="font-medium text-gray-800">최대 {c.participation_limit}명</span>
+              </div>
+            )}
           </div>
 
-          <div className="px-6 py-4 space-y-5">
-            <div className="rounded-xl bg-gray-50 p-4 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-gray-500">건당 예상 수익</span>
-                <span className="font-semibold text-accent-600">
-                  {formatKRW(rewardFor(c.id, ptype))}
-                </span>
+          {/* 동화 제작 프롬프트 (AI스토리) — 참여 전/후 모두 표시 */}
+          {c.story_brief && (
+            <div className="rounded-xl border-2 border-pink-200 bg-pink-50/50">
+              <div className="flex items-center gap-2 border-b border-pink-100 px-4 py-2.5">
+                <span className="text-sm font-bold text-pink-700">동화 제작 프롬프트</span>
+                <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-pink-600">AI스토리</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">유형</span>
-                <span className="font-medium text-gray-800">{CAMPAIGN_TYPE_LABELS[c.campaign_type]}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">플랫폼</span>
-                <span className="font-medium text-gray-800">{c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")}</span>
-              </div>
-              {ptype === "deploy" && c.distribution_count > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500">배포 건수</span>
-                  <span className="font-medium text-gray-800">{c.distribution_count}건</span>
-                </div>
-              )}
-              {ptype === "video_production" && (c.video_production_count ?? 0) > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500">영상제작 건수</span>
-                  <span className="font-medium text-gray-800">{c.video_production_count}건</span>
-                </div>
-              )}
-              {c.participation_limit && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500">참여 제한</span>
-                  <span className="font-medium text-gray-800">최대 {c.participation_limit}명</span>
-                </div>
-              )}
-            </div>
-
-            {/* 동화 제작 프롬프트 (AI스토리) — 참여 전/후 모두 표시 */}
-            {c.story_brief && (
-              <div className="rounded-xl border-2 border-pink-200 bg-pink-50/50">
-                <div className="flex items-center gap-2 border-b border-pink-100 px-4 py-2.5">
-                  <span className="text-sm font-bold text-pink-700">동화 제작 프롬프트</span>
-                  <span className="rounded-full bg-pink-100 px-2 py-0.5 text-[10px] font-bold text-pink-600">AI스토리</span>
-                </div>
-                <div className="space-y-1.5 px-4 py-3 text-sm">
-                  <DetailRow label="주인공(아이)" value={`${c.story_brief.child_name} · 만 ${c.story_brief.child_age}세`} />
-                  <DetailRow label="대상 연령" value={c.story_brief.target_age_range} />
-                  <DetailRow label="동화 테마" value={c.story_brief.story_theme} />
-                  <DetailRow label="줄거리/요청" value={c.story_brief.story_note} />
-                  <DetailRow label="그림 스타일" value={c.story_brief.art_style} />
-                  <DetailRow label="톤/분위기" value={c.story_brief.tone} />
-                  <DetailRow label="페이지 수" value={c.story_brief.page_count ? `${c.story_brief.page_count}장` : undefined} />
-                  <DetailRow label="등장 캐릭터" value={c.story_brief.key_characters} />
-                  <DetailRow label="교훈/메시지" value={c.story_brief.moral_lesson} />
-                  <DetailRow label="언어" value={c.story_brief.language} />
-                  <DetailRow label="스타일 요구사항" value={c.story_brief.style_requirements} />
-                  <DetailRow label="의뢰자" value={c.story_brief.requester_name} />
-                  <DetailRow label="목소리(내레이션)" value={c.story_brief.voice_label} />
-                  <DetailRow
-                    label="목소리 파일"
-                    value={c.story_brief.voice_file_url
-                      ? <a href={c.story_brief.voice_file_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.story_brief.voice_file_name ?? "목소리 파일 듣기/다운로드"}</a>
-                      : undefined}
-                  />
-                  <DetailRow
-                    label="아이 사진"
-                    value={c.story_brief.child_photo_url ? <a href={c.story_brief.child_photo_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">사진 보기</a> : undefined}
-                  />
-                  {(c.story_brief.reference_image_urls?.length ?? 0) > 0 && (
-                    <DetailRow
-                      label="참고 이미지"
-                      value={c.story_brief.reference_image_urls!.map((u, i) => (
-                        <a key={i} href={u} target="_blank" rel="noreferrer" className="mr-2 text-accent-600 underline break-all">이미지{i + 1}</a>
-                      ))}
-                    />
-                  )}
-                  {c.story_brief.voice_file_url && (
-                    <audio controls src={c.story_brief.voice_file_url} className="mt-2 w-full">
-                      브라우저가 오디오를 지원하지 않습니다.
-                    </audio>
-                  )}
-                  {!c.story_brief.requester_name && (
-                    <p className="text-xs text-gray-600">의뢰자 이름과 아이 사진, 목소리 파일은 개인정보라서 제작자로 선발된 뒤에 볼 수 있습니다.</p>
-                  )}
-                  <div className="mt-1 text-[11px] text-pink-600/80">※ 위 동화 제작 프롬프트(스타일·내용·목소리 파일 등)를 참고하여 참여 및 제작을 진행하세요. (AI스토리 연동 예정)</div>
-                </div>
-              </div>
-            )}
-
-            {/* 운영팀 등록 캠페인 상세 — 영상 제작·배포에 필요한 모든 정보 */}
-            <div className="rounded-xl border border-gray-200">
-              <div className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-800">
-                브랜드 캠페인 상세 정보
-              </div>
-              <div className="space-y-4 px-4 py-3 text-sm">
-                <div className="space-y-1.5">
-                  <DetailRow label="브랜드명" value={c.brand_name} />
-                  <DetailRow label="업종" value={c.industry} />
-                  <DetailRow
-                    label="웹사이트"
-                    value={c.website_url ? <a href={c.website_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.website_url}</a> : undefined}
-                  />
-                  <DetailRow label="캠페인 제목" value={c.title} />
-                  <DetailRow label="유형" value={CAMPAIGN_TYPE_LABELS[c.campaign_type]} />
-                  <DetailRow label="플랫폼" value={c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} />
-                  <DetailRow label="영상 길이" value={c.video_duration_tier ? (DURATION_LABELS[c.video_duration_tier] ?? c.video_duration_tier) : undefined} />
-                  <DetailRow label="배포 건수" value={c.distribution_count > 0 ? `${c.distribution_count}건` : undefined} />
-                  <DetailRow label="영상제작 건수" value={(c.video_production_count ?? 0) > 0 ? `${c.video_production_count}건` : undefined} />
-                  <DetailRow label="시작 희망일" value={c.start_date} />
-                  <DetailRow label="종료 희망일" value={c.end_date} />
-                  <DetailRow label="타겟 키워드" value={c.target_keywords} />
-                  <DetailRow
-                    label="참고 링크"
-                    value={c.reference_links ? <a href={c.reference_links} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.reference_links}</a> : undefined}
-                  />
-                </div>
-
-                {c.description && (
-                  <div>
-                    <div className="mb-1 text-gray-500">캠페인 설명</div>
-                    <p className="whitespace-pre-wrap leading-relaxed text-gray-700">{c.description}</p>
-                  </div>
-                )}
-
-                {c.uploaded_video_url && (
-                  <DetailRow
-                    label="배포할 영상"
-                    value={<a href={c.uploaded_video_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.uploaded_video_url}</a>}
-                  />
-                )}
-
-                {c.attachment_file_data && (
-                  <div>
-                    <div className="mb-1 text-gray-500">첨부파일</div>
-                    <a
-                      href={c.attachment_file_data}
-                      download={c.attachment_file_name ?? "attachment"}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200"
-                    >
-                      ⬇ {c.attachment_file_name ?? "첨부파일 다운로드"}
-                    </a>
-                  </div>
-                )}
-
-                {(c.brief_product_name || c.brief_product_detail || c.brief_tone || c.brief_style ||
-                  c.brief_target_audience || c.brief_key_messages || c.brief_avoid || c.brief_hashtags ||
-                  c.brief_youtube_category || c.brief_instagram_category || c.brief_tiktok_category || c.brief_facebook_category) && (
-                  <div className="space-y-1.5 rounded-xl bg-purple-50 p-3">
-                    <div className="text-xs font-bold text-purple-700">영상 제작 브리프</div>
-                    <DetailRow label="제품/서비스명" value={c.brief_product_name} />
-                    <DetailRow label="상세 설명" value={c.brief_product_detail} />
-                    <DetailRow label="톤앤매너" value={c.brief_tone} />
-                    <DetailRow label="영상 스타일" value={c.brief_style} />
-                    <DetailRow label="타겟 소비자층" value={c.brief_target_audience} />
-                    <DetailRow label="핵심 메시지" value={c.brief_key_messages} />
-                    <DetailRow label="금지 사항" value={c.brief_avoid ? <span className="text-red-600">{c.brief_avoid}</span> : undefined} />
-                    <DetailRow label="해시태그" value={c.brief_hashtags} />
-                    <DetailRow label="YouTube 카테고리" value={c.brief_youtube_category} />
-                    <DetailRow label="Instagram 카테고리" value={c.brief_instagram_category} />
-                    <DetailRow label="TikTok 카테고리" value={c.brief_tiktok_category} />
-                    <DetailRow label="Facebook 카테고리" value={c.brief_facebook_category} />
-                  </div>
-                )}
-
-                {(c.creator_min_followers || c.creator_gender || c.creator_age_group || c.creator_requirements) && (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-gray-600">크리에이터 자격</div>
-                    <DetailRow label="최소 팔로워" value={c.creator_min_followers ? (FOLLOWER_LABELS[c.creator_min_followers] ?? c.creator_min_followers) : undefined} />
-                    <DetailRow label="선호 성별" value={c.creator_gender ? (GENDER_LABELS[c.creator_gender] ?? c.creator_gender) : undefined} />
-                    <DetailRow label="선호 연령대" value={c.creator_age_group ? (AGE_LABELS[c.creator_age_group] ?? c.creator_age_group) : undefined} />
-                    <DetailRow label="추가 요구사항" value={c.creator_requirements} />
-                  </div>
-                )}
-
-                {(c.utm_link || c.promo_code || kpiGoals.length > 0) && (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-gray-600">성과 추적 요청</div>
-                    <DetailRow label="UTM 링크" value={c.utm_link} />
-                    <DetailRow label="할인 코드" value={c.promo_code} />
-                    <DetailRow label="목표 KPI" value={kpiGoals.length > 0 ? kpiGoals.join(", ") : undefined} />
-                  </div>
-                )}
-
-                {(c.brand_forbidden_words || brandSafety) && (
-                  <div className="space-y-1.5">
-                    <div className="text-xs font-bold text-gray-600">브랜드 세이프티</div>
-                    <DetailRow label="금지 단어" value={c.brand_forbidden_words} />
-                    <DetailRow label="제한 사항" value={brandSafety || undefined} />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {participation && (
-              <div>
-                <div className="text-sm font-semibold text-gray-700 mb-1">내 진행 상황</div>
-                <div className={[
-                  "rounded-xl border px-4 py-2 text-sm font-medium",
-                  isRejected ? "border-red-200 bg-red-50 text-red-700" : "border-accent-200 bg-accent-50 text-accent-700",
-                ].join(" ")}>
-                  {statusLabel(participation.status)}
-                </div>
-                <Stepper currentStep={step} rejected={!!isRejected} />
-                {statusGuidance(participation) && (
-                  <div className={[
-                    "mt-2 rounded-lg px-3 py-1.5 text-xs font-medium",
-                    isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
-                  ].join(" ")}>
-                    {statusGuidance(participation)}
-                  </div>
-                )}
-                {participation.rejection_reason && (
-                  <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
-                    <div className="text-xs font-semibold text-red-700 mb-1">반려 사유</div>
-                    <p className="text-sm text-red-700">{participation.rejection_reason}</p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {participation && ptype === "video_production" && canSubmitWork(participation) && (
-              <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
-                <div className="text-sm font-semibold text-accent-800">영상 제출하기</div>
-                <input
-                  type="url"
-                  placeholder="영상 URL (YouTube, Drive 등)"
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
+              <div className="space-y-1.5 px-4 py-3 text-sm">
+                <DetailRow label="주인공(아이)" value={`${c.story_brief.child_name} · 만 ${c.story_brief.child_age}세`} />
+                <DetailRow label="대상 연령" value={c.story_brief.target_age_range} />
+                <DetailRow label="동화 테마" value={c.story_brief.story_theme} />
+                <DetailRow label="줄거리/요청" value={c.story_brief.story_note} />
+                <DetailRow label="그림 스타일" value={c.story_brief.art_style} />
+                <DetailRow label="톤/분위기" value={c.story_brief.tone} />
+                <DetailRow label="페이지 수" value={c.story_brief.page_count ? `${c.story_brief.page_count}장` : undefined} />
+                <DetailRow label="등장 캐릭터" value={c.story_brief.key_characters} />
+                <DetailRow label="교훈/메시지" value={c.story_brief.moral_lesson} />
+                <DetailRow label="언어" value={c.story_brief.language} />
+                <DetailRow label="스타일 요구사항" value={c.story_brief.style_requirements} />
+                <DetailRow label="의뢰자" value={c.story_brief.requester_name} />
+                <DetailRow label="목소리(내레이션)" value={c.story_brief.voice_label} />
+                <DetailRow
+                  label="목소리 파일"
+                  value={c.story_brief.voice_file_url
+                    ? <a href={c.story_brief.voice_file_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.story_brief.voice_file_name ?? "목소리 파일 듣기/다운로드"}</a>
+                    : undefined}
                 />
+                <DetailRow
+                  label="아이 사진"
+                  value={c.story_brief.child_photo_url ? <a href={c.story_brief.child_photo_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">사진 보기</a> : undefined}
+                />
+                {(c.story_brief.reference_image_urls?.length ?? 0) > 0 && (
+                  <DetailRow
+                    label="참고 이미지"
+                    value={c.story_brief.reference_image_urls!.map((u, i) => (
+                      <a key={i} href={u} target="_blank" rel="noreferrer" className="mr-2 text-accent-600 underline break-all">이미지{i + 1}</a>
+                    ))}
+                  />
+                )}
+                {c.story_brief.voice_file_url && (
+                  <audio controls src={c.story_brief.voice_file_url} className="mt-2 w-full">
+                    브라우저가 오디오를 지원하지 않습니다.
+                  </audio>
+                )}
+                {!c.story_brief.requester_name && (
+                  <p className="text-xs text-gray-600">의뢰자 이름과 아이 사진, 목소리 파일은 개인정보라서 제작자로 선발된 뒤에 볼 수 있습니다.</p>
+                )}
+                <div className="mt-1 text-[11px] text-pink-600/80">※ 위 동화 제작 프롬프트(스타일·내용·목소리 파일 등)를 참고하여 참여 및 제작을 진행하세요. (AI스토리 연동 예정)</div>
+              </div>
+            </div>
+          )}
+
+          {/* 운영팀 등록 캠페인 상세 — 영상 제작·배포에 필요한 모든 정보 */}
+          <div className="rounded-xl border border-gray-200">
+            <div className="border-b border-gray-100 px-4 py-2.5 text-sm font-bold text-gray-800">
+              브랜드 캠페인 상세 정보
+            </div>
+            <div className="space-y-4 px-4 py-3 text-sm">
+              <div className="space-y-1.5">
+                <DetailRow label="브랜드명" value={c.brand_name} />
+                <DetailRow label="업종" value={c.industry} />
+                <DetailRow
+                  label="웹사이트"
+                  value={c.website_url ? <a href={c.website_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.website_url}</a> : undefined}
+                />
+                <DetailRow label="캠페인 제목" value={c.title} />
+                <DetailRow label="유형" value={CAMPAIGN_TYPE_LABELS[c.campaign_type]} />
+                <DetailRow label="플랫폼" value={c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} />
+                <DetailRow label="영상 길이" value={c.video_duration_tier ? (DURATION_LABELS[c.video_duration_tier] ?? c.video_duration_tier) : undefined} />
+                <DetailRow label="배포 건수" value={c.distribution_count > 0 ? `${c.distribution_count}건` : undefined} />
+                <DetailRow label="영상제작 건수" value={(c.video_production_count ?? 0) > 0 ? `${c.video_production_count}건` : undefined} />
+                <DetailRow label="시작 희망일" value={c.start_date} />
+                <DetailRow label="종료 희망일" value={c.end_date} />
+                <DetailRow label="타겟 키워드" value={c.target_keywords} />
+                <DetailRow
+                  label="참고 링크"
+                  value={c.reference_links ? <a href={c.reference_links} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.reference_links}</a> : undefined}
+                />
+              </div>
+
+              {c.description && (
                 <div>
-                  <label className="text-xs font-medium text-accent-700 mb-1 block">영상 원본 파일 첨부 (선택, 10MB 이하)</label>
-                  <input
-                    type="file"
-                    accept="video/*"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      if (file.size > 10 * 1024 * 1024) {
-                        e.target.value = "";
-                        setVideoFile(null);
-                        showToast("첨부 영상은 10MB 이하만 보낼 수 있습니다. 더 큰 영상은 링크로 제출해 주세요.");
-                        return;
-                      }
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        setVideoFile({ data: reader.result as string, name: file.name, type: file.type });
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                    className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-xs text-gray-600 focus:outline-none"
-                  />
-                  {videoFile && <p className="mt-1 text-[10px] text-accent-700">첨부됨: {videoFile.name}</p>}
+                  <div className="mb-1 text-gray-500">캠페인 설명</div>
+                  <p className="whitespace-pre-wrap leading-relaxed text-gray-700">{c.description}</p>
                 </div>
-                <textarea
-                  placeholder="영상 설명 (선택)"
-                  value={videoNote}
-                  onChange={(e) => setVideoNote(e.target.value)}
-                  className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 min-h-[60px] resize-none"
-                />
-                <button
-                  onClick={() => handleVideoSubmit(c.id)}
-                  disabled={isPending}
-                  className="w-full rounded-xl bg-accent-600 py-2 text-sm font-semibold text-white hover:bg-accent-700 disabled:opacity-50"
-                >
-                  영상 제출하기
-                </button>
-              </div>
-            )}
+              )}
 
-            {ptype === "deploy" && participation && (() => {
-              // 분배받은 영상(나에게 배타 분배된 1개). 풀 캠페인은 분배 영상, 레거시는 공유 영상.
-              const assigned = assignedVideos[participation.id];
-              const isPoolCampaign = distributionInfo[c.id]?.pool;
-              const videoSrc = assigned
-                ? (assigned.url || assigned.file_data)
-                : (isPoolCampaign ? null : c.uploaded_video_url);
-              if (!videoSrc) return null;
-              const downloaded = assigned?.status === "downloaded" || assigned?.status === "distributed";
-              const markDownloaded = () => {
-                fetch(`/api/creator/campaigns/${c.id}/download`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ creator_id: userId, participation_id: participation.id }),
-                }).catch(() => {});
-              };
-              return (
-              <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm font-semibold text-accent-800">📥 배포할 영상 — 퍼가서 내 채널에 올리세요</div>
-                  {assigned && (
-                    <span className={[
-                      "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                      downloaded ? "bg-green-100 text-green-700" : "bg-accent-200 text-accent-800",
-                    ].join(" ")}>
-                      {assigned.status === "distributed" ? "배포완료" : downloaded ? "다운로드됨" : "내게 분배됨"}
-                    </span>
-                  )}
-                </div>
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-                <video src={videoSrc} controls className="w-full max-h-72 rounded-lg bg-black" />
-                <div className="flex flex-wrap gap-2">
+              {c.uploaded_video_url && (
+                <DetailRow
+                  label="배포할 영상"
+                  value={<a href={c.uploaded_video_url} target="_blank" rel="noreferrer" className="text-accent-600 underline break-all">{c.uploaded_video_url}</a>}
+                />
+              )}
+
+              {c.attachment_file_data && (
+                <div>
+                  <div className="mb-1 text-gray-500">첨부파일</div>
                   <a
-                    href={videoSrc}
-                    target="_blank"
-                    rel="noreferrer"
-                    download={assigned?.file_name ?? ""}
-                    onClick={markDownloaded}
-                    className="rounded-lg bg-accent-600 px-3 py-2 text-xs font-semibold text-white hover:bg-accent-700"
+                    href={c.attachment_file_data}
+                    download={c.attachment_file_name ?? "attachment"}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-200"
                   >
-                    ⬇ 영상 다운로드(퍼가기)
+                    ⬇ {c.attachment_file_name ?? "첨부파일 다운로드"}
                   </a>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (typeof navigator !== "undefined" && navigator.clipboard) {
-                        navigator.clipboard.writeText(videoSrc || "");
-                        showToast("영상 링크를 복사했습니다");
-                      }
-                    }}
-                    className="rounded-lg border border-accent-400 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100"
-                  >
-                    🔗 영상 링크 복사
-                  </button>
                 </div>
-                <p className="text-xs text-accent-700">
-                  이 영상은 회원님에게 배타적으로 분배된 영상입니다. 다운로드해 본인 SNS 채널에 업로드한 뒤, 아래에 게시물 링크를 제출하면 배포 수익이 지급됩니다.
-                </p>
-              </div>
-              );
-            })()}
+              )}
 
-            {participation && ptype === "deploy" && canSubmitWork(participation) && (
-              <div className={[
-                "rounded-xl border p-4 space-y-3",
-                participation.status === "deploy_rejected"
-                  ? "border-red-200 bg-red-50"
-                  : "border-green-200 bg-green-50",
-              ].join(" ")}>
-                <div className={[
-                  "text-sm font-semibold",
-                  participation.status === "deploy_rejected" ? "text-red-800" : "text-green-800",
-                ].join(" ")}>
-                  {participation.status === "deploy_rejected" ? "배포 재제출" : "배포 링크 제출"}
+              {(c.brief_product_name || c.brief_product_detail || c.brief_tone || c.brief_style ||
+                c.brief_target_audience || c.brief_key_messages || c.brief_avoid || c.brief_hashtags ||
+                c.brief_youtube_category || c.brief_instagram_category || c.brief_tiktok_category || c.brief_facebook_category) && (
+                <div className="space-y-1.5 rounded-xl bg-purple-50 p-3">
+                  <div className="text-xs font-bold text-purple-700">영상 제작 브리프</div>
+                  <DetailRow label="제품/서비스명" value={c.brief_product_name} />
+                  <DetailRow label="상세 설명" value={c.brief_product_detail} />
+                  <DetailRow label="톤앤매너" value={c.brief_tone} />
+                  <DetailRow label="영상 스타일" value={c.brief_style} />
+                  <DetailRow label="타겟 소비자층" value={c.brief_target_audience} />
+                  <DetailRow label="핵심 메시지" value={c.brief_key_messages} />
+                  <DetailRow label="금지 사항" value={c.brief_avoid ? <span className="text-red-600">{c.brief_avoid}</span> : undefined} />
+                  <DetailRow label="해시태그" value={c.brief_hashtags} />
+                  <DetailRow label="YouTube 카테고리" value={c.brief_youtube_category} />
+                  <DetailRow label="Instagram 카테고리" value={c.brief_instagram_category} />
+                  <DetailRow label="TikTok 카테고리" value={c.brief_tiktok_category} />
+                  <DetailRow label="Facebook 카테고리" value={c.brief_facebook_category} />
                 </div>
-                {participation.status === "deploy_rejected" && participation.rejection_reason && (
-                  <div className="rounded-lg bg-white border border-red-200 px-3 py-2 text-xs text-red-700">
-                    <span className="font-semibold">반려 사유:</span> {participation.rejection_reason}
-                  </div>
-                )}
+              )}
+
+              {(c.creator_min_followers || c.creator_gender || c.creator_age_group || c.creator_requirements) && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-gray-600">크리에이터 자격</div>
+                  <DetailRow label="최소 팔로워" value={c.creator_min_followers ? (FOLLOWER_LABELS[c.creator_min_followers] ?? c.creator_min_followers) : undefined} />
+                  <DetailRow label="선호 성별" value={c.creator_gender ? (GENDER_LABELS[c.creator_gender] ?? c.creator_gender) : undefined} />
+                  <DetailRow label="선호 연령대" value={c.creator_age_group ? (AGE_LABELS[c.creator_age_group] ?? c.creator_age_group) : undefined} />
+                  <DetailRow label="추가 요구사항" value={c.creator_requirements} />
+                </div>
+              )}
+
+              {(c.utm_link || c.promo_code || kpiGoals.length > 0) && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-gray-600">성과 추적 요청</div>
+                  <DetailRow label="UTM 링크" value={c.utm_link} />
+                  <DetailRow label="할인 코드" value={c.promo_code} />
+                  <DetailRow label="목표 KPI" value={kpiGoals.length > 0 ? kpiGoals.join(", ") : undefined} />
+                </div>
+              )}
+
+              {(c.brand_forbidden_words || brandSafety) && (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-bold text-gray-600">브랜드 세이프티</div>
+                  <DetailRow label="금지 단어" value={c.brand_forbidden_words} />
+                  <DetailRow label="제한 사항" value={brandSafety || undefined} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {participation && (
+            <div>
+              <div className="text-sm font-semibold text-gray-700 mb-1">내 진행 상황</div>
+              <div className={[
+                "rounded-xl border px-4 py-2 text-sm font-medium",
+                isRejected ? "border-red-200 bg-red-50 text-red-700" : "border-accent-200 bg-accent-50 text-accent-700",
+              ].join(" ")}>
+                {statusLabel(participation.status)}
+              </div>
+              <Stepper currentStep={step} rejected={!!isRejected} />
+              {statusGuidance(participation) && (
+                <div className={[
+                  "mt-2 rounded-lg px-3 py-1.5 text-xs font-medium",
+                  isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
+                ].join(" ")}>
+                  {statusGuidance(participation)}
+                </div>
+              )}
+              {participation.rejection_reason && (
+                <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
+                  <div className="text-xs font-semibold text-red-700 mb-1">반려 사유</div>
+                  <p className="text-sm text-red-700">{participation.rejection_reason}</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {participation && ptype === "video_production" && canSubmitWork(participation) && (
+            <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
+              <div className="text-sm font-semibold text-accent-800">영상 제출하기</div>
+              <input
+                type="url"
+                placeholder="영상 URL (YouTube, Drive 등)"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400"
+              />
+              <div>
+                <label className="text-xs font-medium text-accent-700 mb-1 block">영상 원본 파일 첨부 (선택, 10MB 이하)</label>
                 <input
-                  type="url"
-                  placeholder="SNS 게시물 URL (배포 링크)"
-                  value={deployLink}
-                  onChange={(e) => setDeployLink(e.target.value)}
-                  className={[
-                    "w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2",
-                    participation.status === "deploy_rejected"
-                      ? "border-red-300 bg-white focus:ring-red-400"
-                      : "border-green-300 bg-white focus:ring-green-400",
-                  ].join(" ")}
+                  type="file"
+                  accept="video/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    if (file.size > 10 * 1024 * 1024) {
+                      e.target.value = "";
+                      setVideoFile(null);
+                      showToast("첨부 영상은 10MB 이하만 보낼 수 있습니다. 더 큰 영상은 링크로 제출해 주세요.");
+                      return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      setVideoFile({ data: reader.result as string, name: file.name, type: file.type });
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-xs text-gray-600 focus:outline-none"
                 />
-                <textarea
-                  placeholder="메모 (선택)"
-                  value={deployNote}
-                  onChange={(e) => setDeployNote(e.target.value)}
-                  className={[
-                    "w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 min-h-[60px] resize-none",
-                    participation.status === "deploy_rejected"
-                      ? "border-red-300 bg-white focus:ring-red-400"
-                      : "border-green-300 bg-white focus:ring-green-400",
-                  ].join(" ")}
-                />
-                <button
-                  onClick={() => handleDeploySubmit(c.id)}
-                  disabled={isPending || !deployLink.trim()}
-                  className={[
-                    "w-full rounded-xl py-2 text-sm font-semibold text-gray-900 disabled:opacity-50",
-                    participation.status === "deploy_rejected"
-                      ? "bg-red-500 hover:bg-red-600"
-                      : "bg-green-600 hover:bg-green-700",
-                  ].join(" ")}
+                {videoFile && <p className="mt-1 text-[10px] text-accent-700">첨부됨: {videoFile.name}</p>}
+              </div>
+              <textarea
+                placeholder="영상 설명 (선택)"
+                value={videoNote}
+                onChange={(e) => setVideoNote(e.target.value)}
+                className="w-full rounded-xl border border-accent-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent-400 min-h-[60px] resize-none"
+              />
+              <button
+                onClick={() => handleVideoSubmit(c.id)}
+                disabled={isPending}
+                className="brand-primary min-h-11 w-full py-2 text-sm font-semibold disabled:opacity-50"
+              >
+                영상 제출하기
+              </button>
+            </div>
+          )}
+
+          {ptype === "deploy" && participation && (() => {
+            // 분배받은 영상(나에게 배타 분배된 1개). 풀 캠페인은 분배 영상, 레거시는 공유 영상.
+            const assigned = assignedVideos[participation.id];
+            const isPoolCampaign = distributionInfo[c.id]?.pool;
+            const videoSrc = assigned
+              ? (assigned.url || assigned.file_data)
+              : (isPoolCampaign ? null : c.uploaded_video_url);
+            if (!videoSrc) return null;
+            const downloaded = assigned?.status === "downloaded" || assigned?.status === "distributed";
+            const markDownloaded = () => {
+              fetch(`/api/creator/campaigns/${c.id}/download`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ creator_id: userId, participation_id: participation.id }),
+              }).catch(() => {});
+            };
+            return (
+            <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-semibold text-accent-800">📥 배포할 영상 — 퍼가서 내 채널에 올리세요</div>
+                {assigned && (
+                  <span className={[
+                    "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                    downloaded ? "bg-green-100 text-green-700" : "bg-accent-200 text-accent-800",
+                  ].join(" ")}>
+                    {assigned.status === "distributed" ? "배포완료" : downloaded ? "다운로드됨" : "내게 분배됨"}
+                  </span>
+                )}
+              </div>
+              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+              <video src={videoSrc} controls className="w-full max-h-72 rounded-lg bg-black" />
+              <div className="flex flex-wrap gap-2">
+                <a
+                  href={videoSrc}
+                  target="_blank"
+                  rel="noreferrer"
+                  download={assigned?.file_name ?? ""}
+                  onClick={markDownloaded}
+                  className="rounded-lg bg-accent-600 px-3 py-2 text-xs font-semibold text-white hover:bg-accent-700"
                 >
-                  {participation.status === "deploy_rejected" ? "배포 재제출하기" : "배포 승인 요청"}
+                  ⬇ 영상 다운로드(퍼가기)
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof navigator !== "undefined" && navigator.clipboard) {
+                      navigator.clipboard.writeText(videoSrc || "");
+                      showToast("영상 링크를 복사했습니다");
+                    }
+                  }}
+                  className="rounded-lg border border-accent-400 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100"
+                >
+                  🔗 영상 링크 복사
                 </button>
               </div>
-            )}
+              <p className="text-xs text-accent-700">
+                이 영상은 회원님에게 배타적으로 분배된 영상입니다. 다운로드해 본인 SNS 채널에 업로드한 뒤, 아래에 게시물 링크를 제출하면 배포 수익이 지급됩니다.
+              </p>
+            </div>
+            );
+          })()}
 
-            {participation?.status === "completed" && (
-              <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
-                <div className="flex justify-center mb-1.5">
-                  <PartyPopper size={28} className="text-green-600" strokeWidth={1.5} />
-                </div>
-                <div className="text-sm font-bold text-green-800">캠페인 완료!</div>
-                <div className="mt-1 text-xs text-green-700">
-                  수익이 지갑에 적립되었습니다.{" "}
-                  <a href="/creator/wallet" className="underline font-semibold">
-                    수익 확인하기 →
-                  </a>
-                </div>
+          {participation && ptype === "deploy" && canSubmitWork(participation) && (
+            <div className={[
+              "rounded-xl border p-4 space-y-3",
+              participation.status === "deploy_rejected"
+                ? "border-red-200 bg-red-50"
+                : "border-green-200 bg-green-50",
+            ].join(" ")}>
+              <div className={[
+                "text-sm font-semibold",
+                participation.status === "deploy_rejected" ? "text-red-800" : "text-green-800",
+              ].join(" ")}>
+                {participation.status === "deploy_rejected" ? "배포 재제출" : "배포 링크 제출"}
               </div>
-            )}
-
-            {!participation && ["recruiting", "published", "in_progress", "active"].includes(c.status) && (
+              {participation.status === "deploy_rejected" && participation.rejection_reason && (
+                <div className="rounded-lg bg-white border border-red-200 px-3 py-2 text-xs text-red-700">
+                  <span className="font-semibold">반려 사유:</span> {participation.rejection_reason}
+                </div>
+              )}
+              <input
+                type="url"
+                placeholder="SNS 게시물 URL (배포 링크)"
+                value={deployLink}
+                onChange={(e) => setDeployLink(e.target.value)}
+                className={[
+                  "w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2",
+                  participation.status === "deploy_rejected"
+                    ? "border-red-300 bg-white focus:ring-red-400"
+                    : "border-green-300 bg-white focus:ring-green-400",
+                ].join(" ")}
+              />
+              <textarea
+                placeholder="메모 (선택)"
+                value={deployNote}
+                onChange={(e) => setDeployNote(e.target.value)}
+                className={[
+                  "w-full rounded-xl border px-3 py-2 text-sm focus:outline-none focus:ring-2 min-h-[60px] resize-none",
+                  participation.status === "deploy_rejected"
+                    ? "border-red-300 bg-white focus:ring-red-400"
+                    : "border-green-300 bg-white focus:ring-green-400",
+                ].join(" ")}
+              />
               <button
-                onClick={() => handleJoin(c.id, ptype)}
-                disabled={isPending}
-                className="w-full rounded-xl bg-gradient-to-r from-rose-500 to-accent-600 py-3 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
+                onClick={() => handleDeploySubmit(c.id)}
+                disabled={isPending || !deployLink.trim()}
+                className={[
+                  "w-full rounded-xl py-2 text-sm font-semibold text-gray-900 disabled:opacity-50",
+                  participation.status === "deploy_rejected"
+                    ? "bg-red-500 hover:bg-red-600"
+                    : "bg-green-600 hover:bg-green-700",
+                ].join(" ")}
               >
-                {slotLabel(c.campaign_type === "story_creation", ptype)} 신청하기
+                {participation.status === "deploy_rejected" ? "배포 재제출하기" : "배포 승인 요청"}
               </button>
-            )}
+            </div>
+          )}
 
-            {participation && (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="text-sm font-semibold text-gray-700">운영팀과 채팅</div>
-                  {myDMs.filter((m) => !m.read && m.from_role !== "creator").length > 0 && (
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
-                      {myDMs.filter((m) => !m.read && m.from_role !== "creator").length}
-                    </span>
-                  )}
-                </div>
-                <DirectMessageThread
-                  participationId={participation.id}
-                  campaignId={c.id}
-                  creatorId={userId}
-                  currentUserId={userId}
-                  currentUserName={userName}
-                  currentUserRole="creator"
-                  initialMessages={myDMs}
-                />
+          {participation?.status === "completed" && (
+            <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-center">
+              <div className="flex justify-center mb-1.5">
+                <PartyPopper size={28} className="text-green-600" strokeWidth={1.5} />
               </div>
-            )}
-          </div>
+              <div className="text-sm font-bold text-green-800">캠페인 완료!</div>
+              <div className="mt-1 text-xs text-green-700">
+                수익이 지갑에 적립되었습니다.{" "}
+                <a href="/creator/wallet" className="underline font-semibold">
+                  수익 확인하기 →
+                </a>
+              </div>
+            </div>
+          )}
+
+          {!participation && ["recruiting", "published", "in_progress", "active"].includes(c.status) && (
+            <button
+              onClick={() => handleJoin(c.id, ptype)}
+              disabled={isPending}
+              className="brand-primary min-h-11 w-full py-3 text-sm font-bold disabled:opacity-50"
+            >
+              {slotLabel(c.campaign_type === "story_creation", ptype)} 신청하기
+            </button>
+          )}
+
+          {participation && (
+            <div>
+              <div className="flex items-center gap-2 mb-3">
+                <div className="text-sm font-semibold text-gray-700">운영팀과 채팅</div>
+                {myDMs.filter((m) => !m.read && m.from_role !== "creator").length > 0 && (
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
+                    {myDMs.filter((m) => !m.read && m.from_role !== "creator").length}
+                  </span>
+                )}
+              </div>
+              <DirectMessageThread
+                participationId={participation.id}
+                campaignId={c.id}
+                creatorId={userId}
+                currentUserId={userId}
+                currentUserName={userName}
+                currentUserRole="creator"
+                initialMessages={myDMs}
+              />
+            </div>
+          )}
         </div>
-      </div>
+      </Dialog>
     );
   }
 
@@ -1010,21 +1021,18 @@ export function CreatorCampaignsUI({
 
   return (
     <div>
-      {toast && (
-        <div className="fixed top-4 left-1/2 z-[100] -translate-x-1/2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white shadow-lg">
-          {toast}
-        </div>
-      )}
+      {!selectedCampaign && notification}
 
-      <div className="flex gap-1 rounded-xl bg-gray-100 p-1 mb-6">
+      <div className="mb-5 flex gap-1 rounded-full border border-gray-200 bg-white p-1 sm:max-w-md">
         {(["available", "my"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
+            aria-pressed={tab === t}
             className={[
-              "flex-1 rounded-lg py-2 text-sm font-semibold transition-all",
+              "min-h-11 flex-1 rounded-full py-2 text-sm font-semibold transition-colors",
               tab === t
-                ? "bg-white text-gray-900 shadow-sm"
+                ? "bg-accent-50 text-accent-700"
                 : "text-gray-500 hover:text-gray-800",
             ].join(" ")}
           >
@@ -1035,17 +1043,17 @@ export function CreatorCampaignsUI({
 
       {/* 모달 */}
       {/* 컴포넌트로 만들면 입력할 때마다 다시 마운트되어 커서가 사라진다. */}
-      {Modal()}
+      {renderModal()}
 
       {/* 탭 콘텐츠 */}
       {tab === "available" ? (
         availableEntries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 py-14 text-center">
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-14 text-center">
             <p className="font-semibold text-gray-500">참여 가능한 캠페인이 없습니다</p>
             <p className="mt-1 text-sm text-gray-500">현재 모집 중인 캠페인이 없습니다.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
             {availableEntries.map((entry) => (
               <AvailableCampaignCard
                 key={`${entry.campaign.id}-${entry.participationType}`}
@@ -1056,12 +1064,12 @@ export function CreatorCampaignsUI({
         )
       ) : (
         myParticipationItems.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 py-14 text-center">
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-14 text-center">
             <p className="font-semibold text-gray-500">참여 중인 캠페인이 없습니다</p>
             <p className="mt-1 text-sm text-gray-500">캠페인에 신청하면 여기에 표시됩니다.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid items-start gap-4 xl:grid-cols-2">
             {myParticipationItems.map(({ participation, campaign }) => (
               <MyParticipationCard
                 key={participation.id}

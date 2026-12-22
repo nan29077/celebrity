@@ -1,7 +1,7 @@
 import { getDb } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import {
-  Card, PageHeader, StatCard, Badge, Table, Th, Td, EmptyState,
+  Card, PageHeader, StatCard, Badge, Table, Td, EmptyState,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
@@ -136,7 +136,7 @@ export default async function AdminReferralsPage() {
           <div className="space-y-3">
             {creatorTree.map(({ referrer, referees, totalReward }) => (
               <details key={referrer.id} className="group rounded-xl border border-gray-200 overflow-hidden">
-                <summary className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-50 list-none">
+                <summary className="grid cursor-pointer grid-cols-[auto_1fr] items-center gap-2 px-3 py-3 sm:flex sm:gap-3 sm:px-4 hover:bg-accent-50 list-none">
                   <IconChevronRight
                     size={14}
                     className="shrink-0 text-gray-500 transition-transform group-open:rotate-90"
@@ -145,7 +145,7 @@ export default async function AdminReferralsPage() {
                     <div className="font-semibold text-gray-800">{referrer.name}</div>
                     <div className="text-xs text-gray-500">{referrer.email}</div>
                   </div>
-                  <div className="flex items-center gap-4 text-sm">
+                  <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <span className="text-gray-500">
                       직접 추천{" "}
                       <span className="font-bold text-gray-900">{referees.length}명</span>
@@ -158,56 +158,46 @@ export default async function AdminReferralsPage() {
                     </span>
                   </div>
                 </summary>
-                <div className="border-t border-gray-200 px-4 py-2">
+                <div className="border-t border-gray-200 sm:px-4 sm:py-2">
                   {referees.length > 0 ? (
-                    <Table>
-                      <thead>
-                        <tr>
-                          <Th>가입일</Th>
-                          <Th>이름</Th>
-                          <Th>수당 금액</Th>
-                          <Th>수당 상태</Th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {referees
-                          .sort(
-                            (a, b) =>
-                              new Date(b.joinedAt).getTime() -
-                              new Date(a.joinedAt).getTime()
-                          )
-                          .map(({ profile, reward, joinedAt }) => (
-                            <tr key={`${referrer.id}-${profile?.id ?? joinedAt}`}>
-                              <Td>{formatDate(joinedAt)}</Td>
-                              <Td>
-                                <div className="font-semibold text-gray-800">
-                                  {profile?.name ?? "알 수 없음"}
-                                </div>
-                                <div className="text-xs text-gray-500">
-                                  {profile?.email ?? ""}
-                                </div>
-                              </Td>
-                              <Td>
-                                {reward ? (
-                                  <span className="font-bold text-green-700">
-                                    {formatKRW(reward.amount)}
-                                  </span>
-                                ) : (
-                                  <span className="text-xs text-gray-500">없음</span>
-                                )}
-                              </Td>
-                              <Td>
-                                {reward ? (
-                                  <Badge tone={STATUS_TONES[reward.status] ?? "gray"}>
-                                    {STATUS_LABELS[reward.status] ?? reward.status}
-                                  </Badge>
-                                ) : (
-                                  <span className="text-xs text-gray-500">-</span>
-                                )}
-                              </Td>
-                            </tr>
-                          ))}
-                      </tbody>
+                    <Table columns={["가입일", "이름", "수당 금액", "수당 상태"]}>
+                      {referees
+                        .sort(
+                          (a, b) =>
+                            new Date(b.joinedAt).getTime() -
+                            new Date(a.joinedAt).getTime()
+                        )
+                        .map(({ profile, reward, joinedAt }) => (
+                          <tr key={`${referrer.id}-${profile?.id ?? joinedAt}`}>
+                            <Td>{formatDate(joinedAt)}</Td>
+                            <Td>
+                              <div className="font-semibold text-gray-800">
+                                {profile?.name ?? "알 수 없음"}
+                              </div>
+                              <div className="text-xs text-gray-500">
+                                {profile?.email ?? ""}
+                              </div>
+                            </Td>
+                            <Td>
+                              {reward ? (
+                                <span className="font-bold text-green-700">
+                                  {formatKRW(reward.amount)}
+                                </span>
+                              ) : (
+                                <span className="text-xs text-gray-500">없음</span>
+                              )}
+                            </Td>
+                            <Td>
+                              {reward ? (
+                                <Badge tone={STATUS_TONES[reward.status] ?? "gray"}>
+                                  {STATUS_LABELS[reward.status] ?? reward.status}
+                                </Badge>
+                              ) : (
+                                <span className="text-xs text-gray-500">-</span>
+                              )}
+                            </Td>
+                          </tr>
+                        ))}
                     </Table>
                   ) : (
                     <p className="py-2 text-sm text-gray-500">추천인 없음</p>
@@ -236,62 +226,51 @@ export default async function AdminReferralsPage() {
           )}
         </h2>
         {pending.length > 0 ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>생성일</Th>
-                <Th>추천인</Th>
-                <Th>피추천인</Th>
-                <Th>수당 금액</Th>
-                <Th>처리</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {pending.map((rw) => {
-                const referrer = getProfile(rw.referrer_id);
-                const referee = getProfile(rw.referee_id);
-                return (
-                  <tr key={rw.id}>
-                    <Td>{formatDate(rw.created_at)}</Td>
-                    <Td>
-                      <div className="font-semibold text-gray-800">
-                        {referrer?.name ?? "-"}
-                      </div>
-                      <div className="text-xs text-gray-500">{referrer?.email ?? ""}</div>
-                    </Td>
-                    <Td>
-                      <div className="font-semibold text-gray-800">
-                        {referee?.name ?? "-"}
-                      </div>
-                      <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
-                    </Td>
-                    <Td>
-                      <span className="font-bold text-green-700">
-                        {formatKRW(rw.amount)}
-                      </span>
-                    </Td>
-                    <Td>
-                      <div className="flex gap-2">
-                        <form action={payReferralRewardAction}>
-                          <input type="hidden" name="id" value={rw.id} />
-                          <SubmitButton size="sm">
-                            <IconCheckCircle size={13} />
-                            지급 완료
-                          </SubmitButton>
-                        </form>
-                        <form action={cancelReferralRewardAction}>
-                          <input type="hidden" name="id" value={rw.id} />
-                          <SubmitButton size="sm" variant="danger">
-                            <IconX size={13} />
-                            취소
-                          </SubmitButton>
-                        </form>
-                      </div>
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
+          <Table columns={["생성일", "추천인", "피추천인", "수당 금액", "처리"]}>
+            {pending.map((rw) => {
+              const referrer = getProfile(rw.referrer_id);
+              const referee = getProfile(rw.referee_id);
+              return (
+                <tr key={rw.id}>
+                  <Td>{formatDate(rw.created_at)}</Td>
+                  <Td>
+                    <div className="font-semibold text-gray-800">
+                      {referrer?.name ?? "-"}
+                    </div>
+                    <div className="text-xs text-gray-500">{referrer?.email ?? ""}</div>
+                  </Td>
+                  <Td>
+                    <div className="font-semibold text-gray-800">
+                      {referee?.name ?? "-"}
+                    </div>
+                    <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
+                  </Td>
+                  <Td>
+                    <span className="font-bold text-green-700">
+                      {formatKRW(rw.amount)}
+                    </span>
+                  </Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-2">
+                      <form action={payReferralRewardAction}>
+                        <input type="hidden" name="id" value={rw.id} />
+                        <SubmitButton size="sm">
+                          <IconCheckCircle size={13} />
+                          지급 완료
+                        </SubmitButton>
+                      </form>
+                      <form action={cancelReferralRewardAction}>
+                        <input type="hidden" name="id" value={rw.id} />
+                        <SubmitButton size="sm" variant="danger">
+                          <IconX size={13} />
+                          취소
+                        </SubmitButton>
+                      </form>
+                    </div>
+                  </Td>
+                </tr>
+              );
+            })}
           </Table>
         ) : (
           <EmptyState
@@ -308,61 +287,49 @@ export default async function AdminReferralsPage() {
             <IconCheckCircle size={15} className="text-green-700" />
             처리 완료 내역
           </h2>
-          <Table>
-            <thead>
-              <tr>
-                <Th>생성일</Th>
-                <Th>추천인</Th>
-                <Th>피추천인</Th>
-                <Th>수당 금액</Th>
-                <Th>상태</Th>
-                <Th>처리일</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...paid, ...cancelled]
-                .sort(
-                  (a, b) =>
-                    new Date(b.created_at).getTime() -
-                    new Date(a.created_at).getTime()
-                )
-                .map((rw) => {
-                  const referrer = getProfile(rw.referrer_id);
-                  const referee = getProfile(rw.referee_id);
-                  return (
-                    <tr key={rw.id}>
-                      <Td>{formatDate(rw.created_at)}</Td>
-                      <Td>
-                        <div className="font-semibold text-gray-800">
-                          {referrer?.name ?? "-"}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {referrer?.email ?? ""}
-                        </div>
-                      </Td>
-                      <Td>
-                        <div className="font-semibold text-gray-800">
-                          {referee?.name ?? "-"}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {referee?.email ?? ""}
-                        </div>
-                      </Td>
-                      <Td>
-                        <span className="font-bold text-gray-600">
-                          {formatKRW(rw.amount)}
-                        </span>
-                      </Td>
-                      <Td>
-                        <Badge tone={STATUS_TONES[rw.status] ?? "gray"}>
-                          {STATUS_LABELS[rw.status] ?? rw.status}
-                        </Badge>
-                      </Td>
-                      <Td>{rw.paid_at ? formatDate(rw.paid_at) : "-"}</Td>
-                    </tr>
-                  );
-                })}
-            </tbody>
+          <Table columns={["생성일", "추천인", "피추천인", "수당 금액", "상태", "처리일"]}>
+            {[...paid, ...cancelled]
+              .sort(
+                (a, b) =>
+                  new Date(b.created_at).getTime() -
+                  new Date(a.created_at).getTime()
+              )
+              .map((rw) => {
+                const referrer = getProfile(rw.referrer_id);
+                const referee = getProfile(rw.referee_id);
+                return (
+                  <tr key={rw.id}>
+                    <Td>{formatDate(rw.created_at)}</Td>
+                    <Td>
+                      <div className="font-semibold text-gray-800">
+                        {referrer?.name ?? "-"}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {referrer?.email ?? ""}
+                      </div>
+                    </Td>
+                    <Td>
+                      <div className="font-semibold text-gray-800">
+                        {referee?.name ?? "-"}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {referee?.email ?? ""}
+                      </div>
+                    </Td>
+                    <Td>
+                      <span className="font-bold text-gray-600">
+                        {formatKRW(rw.amount)}
+                      </span>
+                    </Td>
+                    <Td>
+                      <Badge tone={STATUS_TONES[rw.status] ?? "gray"}>
+                        {STATUS_LABELS[rw.status] ?? rw.status}
+                      </Badge>
+                    </Td>
+                    <Td>{rw.paid_at ? formatDate(rw.paid_at) : "-"}</Td>
+                  </tr>
+                );
+              })}
           </Table>
         </Card>
       )}

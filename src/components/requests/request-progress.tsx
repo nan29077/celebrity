@@ -14,7 +14,7 @@ export function RequestProgress({ db, request }: { db: Database; request: Custom
     <div className="mt-4 space-y-3 border-t border-gray-100 pt-4 text-sm">
       {request.status === "open" && applications.length === 0 && <p className="text-gray-600">크리에이터에게 공개되었습니다. 신청을 기다리고 있어요.</p>}
       {request.status === "open" && applications.map((app) => (
-        <form key={app.id} action={acceptApplicationAction} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-50 p-4">
+        <form key={app.id} action={acceptApplicationAction} className="flex flex-col gap-3 rounded-xl bg-gray-50 p-4 sm:items-start">
           <input type="hidden" name="application_id" value={app.id} />
           <div className="min-w-0 flex-1">
             <strong className="text-gray-900">{nameOf(db, app.creator_id)}</strong>
@@ -40,8 +40,8 @@ export function RequestProgress({ db, request }: { db: Database; request: Custom
           {delivery.status === "submitted" && request.status === "submitted" && (
             <form action={reviewDeliveryAction} className="mt-3 flex flex-wrap gap-2">
               <input type="hidden" name="delivery_id" value={delivery.id} />
-              <button name="decision" value="approve" className="rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700">승인하고 작업비 지급</button>
-              <button name="decision" value="revision" className="rounded-xl border border-gray-300 bg-white px-4 py-2 text-xs font-bold text-gray-700">수정 요청</button>
+              <button name="decision" value="approve" className="brand-primary min-h-11 px-4 py-2 text-sm max-sm:w-full">승인하고 작업비 지급</button>
+              <button name="decision" value="revision" className="min-h-11 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm font-bold text-gray-700 max-sm:w-full">수정 요청</button>
             </form>
           )}
         </div>

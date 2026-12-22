@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, LinkButton, PageHeader, StatCard, Table, Th, Td, EmptyState, Badge, Input } from "@/components/ui";
+import { Card, LinkButton, PageHeader, StatCard, Table, Td, EmptyState, Badge, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatPoint } from "@/lib/money";
 import { POINT_TX_TYPE_LABELS } from "@/lib/labels";
@@ -38,18 +38,18 @@ export default async function CampaignBudgetPage(
 
       <Card>
         <h2 className="mb-3 text-base font-bold">포인트 충전</h2>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {PRESETS.map((amt) => (
             <form key={amt} action={chargePointsAction}>
               <input type="hidden" name="preset" value={amt} />
-              <SubmitButton variant="outline">{formatPoint(amt)}</SubmitButton>
+              <SubmitButton className="w-full" variant="outline">{formatPoint(amt)}</SubmitButton>
             </form>
           ))}
         </div>
-        <form action={chargePointsAction} className="mt-4 flex flex-wrap items-end gap-2">
+        <form action={chargePointsAction} className="mt-4 grid max-w-md grid-cols-[1fr_auto] items-end gap-2">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">직접 입력(원)</label>
-            <Input type="number" name="custom" min={1000} step={1000} placeholder="50000" className="max-w-xs" />
+            <label htmlFor="budget" className="mb-1 block text-sm font-medium text-gray-700">직접 입력(원)</label>
+            <Input id="budget" type="number" inputMode="numeric" name="custom" min={1000} step={1000} placeholder="50000" className="max-w-xs" />
           </div>
           <SubmitButton>충전하기</SubmitButton>
         </form>
@@ -61,23 +61,18 @@ export default async function CampaignBudgetPage(
         {txs.length === 0 ? (
           <EmptyState title="포인트 내역이 없습니다" />
         ) : (
-          <Table>
-            <thead>
-              <tr><Th>유형</Th><Th>변동</Th><Th>잔액</Th><Th>메모</Th><Th>일시</Th></tr>
-            </thead>
-            <tbody>
-              {txs.map((t) => (
-                <tr key={t.id}>
-                  <Td><Badge tone={t.amount >= 0 ? "green" : "yellow"}>{POINT_TX_TYPE_LABELS[t.type]}</Badge></Td>
-                  <Td className={t.amount >= 0 ? "text-green-600" : "text-red-500"}>
-                    {t.amount >= 0 ? "+" : ""}{formatPoint(t.amount)}
-                  </Td>
-                  <Td>{formatPoint(t.balance_after)}</Td>
-                  <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                  <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
-                </tr>
-              ))}
-            </tbody>
+          <Table columns={["유형", "변동", "잔액", "메모", "일시"]}>
+            {txs.map((t) => (
+              <tr key={t.id}>
+                <Td><Badge tone={t.amount >= 0 ? "green" : "yellow"}>{POINT_TX_TYPE_LABELS[t.type]}</Badge></Td>
+                <Td className={t.amount >= 0 ? "text-green-600" : "text-red-500"}>
+                  {t.amount >= 0 ? "+" : ""}{formatPoint(t.amount)}
+                </Td>
+                <Td>{formatPoint(t.balance_after)}</Td>
+                <Td className="text-gray-500">{t.memo ?? "-"}</Td>
+                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+              </tr>
+            ))}
           </Table>
         )}
       </Card>

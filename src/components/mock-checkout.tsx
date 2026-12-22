@@ -25,16 +25,16 @@ export function MockCheckout({
         {internal ? "예산 등록" : "테스트 결제"}
       </div>
       <h2 className="text-lg font-bold text-gray-900">{orderName}</h2>
-      <p className="mt-1 text-3xl font-extrabold text-accent-600">{formatKRW(amount)}</p>
+      <p className="mt-1 text-2xl font-extrabold sm:text-3xl text-accent-600">{formatKRW(amount)}</p>
       <p className="mt-2 text-xs text-gray-500">
         {internal ? "회사 광고 예산으로 등록합니다. 카드 결제는 일어나지 않습니다." : "데모용 결제입니다. 실제 금액이 청구되지 않습니다."}
       </p>
-      <div className="mt-5 flex gap-2">
-        <form action={confirmPaymentAction} className="flex-1">
+      <div className={internal ? "mt-5" : "mt-5 grid gap-2 min-[360px]:grid-cols-2"}>
+        <form action={confirmPaymentAction}>
           <input type="hidden" name="payment_id" value={paymentId} />
           <SubmitButton className="w-full">{internal ? "예산 등록하기" : "결제 성공"}</SubmitButton>
         </form>
-        {!internal && <form action={confirmPaymentAction} className="flex-1">
+        {!internal && <form action={confirmPaymentAction}>
           <input type="hidden" name="payment_id" value={paymentId} />
           <input type="hidden" name="force_fail" value="1" />
           <SubmitButton variant="outline" className="w-full">

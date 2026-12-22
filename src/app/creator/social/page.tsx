@@ -1,6 +1,6 @@
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, Field, Input, Select, Table, Th, Td, StatusBadge, EmptyState, LinkButton } from "@/components/ui";
+import { Card, PageHeader, Field, Input, Select, Table, Td, StatusBadge, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { SOCIAL_PLATFORM_LABELS, SOCIAL_PLATFORM_COLORS, ALL_SOCIAL_PLATFORMS } from "@/lib/schema";
 import { addSocialAction, deleteSocialAction } from "@/lib/actions/social-actions";
@@ -28,7 +28,7 @@ export default async function CreatorSocialPage() {
       <Card>
         <h2 className="mb-1 text-base font-bold">배포용 SNS 계정</h2>
         <p className="mb-3 text-sm text-gray-600">캠페인 영상을 배포하는 계정입니다. (YouTube · Instagram · TikTok · Facebook)</p>
-        <form action={addSocialAction} className="grid items-end gap-3 sm:grid-cols-4">
+        <form action={addSocialAction} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="플랫폼">
             <Select name="platform" defaultValue="youtube">
               {ALL_SOCIAL_PLATFORMS.map((p) => (
@@ -40,10 +40,10 @@ export default async function CreatorSocialPage() {
             <Input name="account_name" placeholder="@channel" required />
           </Field>
           <Field label="채널 URL">
-            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" placeholder="https://..." required />
+            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" inputMode="url" placeholder="https://..." required />
           </Field>
           <Field label="팔로워 수">
-            <Input type="number" name="follower_count" min={0} defaultValue={0} />
+            <Input type="number" inputMode="numeric" name="follower_count" min={0} defaultValue={0} />
           </Field>
           <SubmitButton size="sm">추가</SubmitButton>
         </form>
@@ -52,37 +52,32 @@ export default async function CreatorSocialPage() {
       {accounts.length === 0 ? (
         <EmptyState title="등록된 배포용 SNS 계정이 없습니다" />
       ) : (
-        <Table>
-          <thead>
-            <tr><Th>플랫폼</Th><Th>계정명</Th><Th>채널</Th><Th>팔로워</Th><Th>인증</Th><Th></Th></tr>
-          </thead>
-          <tbody>
-            {accounts.map((s) => (
-              <tr key={s.id}>
-                <Td>
-                  <span
-                    className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold"
-                    style={{
-                      color: SOCIAL_PLATFORM_COLORS[s.platform].color,
-                      background: SOCIAL_PLATFORM_COLORS[s.platform].bg,
-                    }}
-                  >
-                    {SOCIAL_PLATFORM_LABELS[s.platform]}
-                  </span>
-                </Td>
-                <Td>{s.account_name}</Td>
-                <Td><a href={s.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
-                <Td>{s.follower_count.toLocaleString("ko-KR")}</Td>
-                <Td><StatusBadge status={s.verified_status} /></Td>
-                <Td>
-                  <form action={deleteSocialAction}>
-                    <input type="hidden" name="id" value={s.id} />
-                    <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                  </form>
-                </Td>
-              </tr>
-            ))}
-          </tbody>
+        <Table columns={["플랫폼", "계정명", "채널", "팔로워", "인증", "관리"]}>
+          {accounts.map((s) => (
+            <tr key={s.id}>
+              <Td>
+                <span
+                  className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold"
+                  style={{
+                    color: SOCIAL_PLATFORM_COLORS[s.platform].color,
+                    background: SOCIAL_PLATFORM_COLORS[s.platform].bg,
+                  }}
+                >
+                  {SOCIAL_PLATFORM_LABELS[s.platform]}
+                </span>
+              </Td>
+              <Td>{s.account_name}</Td>
+              <Td><a href={s.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
+              <Td>{s.follower_count.toLocaleString("ko-KR")}</Td>
+              <Td><StatusBadge status={s.verified_status} /></Td>
+              <Td>
+                <form action={deleteSocialAction}>
+                  <input type="hidden" name="id" value={s.id} />
+                  <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
+                </form>
+              </Td>
+            </tr>
+          ))}
         </Table>
       )}
 
@@ -106,13 +101,13 @@ export default async function CreatorSocialPage() {
             <Input name="channel_name" placeholder="예: 영구의 꿀템방" required />
           </Field>
           <Field label="채널 URL">
-            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" placeholder="https://youtube.com/@..." required />
+            <Input type="url" pattern="https?://.+" title="http:// 또는 https://로 시작하는 주소" name="channel_url" inputMode="url" placeholder="https://youtube.com/@..." required />
           </Field>
           <Field label="핸들(@)">
             <Input name="channel_handle" placeholder="@honeytem" />
           </Field>
           <Field label="구독자 수">
-            <Input type="number" name="subscriber_count" min={0} defaultValue={0} />
+            <Input type="number" inputMode="numeric" name="subscriber_count" min={0} defaultValue={0} />
           </Field>
           <Field label="채널 주제/소개" className="sm:col-span-2 lg:col-span-4">
             <Input name="description" placeholder="예: 뷰티·생활 꿀템 리뷰 채널" />
@@ -124,28 +119,23 @@ export default async function CreatorSocialPage() {
       {channels.length === 0 ? (
         <EmptyState title="등록된 숏폼 운영 채널이 없습니다" description="쇼츠 커머스를 운영할 YouTube 채널을 등록하세요." />
       ) : (
-        <Table>
-          <thead>
-            <tr><Th>채널명</Th><Th>핸들</Th><Th>채널</Th><Th>구독자</Th><Th>주제</Th><Th>인증</Th><Th></Th></tr>
-          </thead>
-          <tbody>
-            {channels.map((c) => (
-              <tr key={c.id}>
-                <Td className="font-semibold text-gray-900">{c.channel_name}</Td>
-                <Td className="text-gray-500">{c.channel_handle ?? "-"}</Td>
-                <Td><a href={c.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
-                <Td>{c.subscriber_count.toLocaleString("ko-KR")}</Td>
-                <Td className="max-w-[200px] truncate text-gray-500">{c.description ?? "-"}</Td>
-                <Td><StatusBadge status={c.verified_status} /></Td>
-                <Td>
-                  <form action={deleteYoutubeChannelAction}>
-                    <input type="hidden" name="id" value={c.id} />
-                    <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                  </form>
-                </Td>
-              </tr>
-            ))}
-          </tbody>
+        <Table columns={["채널명", "핸들", "채널", "구독자", "주제", "인증", "관리"]}>
+          {channels.map((c) => (
+            <tr key={c.id}>
+              <Td className="font-semibold text-gray-900">{c.channel_name}</Td>
+              <Td className="text-gray-500">{c.channel_handle ?? "-"}</Td>
+              <Td><a href={c.channel_url} target="_blank" rel="noreferrer" className="text-accent-600 underline">바로가기</a></Td>
+              <Td>{c.subscriber_count.toLocaleString("ko-KR")}</Td>
+              <Td className="max-w-[200px] truncate text-gray-500">{c.description ?? "-"}</Td>
+              <Td><StatusBadge status={c.verified_status} /></Td>
+              <Td>
+                <form action={deleteYoutubeChannelAction}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
+                </form>
+              </Td>
+            </tr>
+          ))}
         </Table>
       )}
 

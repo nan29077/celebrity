@@ -4,13 +4,14 @@ import type { CustomRequestStatus } from "@/lib/schema";
 import { SubmitButton } from "@/components/form";
 import { linkedRequest } from "@/lib/custom-requests";
 import { approveCustomRequestAction, cancelCustomRequestAction, rejectCustomRequestAction } from "@/lib/actions/custom-request-actions";
-import { PageHeader, Card } from "@/components/ui";
+import { PageHeader, Card, StatCard } from "@/components/ui";
+import { AdminFilters } from "../filters";
 
 const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }> = {
   pending:     { label: "검토 중",  cls: "bg-accent-50 text-accent-700 border border-accent-200" },
   approved:    { label: "승인됨",   cls: "bg-blue-50 text-blue-700 border border-blue-200" },
   rejected:    { label: "반려됨",   cls: "bg-red-50 text-red-700 border border-red-200" },
-  in_progress: { label: "진행중",   cls: "bg-green-50 text-green-700 border border-green-200" },
+  in_progress: { label: "진행 중",   cls: "bg-green-50 text-green-700 border border-green-200" },
   completed:   { label: "완료",     cls: "bg-gray-100 text-gray-600 border border-gray-200" },
   cancelled:   { label: "취소됨",   cls: "bg-gray-100 text-gray-500 border border-gray-200" },
 };
@@ -20,7 +21,7 @@ const FILTER_OPTIONS = [
   { value: "pending", label: "검토 중" },
   { value: "approved",label: "승인됨" },
   { value: "rejected",label: "반려됨" },
-  { value: "in_progress", label: "진행중" },
+  { value: "in_progress", label: "진행 중" },
   { value: "completed",   label: "완료" },
 ];
 
@@ -50,42 +51,17 @@ export default async function AdminCustomRequestsPage(
         description="구매자가 제출한 맞춤 영상 제작 의뢰를 검토하고 승인/반려하세요"
       />
 
-      {/* 통계 카드 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { k: "pending",     label: "검토 대기", color: "text-accent-700" },
-          { k: "approved",    label: "승인",       color: "text-blue-700" },
-          { k: "in_progress", label: "진행중",     color: "text-green-700" },
-          { k: "completed",   label: "완료",       color: "text-gray-500" },
-        ].map(({ k, label, color }) => (
-          <div key={k} className="rounded-xl border border-gray-200 bg-white p-4 text-center">
-            <div className={`text-2xl font-extrabold ${color}`}>{counts[k] ?? 0}</div>
-            <div className="mt-0.5 text-xs text-gray-500">{label}</div>
-          </div>
-        ))}
+        <StatCard label="검토 대기" value={(counts.pending ?? 0) + "건"} accent="pink" />
+        <StatCard label="승인" value={(counts.approved ?? 0) + "건"} />
+        <StatCard label="진행 중" value={(counts.in_progress ?? 0) + "건"} accent="yellow" />
+        <StatCard label="완료" value={(counts.completed ?? 0) + "건"} accent="gray" />
       </div>
 
-      {/* 필터 탭 */}
-      <div className="flex gap-1 flex-wrap">
-        {FILTER_OPTIONS.map((opt) => (
-          <a
-            key={opt.value}
-            href={opt.value === "all" ? "/admin/custom-requests" : `/admin/custom-requests?filter=${opt.value}`}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              filter === opt.value
-                ? "bg-accent-600 text-white"
-                : "border border-gray-200 text-gray-500 hover:border-gray-500"
-            }`}
-          >
-            {opt.label}
-            {counts[opt.value] !== undefined && counts[opt.value] > 0 && (
-              <span className={`rounded-full px-1.5 py-0.5 text-xs ${
-                filter === opt.value ? "bg-accent-700 text-white" : "bg-gray-100 text-gray-600"
-              }`}>{counts[opt.value]}</span>
-            )}
-          </a>
-        ))}
-      </div>
+      <AdminFilters label="의뢰 상태" options={FILTER_OPTIONS.map(({ value, label }) => ({
+        label, count: counts[value] ?? 0, active: filter === value,
+        href: value === "all" ? "/admin/custom-requests" : `/admin/custom-requests?filter=${value}`,
+      }))} />
 
       {/* 의뢰 목록 */}
       {all.length === 0 ? (
@@ -156,12 +132,12 @@ export default async function AdminCustomRequestsPage(
 
                 {/* 액션 버튼 (검토 중인 경우만) */}
                 {req.status === "pending" && (
-                  <div className="mt-4 flex gap-2 pt-3 border-t border-gray-200">
+                  <div className="mt-4 flex flex-wrap gap-2 pt-3 border-t border-gray-200">
                     <form action={async () => {
                       "use server";
                       await rejectCustomRequestAction(req.id);
                     }}>
-                      <button type="submit" className="rounded-xl border border-red-400/30 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition">
+                      <button type="submit" className="min-h-11 rounded-full border border-red-400/30 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 transition">
                         반려
                       </button>
                     </form>
@@ -169,7 +145,7 @@ export default async function AdminCustomRequestsPage(
                       "use server";
                       await approveCustomRequestAction(req.id);
                     }}>
-                      <button type="submit" className="rounded-xl bg-accent-600 px-4 py-2 text-xs font-bold text-white hover:bg-accent-700 transition">
+                      <button type="submit" className="brand-primary min-h-11 px-4 py-2 text-sm font-bold">
                         승인하고 공개
                       </button>
                     </form>

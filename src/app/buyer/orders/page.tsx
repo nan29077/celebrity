@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { MediaImage } from "@/components/media-image";
 import { SubmitButton } from "@/components/form";
-import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { updateMyOrderAction } from "@/lib/actions/order-actions";
 import { requireBuyer } from "@/lib/auth";
 import { formatDateTime } from "@/lib/date";
@@ -17,17 +16,17 @@ export default async function BuyerOrdersPage() {
   const user = await requireBuyer();
   const orders = getDb().product_orders.filter((o) => o.buyer_id === user.id).sort((a, b) => b.ordered_at.localeCompare(a.ordered_at));
   return (
-    <section className="max-w-3xl">
+    <section>
       <PageHeader title="상품 주문 내역" description="라이브 방송에서 구매한 상품과 배송 상태를 확인하세요." />
       {orders.length === 0 ? (
-        <EmptyState title="주문한 상품이 없습니다" action={<Link href="/live-market" className="text-sm font-semibold text-accent-700">라이브 마켓 보기</Link>} />
+        <EmptyState title="주문한 상품이 없습니다" action={<LinkButton href="/live-market">라이브 마켓 보기</LinkButton>} />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 xl:grid-cols-2">
           {orders.map((o) => (
-            <article key={o.id} className="flex gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-              <MediaImage product src={o.product_image} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+            <article key={o.id} className="ws-card flex gap-3 border border-gray-200 bg-white p-4 sm:gap-4 sm:p-5">
+              <MediaImage product src={o.product_image} alt="" className="h-16 w-16 shrink-0 sm:h-20 sm:w-20 rounded-xl object-cover" />
               <div className="min-w-0 flex-1 text-sm">
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between">
                   <h2 className="font-semibold text-gray-900">{o.product_name}</h2>
                   <Badge tone={tone[o.status]}>{ORDER_STATUS_LABELS[o.status]}</Badge>
                 </div>
@@ -39,7 +38,7 @@ export default async function BuyerOrdersPage() {
                   <form action={updateMyOrderAction} className="mt-3">
                     <input type="hidden" name="order_id" value={o.id} />
                     <input type="hidden" name="status" value={o.status === "paid" ? "cancelled" : "delivered"} />
-                    <SubmitButton size="sm" variant="outline">{o.status === "paid" ? "주문 취소" : "받았어요"}</SubmitButton>
+                    <SubmitButton size="sm" variant="outline" className="max-sm:w-full">{o.status === "paid" ? "주문 취소" : "받았어요"}</SubmitButton>
                   </form>
                 )}
               </div>

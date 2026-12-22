@@ -6,7 +6,9 @@ import { themes } from "@/app/tower-data";
 const Building = createContext(themes[0]);
 export const useBuilding = () => useContext(Building);
 
-export function BuildingTheme({ theme, className, children }: { theme?: string; className: string; children: React.ReactNode }) {
+export function BuildingTheme({ theme, className, children, room }: {
+  theme?: string; className: string; children: React.ReactNode; room?: string;
+}) {
   const [id, setId] = useState(theme);
   useEffect(() => {
     try { setId(localStorage.getItem("celebrity.tower.theme") || theme); } catch {}
@@ -15,6 +17,7 @@ export function BuildingTheme({ theme, className, children }: { theme?: string; 
   const style = {
     "--building-bg": "url(/building/" + chosen.id + "/wide.webp)",
     "--building-tint": chosen.tint,
+    "--room-art": room ? `url(/building/${chosen.id}/${room}.webp)` : undefined,
   } as CSSProperties;
   return (
     <Building.Provider value={chosen}>

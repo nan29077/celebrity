@@ -1,6 +1,6 @@
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, StatCard, Badge, Table, Th, Td, EmptyState } from "@/components/ui";
+import { PageHeader, Card, StatCard, Badge, Table, Td, EmptyState } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { mergeRewards } from "@/lib/queries";
 import { IconUsers, IconZap, IconClock } from "@/components/icons";
@@ -120,55 +120,44 @@ export default async function CreatorReferralsPage() {
           )}
         </h2>
         {rows.length > 0 ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>가입일</Th>
-                <Th>이름</Th>
-                <Th>역할</Th>
-                <Th>수당 금액</Th>
-                <Th>수당 상태</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ rel, referee, reward }) => (
-                <tr key={rel.id}>
-                  <Td>{formatDate(rel.created_at)}</Td>
-                  <Td>
-                    <div className="font-semibold text-gray-900">
-                      {referee?.name ?? "알 수 없음"}
-                    </div>
-                    <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
-                  </Td>
-                  <Td>
-                    <span className="text-sm text-gray-600">
-                      {referee ? ROLE_LABELS[referee.role] : "-"}
+          <Table columns={["가입일", "이름", "역할", "수당 금액", "수당 상태"]}>
+            {rows.map(({ rel, referee, reward }) => (
+              <tr key={rel.id}>
+                <Td>{formatDate(rel.created_at)}</Td>
+                <Td>
+                  <div className="font-semibold text-gray-900">
+                    {referee?.name ?? "알 수 없음"}
+                  </div>
+                  <div className="text-xs text-gray-500">{referee?.email ?? ""}</div>
+                </Td>
+                <Td>
+                  <span className="text-sm text-gray-600">
+                    {referee ? ROLE_LABELS[referee.role] : "-"}
+                  </span>
+                </Td>
+                <Td>
+                  {reward ? (
+                    <span className="font-bold text-green-700">
+                      {formatKRW(reward.amount)}
                     </span>
-                  </Td>
-                  <Td>
-                    {reward ? (
-                      <span className="font-bold text-green-700">
-                        {formatKRW(reward.amount)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-gray-500">수당 없음</span>
-                    )}
-                  </Td>
-                  <Td>
-                    {reward ? (
-                      <Badge tone={REWARD_STATUS_TONES[reward.status] ?? "gray"}>
-                        {REWARD_STATUS_LABELS[reward.status] ?? reward.status}
-                      </Badge>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-                        <IconClock size={11} />
-                        -
-                      </span>
-                    )}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
+                  ) : (
+                    <span className="text-xs text-gray-500">수당 없음</span>
+                  )}
+                </Td>
+                <Td>
+                  {reward ? (
+                    <Badge tone={REWARD_STATUS_TONES[reward.status] ?? "gray"}>
+                      {REWARD_STATUS_LABELS[reward.status] ?? reward.status}
+                    </Badge>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+                      <IconClock size={11} />
+                      -
+                    </span>
+                  )}
+                </Td>
+              </tr>
+            ))}
           </Table>
         ) : (
           <EmptyState

@@ -40,8 +40,8 @@ export function CreatorSettingsForms({
           <Field label="닉네임" hint="비워두면 실제 이름으로 표시됩니다. (최대 20자)">
             <Input name="nickname" defaultValue={nickname} maxLength={20} placeholder="예: 영상장인" />
           </Field>
-          <div className="flex items-center gap-3">
-            <SubmitButton>닉네임 저장</SubmitButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <SubmitButton className="max-sm:w-full">닉네임 저장</SubmitButton>
             <FormMessage state={nickState} />
           </div>
         </form>
@@ -61,8 +61,8 @@ export function CreatorSettingsForms({
           <Field label="새 비밀번호 확인" required>
             <Input type="password" name="confirm_password" autoComplete="new-password" />
           </Field>
-          <div className="flex items-center gap-3">
-            <SubmitButton>비밀번호 변경</SubmitButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <SubmitButton className="max-sm:w-full">비밀번호 변경</SubmitButton>
             <FormMessage state={pwState} />
           </div>
         </form>
@@ -74,27 +74,27 @@ export function CreatorSettingsForms({
         <p className="mt-1 mb-4 text-sm text-gray-500">실제 이름은 본인만 이 화면에서 확인할 수 있습니다.</p>
         <dl className="space-y-3 text-sm">
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">실제 이름</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">실제 이름</dt>
             <dd className="text-gray-900">{name}</dd>
           </div>
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">표시 이름</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">표시 이름</dt>
             <dd className="text-gray-900">{displayPreview} <span className="text-gray-500">({roleLabel})</span></dd>
           </div>
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">이메일</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">이메일</dt>
             <dd className="text-gray-900">{email}</dd>
           </div>
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">전화번호</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">전화번호</dt>
             <dd className="text-gray-900">{phone ?? "미등록"}</dd>
           </div>
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">추천 코드</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">추천 코드</dt>
             <dd className="font-mono font-bold text-accent-600">{referralCode}</dd>
           </div>
           <div className="flex gap-4">
-            <dt className="w-28 shrink-0 font-medium text-gray-500">가입일</dt>
+            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">가입일</dt>
             <dd className="text-gray-500">{joinedAt}</dd>
           </div>
         </dl>

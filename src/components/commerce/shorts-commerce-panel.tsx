@@ -223,7 +223,7 @@ export function ShortsCommercePanel({
               <h3 className="text-sm font-bold text-gray-800">
                 추천 상품 <span className="text-gray-500">({selected.length}개 선택됨)</span>
               </h3>
-              <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-semibold text-accent-600">
+              <button type="button" onClick={() => setShowAll((v) => !v)} className="min-h-11 text-sm font-semibold text-accent-700">
                 {showAll ? "추천만 보기" : "전체 상품에서 찾기"}
               </button>
             </div>

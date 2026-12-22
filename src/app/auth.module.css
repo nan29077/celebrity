@@ -1,22 +1,21 @@
 .backdrop {
-  min-height: 100svh; display: grid; place-items: center; padding: 32px 18px;
-  background: linear-gradient(105deg,#fff3f8de,#fff9f7ce), var(--building-bg) center center / cover;
-  color: #2b222d; letter-spacing: -.024em;
+  min-height: 100dvh; display: grid; grid-template-columns: minmax(0,1fr); place-items: center; padding: 32px 18px;
+  background: linear-gradient(105deg,color-mix(in srgb,var(--building-tint) 84%,transparent),#fffc), var(--building-bg) center center / cover;
+  color: var(--ink); letter-spacing: -.028em; word-break: keep-all; overflow-wrap: anywhere;
 }
 .card { min-width:0; width: min(465px,100%); background: #fff; padding: 34px 38px; border-radius: 26px; box-shadow: 0 20px 80px #74355520; }
 .logo { display: block; text-align: center; font-size: 26px; }
 .card h1 { font-size: 23px; font-weight: 780; margin: 24px 0 16px; letter-spacing: -.043em; }
-.form { display: grid; gap: 15px; }
+.form { display: grid; grid-template-columns: minmax(0,1fr); gap: 15px; }
 .form label, .form legend { font-size: 14px; font-weight: 630; display: block; }
-.form input, .form select { display: block; width: 100%; border: 1px solid #e3dfe2; background: white; border-radius: 11px; padding: 0 13px; height: 46px; font-weight: 470; margin-top: 6px; font-size: 15px; }
-.form input:focus, .form select:focus { border-color: #ec4070; outline: 3px solid #fff0f4; }
-.form .submit { margin-top: 4px; width: 100%; height: 49px; background: linear-gradient(110deg,#ff596e,#f32c68); color: white; font-size: 16px; font-weight: 700; border-radius: 13px; }
-.form .submit:hover { filter: brightness(.94); }
+.form input:not([type=hidden]), .form select { display: block; width: 100%; border: 1px solid #e3dfe2; background: white; border-radius: 11px; padding: 0 13px; height: 46px; font-weight: 470; margin-top: 6px; font-size: 15px; }
+.form input:focus, .form select:focus { border-color: var(--rose); outline: 3px solid #fff0f4; }
+.form .submit { margin-top: 4px; width: 100%; min-height: 49px; font-size: 16px; }
 .password { position: relative; }
-.password input { padding-right: 44px; }
+.password input:not([type=hidden]) { padding-right: 46px; }
 .password button { position: absolute; bottom: 0; right: 0; height: 46px; width: 46px; display: grid; place-items: center; color: #887c83; }
 .link { margin-top: 18px; text-align: center; color: #776d76; font-size: 14px; }
-.link a { margin-left: 6px; font-weight: 690; color: #dc275b; }
+.link a { padding: 12px 5px; font-weight: 690; color: #dc275b; }
 .demo { border-top: 1px solid #ede6ec; margin-top: 24px; padding-top: 22px; }
 .demo h2 { font-size: 16px; display: flex; align-items: center; gap: 9px; font-weight: 730; margin-bottom: 13px; }
 .demo h2 span { color: #cb2350; background: #fff0f4; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
@@ -27,12 +26,15 @@
 .demo button svg:last-child { color: #948994; margin-left: auto; }
 .demo button:hover, .tabs button:is(:hover,[aria-pressed=true]) { border-color: #ef3865; color: #d82356; background: #fff2f5; }
 .tabs { gap: 6px; margin: 7px 0; }
-.tabs button { justify-content: center; padding: 10px 0; }
+.tabs button { justify-content: center; padding: 10px 0; min-height: 44px; border-radius: 99px; }
 .form fieldset p { color: #776875; font-size: 13px; }
 @media(max-width:500px) {
-  .backdrop { padding: 16px 12px; }
-  .card { padding: 26px 20px; }
+  .backdrop { padding: 16px 12px max(16px,env(safe-area-inset-bottom)); }
+  .card { padding: 26px 20px; border-radius: 22px; }
+  .card h1 { font-size: 22px; line-height: 1.35; }
   .demo button { gap: 6px; padding: 12px 8px; font-size: 13px; }
   .demo button svg:last-child { display: none; }
-  .form input, .form select { font-size: 16px; }
+}
+@media (max-width: 1023px), (pointer: coarse) {
+  .form input:not([type=hidden]), .form select { font-size: 16px; }
 }

@@ -70,15 +70,15 @@ export function ShortsMarketFooter({ settings }: Props) {
   } = settings;
 
   return (
-    <footer className="border-t border-gray-200 bg-white py-10 mt-4">
-      <div className="mx-auto max-w-[1600px] px-4">
+    <footer className="border-t border-gray-200 bg-white py-6 sm:py-9">
+      <div className="market-wrap">
         {/* 상단: 로고 + 소셜 링크 */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <span className="text-lg font-black tracking-tight select-none">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <Link href="/" className="text-xl">
             <Brand />
-          </span>
+          </Link>
           {social_links.length > 0 && (
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {social_links.map((link, i) => (
                 <a
                   key={i}
@@ -86,7 +86,7 @@ export function ShortsMarketFooter({ settings }: Props) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={link.label}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-accent-400/40 hover:text-accent-700"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 text-gray-500 transition hover:border-accent-400/40 hover:text-accent-700"
                 >
                   <SocialIcon platform={link.platform} />
                 </a>
@@ -138,9 +138,9 @@ export function ShortsMarketFooter({ settings }: Props) {
         </div>}
 
         {/* 저작권 + 약관 */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <p className="text-gray-500">{copyright}</p>
-          <Link href="/terms" className="text-gray-500 transition hover:text-accent-700">서비스 이용약관</Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center text-gray-500 transition hover:text-accent-700">서비스 이용약관</Link>
         </div>
       </div>
     </footer>

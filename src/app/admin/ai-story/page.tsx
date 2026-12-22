@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { Card, Badge } from "@/components/ui";
+import { Card, Badge, PageHeader, StatCard } from "@/components/ui";
 import { IconPenLine, IconUsers, IconClock, IconCheckCircle, IconInfo } from "@/components/icons";
 import { defaultAiStorySettings } from "@/lib/seed";
 import { AiStorySettingsForm } from "@/components/commerce/ai-story-settings-form";
@@ -19,40 +19,24 @@ export default async function AdminAiStoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* 헤더 */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100">
-          <IconPenLine size={20} className="text-purple-600" />
-        </div>
-        <div>
-          <h1 className="text-xl font-bold text-gray-900">AI스토리 연동 관리</h1>
-          <p className="text-sm text-gray-500">AI스토리에서 들어오는 동화 제작 의뢰를 연동·관리합니다.</p>
-        </div>
-      </div>
+      <PageHeader title="AI스토리 연동 관리" description="AI스토리에서 들어오는 동화 제작 의뢰를 관리합니다." />
 
       {/* 연동 상태 */}
-      <Card className={configured ? "border-green-200 bg-green-50" : "border-brand-yellow/40 bg-brand-yellow/5"}>
-        <p className="flex items-center gap-2 text-sm text-gray-700">
+      <Card className={configured ? "border-green-200 bg-green-50" : "border-accent-100 bg-accent-50"}>
+        <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
           {configured
             ? <IconCheckCircle size={16} className="text-green-600" />
             : <IconInfo size={16} className="text-accent-600" />}
-          연동 상태: <b>{configured ? "실제 연동 활성화" : "연동 준비 중 (미리보기)"}</b>
-          {!configured && " — API 키를 입력하기 전까지는 준비 상태로 동작합니다."}
+          {configured ? "실제 연동 활성화" : "연동 준비 중 (미리보기)"}
         </p>
+        {!configured && <p className="mt-1 pl-6 text-sm text-gray-600">API 키를 입력하기 전까지는 준비 상태로 동작합니다.</p>}
       </Card>
 
       {/* 요약 카드 */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: "동화 의뢰", value: stories.length, cls: "text-purple-600" },
-          { label: "진행 중", value: inProgress, cls: "text-blue-600" },
-          { label: "완료", value: completed, cls: "text-green-600" },
-        ].map((item) => (
-          <div key={item.label} className="rounded-2xl border border-gray-200 bg-white p-4">
-            <p className="text-xs text-gray-500">{item.label}</p>
-            <p className={`mt-1 text-2xl font-bold ${item.cls}`}>{item.value}건</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        <StatCard label="동화 의뢰" value={stories.length + "건"} accent="pink" />
+        <StatCard label="진행 중" value={inProgress + "건"} accent="yellow" />
+        <StatCard label="완료" value={completed + "건"} accent="gray" />
       </div>
 
       {/* 연동 설정 */}

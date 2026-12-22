@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { FormMessage, SubmitButton, initialActionState, keepInput } from "@/components/form";
+import { Dialog } from "@/components/ui/dialog";
 import { MediaImage } from "@/components/media-image";
 import { Input, Label, Select } from "@/components/ui";
 import { buyLiveProductAction } from "@/lib/actions/order-actions";
@@ -31,12 +32,6 @@ export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }:
   const amount = product.price * quantity;
   const shipping = shippingFee(product, amount);
   const total = amount + shipping;
-
-  useEffect(() => {
-    const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [onClose]);
 
   function body() {
     if (state.ok) return (
@@ -83,11 +78,11 @@ export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }:
             <Label htmlFor="zipcode" required>우편번호</Label>
             <Input id="zipcode" name="zipcode" inputMode="numeric" pattern="\d{5}" maxLength={5} placeholder="5자리" autoComplete="postal-code" required />
           </div>
-          <div>
+          <div className="col-span-2 min-[430px]:col-span-1">
             <Label htmlFor="name" required>받는 분</Label>
             <Input id="name" name="name" defaultValue={buyer.name} maxLength={40} autoComplete="name" required />
           </div>
-          <div>
+          <div className="col-span-2 min-[430px]:col-span-1">
             <Label htmlFor="phone" required>연락처</Label>
             <Input id="phone" name="phone" type="tel" defaultValue={buyer.phone} maxLength={14} placeholder="010-0000-0000" autoComplete="tel" required />
           </div>
@@ -115,27 +110,21 @@ export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }:
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="상품 구매" onClick={(e) => e.stopPropagation()}
-        className="flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="overflow-y-auto p-5">
-          <div className="mb-4 flex gap-4">
-            <MediaImage product src={product.main_image_url} alt={product.name} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold leading-snug text-gray-900">{product.name}</p>
-              <p className="mt-1 line-clamp-2 text-xs text-gray-500">{product.summary}</p>
-              <p className="mt-2">
-                {product.retail_price > product.price && <span className="mr-1 text-xs text-gray-500 line-through">{won(product.retail_price)}</span>}
-                <span className="text-base font-extrabold text-accent-600">{won(product.price)}</span>
-              </p>
-            </div>
-          </div>
-          {body()}
+    <Dialog className="sm:max-w-md" label="상품 구매" onClose={onClose}>
+      <div className="mb-4 flex gap-4">
+        <MediaImage product src={product.main_image_url} alt={product.name} className="h-20 w-20 shrink-0 rounded-xl object-cover" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-bold leading-snug text-gray-900">{product.name}</p>
+          <p className="mt-1 line-clamp-2 text-xs text-gray-500">{product.summary}</p>
+          <p className="mt-2">
+            {product.retail_price > product.price && <span className="mr-1 text-xs text-gray-500 line-through">{won(product.retail_price)}</span>}
+            <span className="text-base font-extrabold text-accent-600">{won(product.price)}</span>
+          </p>
         </div>
-        <button type="button" onClick={onClose} className="shrink-0 border-t border-gray-100 py-3 text-sm text-gray-500 transition hover:text-gray-700">닫기</button>
       </div>
-    </div>
+      {body()}
+    </Dialog>
   );
 }
 
-const button = "mt-4 block w-full rounded-xl bg-accent-600 py-3 text-center text-sm font-bold text-white transition hover:bg-accent-700";
+const button = "brand-primary mt-4 w-full";

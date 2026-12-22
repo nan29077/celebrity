@@ -17,6 +17,14 @@ const tabs: Record<string, string> = {
   "/buyer/purchases": "구매 내역", "/buyer/custom-requests": "제작 의뢰", "/buyer/wishlist": "찜",
 };
 
+// 같은 업무는 세 계정에서 같은 빌딩 층의 그림을 사용한다.
+const rooms: Record<string, string> = {
+  campaigns: "coupons", videos: "commerce", "shorts-market": "commerce", purchases: "commerce",
+  "custom-requests": "consult", requests: "consult", inquiries: "consult", "ai-story": "stories",
+  "live-commerce": "studio", "shorts-commerce": "sellers", products: "sellers",
+  referrals: "rooftop", members: "rooftop", "service-payments": "consult", "service-payment": "consult",
+};
+
 function MenuIcon({ name }: { name: string }) {
   if (name === "IconHeart") return <Heart size={19} />;
   if (name === "IconMessageSquare") return <MessageSquare size={19} />;
@@ -32,6 +40,7 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
 }) {
   const room = nav[0].href.startsWith("/admin") ? "about" : nav[0].href.startsWith("/buyer") ? "commerce" : "studio";
   const pathname = usePathname();
+  const section = pathname.split("/")[2];
   const drawer = useRef<HTMLDialogElement>(null);
   const finder = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState("");
@@ -42,6 +51,10 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
   function close() {
     drawer.current?.close();
     finder.current?.close();
+  }
+  function openMenu() {
+    drawer.current?.showModal();
+    drawer.current?.querySelector<HTMLElement>("[aria-current]")?.scrollIntoView({ block: "nearest" });
   }
   useEffect(() => {
     close();
@@ -88,18 +101,18 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
   }
 
   return (
-    <BuildingTheme theme={theme} className="workspace">
+    <BuildingTheme theme={theme} room={rooms[section] ?? room} className="workspace">
       <aside className="ws-side">{sidebar(false)}</aside>
       <div className="min-w-0 flex-1">
         <header className="ws-head">
           <div className="ws-crumb"><Link href={nav[0].href}>{roleLabel}</Link><ChevronRight size={14} />{current?.label}</div>
           <Link href="/" className="ws-mobile-logo"><Brand /></Link>
-          <button onClick={() => finder.current?.showModal()} className="ws-find" aria-label="메뉴 검색">
+          <button onClick={() => finder.current?.showModal()} className="ws-find" aria-label="메뉴 검색" aria-haspopup="dialog">
             <Search size={18} /><span>메뉴 검색</span><kbd>Ctrl K</kbd>
           </button>
           <Link href="/" className="ws-home" aria-label="메인으로" title="메인으로"><House size={20} /></Link>
           <div className="ws-person"><b><RoomArtwork room={room} /></b><span>{userName}</span></div>
-          <button className="ws-open" onClick={() => drawer.current?.showModal()} aria-label="메뉴 열기"><Menu /></button>
+          <button className="ws-open" onClick={openMenu} aria-haspopup="dialog" aria-label="메뉴 열기"><Menu /></button>
         </header>
         <main className="ws-content">{children}</main>
       </div>
@@ -109,7 +122,9 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
             <MenuIcon name={item.icon} />{tabs[item.href] ?? "대시보드"}
           </Link>
         )}
-        <button onClick={() => drawer.current?.showModal()}><Menu size={20} />전체 메뉴</button>
+        <button onClick={openMenu} aria-haspopup="dialog" aria-current={current && !tabs[current.href] && current !== nav[0] ? "location" : undefined}>
+          <Menu size={20} />전체 메뉴
+        </button>
       </nav>
       <dialog className="ws-drawer" aria-label="전체 메뉴" ref={drawer} onClick={e => { if (e.target === e.currentTarget) close(); }}>
         <div>{sidebar(true)}</div>

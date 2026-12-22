@@ -4,16 +4,51 @@
 
 :root {
   color-scheme: light;
+  --ink: #251f2a;
+  --rose: #ee3569;
+  --button: linear-gradient(110deg,#ff596e,#f32c68);
+  --rule: #ece7ec;
+  --muted: #706775;
+  --canvas: #faf8fa;
+  --gutter: max(5.6vw, (100vw - 1460px)/2);
 }
+@media (max-width: 1200px) { :root { --gutter: 4vw; } }
+@media (max-width: 760px) { :root { --gutter: 5vw; } }
 
-html { background:#f9f8fb; }
+html { background:var(--canvas); }
 
 body {
   background-color: transparent;
-  color: #1f2937;
+  color: var(--ink);
+  accent-color: var(--rose);
   -webkit-font-smoothing: antialiased;
-  /* 모바일 가로 스크롤 방지 */
-  overflow-x: hidden;
+}
+
+/* 메인 빌딩, 마켓, 계정 화면의 공통 조작 스타일 */
+:where(a, button, summary) { touch-action: manipulation; }
+:where(a, button, summary):focus-visible { outline: 3px solid #bd195f; outline-offset: 3px; }
+:where(input, select, textarea, fieldset) { min-width: 0; max-width: 100%; }
+html:has(dialog[open]) { overflow: hidden; }
+.brand-primary {
+  color: white;
+  background: var(--button);
+  border-radius: 999px;
+  box-shadow: 0 5px 16px #fa3c6926;
+  font-weight: 700;
+}
+.brand-primary:is(a,button):hover { filter: brightness(.95); box-shadow: 0 6px 18px #d41b5530; }
+@media (max-width: 1023px), (pointer: coarse) {
+  body :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color]), textarea, select) {
+    font-size: max(16px,1em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 /* 숫자/표 가독성 */
@@ -64,24 +99,71 @@ body { font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
 }
 .celebrity-brand img { width: 1.54em; height: 1.54em; }
 
-.market-intro {
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  background:var(--building-tint);
+/* 표가 들어간 영역의 너비를 기준으로 행을 세로 목록으로 전환한다.
+   대시보드의 분할 화면과 작은 대화상자에도 동일한 기준이 적용된다. */
+:is(.overflow-x-auto, .guide-table):has(> .ws-records) {
+  container: records / inline-size;
+  min-width: 0;
 }
-.market-intro::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  background:var(--building-bg) center / cover;
-  opacity:.48;
-  mask-image:linear-gradient(90deg,transparent 30%,black);
+.ws-records td.truncate .ws-value { overflow: hidden; text-overflow: ellipsis; }
+@container records (min-width: 961px) {
+  .ws-records:has(th:nth-child(8)) :is(th, td) {
+    padding-inline: clamp(6px, 3cqi - 25px, 16px);
+  }
 }
-.market-intro:has(form)::before {
-  mask-image:linear-gradient(90deg,black,transparent 39% 61%,black);
-}
-@media(max-width:640px) {
-  .market-intro::before { opacity:.22; }
+@container records (max-width: 960px) {
+  :is(.ws-content,.guide-table) table.ws-records {
+    display: block;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ws-records thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ws-records tbody { display: block; }
+  .ws-records tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: clamp(14px, 4cqi, 20px);
+    border: 0;
+    background: white;
+  }
+  .ws-records tbody tr + tr { border-top: 1px solid var(--rule); }
+  :is(.ws-content, .guide-table) .ws-records tbody tr > :is(td,th) {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    display: block;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  :is(.ws-content, .guide-table) .ws-records tbody tr > th { text-align: left; font-size: 16px; }
+  .ws-records td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 12px;
+    color: var(--muted);
+    font: 550 13px/21px Pretendard, sans-serif;
+  }
+  .ws-records td .ws-value { display: flow-root; min-width: 0; }
+  .ws-records :is(.truncate, .truncate .ws-value) { overflow: visible; white-space: normal; max-width: none; }
+  .ws-records .ws-value > .flex { justify-content: flex-end; align-items: center; }
+  .ws-records .ws-value > .flex-col { align-items: flex-end; }
+  .ws-records td:has(form) > .ws-value { clear: both; }
+  .ws-records .ws-value:has(form) > .flex { flex-wrap: wrap; gap: 6px; }
+  .ws-records td:has(form) { display: flow-root; }
+  .ws-records td:has(form)::before { margin-top: 10px; }
+  .ws-records td:has(form) .ws-value:not(:has(input:not([type=hidden]))) { clear: none; }
+  .ws-records td:has(form input:not([type=hidden]))::before { margin-block: 0 8px; }
+  .ws-records form :is(select,input:not([type=hidden])) { flex: 1 1 8rem; width: 100%; min-height: 44px; }
+  .ws-records td[colspan] { text-align: center; }
 }

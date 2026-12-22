@@ -1,28 +1,12 @@
 .site {
-  --ink: #251f2a;
-  --rose: #ee3569;
-  --button: linear-gradient(110deg,#ff596e,#f32c68);
-  --gutter: max(5.6vw, (100vw - 1460px)/2);
+  overflow-wrap: anywhere;
   color: var(--ink);
   background: white;
   letter-spacing: -.028em;
   word-break: keep-all;
 }
 .site button, .site a { touch-action: manipulation; transition: color .18s, background .18s, transform .18s, box-shadow .18s; }
-.site :focus-visible { outline: 3px solid #bd195f; outline-offset: 3px; }
-.header { background: #fff; position: relative; z-index: 3; box-shadow: 0 1px 0 #482d3110; }
-.bar { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gutter); height: clamp(74px,5.65vw,88px); }
-.logo { font-size: clamp(24px,1.9vw,31px); }
-.bar nav, .account { display: flex; align-items: center; font-size: clamp(15px,1.12vw,17px); font-weight: 630; }
-.bar nav { gap: clamp(22px,3vw,54px); height: 100%; }
-.bar nav a { display: flex; height: 100%; align-items: center; position: relative; }
-.bar nav a[aria-current], .bar nav a:hover, .account a:first-child:hover, .account button:hover, .footer a:hover { color: var(--rose); }
-.bar nav a[aria-current]::after { content: ""; position: absolute; bottom: 0; height: 3px; background: var(--rose); inset-inline: -4px; border-radius: 3px 3px 0 0; }
-.bar nav i { width: 6px; height: 6px; background: #ff4465; position: absolute; top: calc(50% - 12px); right: -8px; border-radius: 50%; }
-.account { gap: 24px; font-size: 15px; }
-.account a:nth-child(2) { display: inline-flex; align-items: center; height: 42px; padding: 0 23px; background: var(--ink); color: white; border-radius: 40px; }
-.account a:nth-child(2):hover { background: var(--rose); }
-.menu { display: none; }
+.footer a:hover { color: var(--rose); }
 .announcement { text-align: center; padding: 10px; background: #fff0f5; color: #97274c; font-weight: 600; }
 .hero {
   --height: clamp(535px,min(46vw,71svh),810px);
@@ -102,11 +86,10 @@
 .footer { display: flex; gap: 24px; font-size: 14px; color: #685f66; align-items: center; padding: 40px var(--gutter); }
 .footer a:first-child { font-size: 21px; }
 .footer span:nth-child(2) { margin-right: auto; }
-.detail { width: min(450px,92vw); max-height: 92svh; margin: auto; border-radius: 26px; color: inherit; outline: none; }
+.detail { width: min(450px,92vw); max-height: 92dvh; overscroll-behavior: contain; margin: auto; border-radius: 26px; color: inherit; outline: none; }
 .detail::backdrop { background: #24182687; backdrop-filter: blur(5px); }
-:global(body):has(.detail[open]) { overflow: hidden; }
 .detail article > img { width: 100%; height: min(31svh,248px); object-fit: cover; object-position: 50% 42%; }
-.close { position: absolute; right: 16px; top: 16px; border-radius: 50%; background: #fffffff2; width: 38px; height: 38px; display: grid; place-items: center; }
+.close { position: absolute; right: 16px; top: 16px; border-radius: 50%; background: #fffffff2; width: 44px; height: 44px; display: grid; place-items: center; }
 .info { padding: 28px 30px 18px; }
 .info .kicker { font-size: 14px; letter-spacing: -.015em; gap: 8px; }
 .info .kicker::before { width: 18px; }
@@ -114,7 +97,7 @@
 .info h2 + p { color: #69606a; font-size: 16px; line-height: 1.65; }
 .info .primary { width: 100%; margin: 24px 0 16px; height: 50px; font-size: 16px; }
 .steps { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #807781; }
-.steps button { display: flex; align-items: center; gap: 6px; padding-block: 8px; font-weight: 650; color: #473948; }
+.steps button { display: flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 650; color: #473948; }
 .steps button:hover { color: var(--rose); }
 @media (min-width: 1201px) and (max-height: 810px) {
   .hero { --height: clamp(505px,67.5svh,546px); }
@@ -127,23 +110,14 @@
   .floor { right: 10vw; }
 }
 @media (max-width: 1200px) {
-  .site { --gutter: 4vw; }
   .hero { --art: 140vw; --axis: 53%; }
   .floor { right: 4.5%; height: 7.35%; }
   .sign { width: 175px; font-size: 14px; }
-  .bar nav { gap: 24px; }
   .actions { gap: 8px; }
   .actions > * { padding-inline: 19px; }
 }
 @media (max-width: 980px) {
   .hero { --height: 475px; --art: 135vw; --axis: 54.5%; }
-  .bar { height: 66px; }
-  .bar nav { display: none; }
-  .bar nav.open { display: grid; align-content: start; gap: 0; position: absolute; inset: 100% 0 auto; height: auto; background: white; padding: 12px var(--gutter); box-shadow: 0 14px 28px #3f1b2814; }
-  .bar nav a { width: max-content; padding: 11px 0; }
-  .bar nav a[aria-current]::after { content: none; }
-  .menu { display: flex; }
-  .account { gap: 16px; }
   .intro h1 { font-size: 4.95vw; }
   .kicker { font-size: 11px; }
   .sub { font-size: 1.52vw; }
@@ -153,13 +127,7 @@
   .haze { mask-image: none; background: linear-gradient(90deg,var(--tint) 3%,color-mix(in srgb,var(--tint) 86%,transparent) 26%,transparent 38%); }
 }
 @media (max-width: 760px) {
-  .site { --gutter: 5vw; }
-  .bar { height: 62px; }
-  .logo { font-size: 21px; }
-  .account { gap: 12px; font-size: 13px; }
-  .account a:nth-child(2) { height: 34px; padding: 0 14px; }
-  .menu svg { width: 21px; height: 21px; }
-  .hero { --height: clamp(408px,103vw,546px); --axis: 34%; --art: 220vw; display: block; height: auto; }
+  .hero { --height: clamp(432px,110vw,546px); --axis: 34%; --art: 220vw; display: block; height: auto; }
   .intro { margin: 0; padding: 30px 0 16px; text-align: center; }
   .kicker { justify-content: center; gap: 8px; font-size: 10px; }
   .kicker::before { width: 20px; }
@@ -169,11 +137,11 @@
   .intro h1 em { margin-left: .18em; }
   .sub { font-size: 14px; line-height: 1.5; }
   .actions { margin-top: 17px; justify-content: center; }
-  .actions > * { padding-inline: 20px; font-size: 14px; height: 41px; }
+  .actions > * { padding-inline: 20px; font-size: 14px; height: 45px; }
   .scene { position: relative; height: var(--height); }
   .haze { background: linear-gradient(var(--tint), transparent 10%); }
-  .floor { right: 2%; height: 7.7%; }
-  .sign { width: clamp(125px,32.5vw,176px); font-size: clamp(11px,2.87vw,15px); padding: 0 .6em 0 .86em; }
+  .floor { right: 2%; height: 7.9%; }
+  .sign { width: clamp(125px,32.5vw,176px); font-size: clamp(12px,3vw,15px); padding: 0 .6em 0 .86em; }
   .sign b { margin-right: .5em; width: 1.8em; }
   .sign svg { width: 1em; }
   .line::before { width: 9px; height: 9px; border-width: 2px; }
@@ -181,15 +149,17 @@
   .sectionHead { margin-bottom: 13px; }
   .sectionHead h2 { font-size: 18px; gap: 6px; }
   .sectionHead h2 svg { width: 19px; }
-  .paging span { font-size: 13px; }
-  .strip { margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); grid-template-columns: repeat(10, 97px); gap: 12px; }
-  .strip button { font-size: 12px; }
+  .paging span { font-size: 13px; margin-right: 3px; }
+  .paging button { height: 38px; width: 38px; }
+  .strip { overscroll-behavior-inline: contain; scroll-snap-type: x proximity; margin-right: calc(-1 * var(--gutter)); padding-right: var(--gutter); grid-template-columns: repeat(10, 97px); gap: 12px; }
+  .strip button { scroll-snap-align: center; font-size: 13px; }
   .strip button span { border-radius: 10px; margin-bottom: 7px; }
   .strip i { width: 17px; height: 17px; }
   .guide { padding-block: 26px; }
   .links { grid-template-columns: repeat(2,1fr); gap: 12px; }
   .links span { font-size: 15px; padding-block: 8px; }
   .links span svg { width: 16px; }
+  .more, .sectionHead > button, .footer a { display: inline-flex; align-items: center; min-height: 44px; }
   .more, .sectionHead > button { font-size: 14px; }
   .footer { flex-wrap: wrap; gap: 12px; padding-block: 25px; font-size: 12px; }
   .footer a:first-child { font-size: 17px; }
@@ -202,11 +172,10 @@
 }
 @media (max-width: 370px) {
   .hero { --art: 205vw; --axis: 31%; }
-  .account { gap: 9px; }
-  .account a:nth-child(2) { padding-inline: 10px; }
-  .logo { font-size: 19px; }
   .sub { font-size: 13px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .site *, .site button, .site a { transition: none; scroll-behavior: auto; }
+  .footer { gap: 8px; }
+  .footer a:first-child { font-size: 15px; }
+  .info { padding-inline: 17px; }
+  .info .primary { padding-inline: 12px; font-size: 14px; }
+  .paging { gap: 5px; }
 }

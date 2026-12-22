@@ -5,7 +5,7 @@ export function OpenVideoButton({ id, available, file = false, className = "px-4
   if (!available) return <span className="shrink-0 rounded-xl bg-gray-100 px-3 py-2 text-xs text-gray-600">샘플 영상</span>;
   return (
     <a href={`/api/purchases/${id}/open`} target="_blank" rel="noreferrer"
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent-600 font-bold text-white transition hover:bg-accent-700 ${className}`}>
+      className={`brand-primary inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 transition ${className}`}>
       {file ? <><Download size={14} />원본 파일 받기</> : <><ExternalLink size={14} />원본 영상 열기</>}
     </a>
   );

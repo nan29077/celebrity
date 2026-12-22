@@ -52,8 +52,8 @@ export default async function BuyerMypagePage() {
           {recentPurchaseVideos.length === 0 && <p className="text-sm text-gray-500">구매한 영상이 없습니다.</p>}
           {recentPurchaseVideos.map(video => (
             <Link key={video.id} href="/buyer/purchases" className="flex items-center gap-3">
-              <MediaImage src={video.thumbnail} className="h-20 w-24 rounded-xl object-cover" alt="" />
-              <div className="text-sm font-semibold">
+              <MediaImage src={video.thumbnail} className="h-20 w-24 shrink-0 rounded-xl object-cover" alt="" />
+              <div className="min-w-0 text-sm font-semibold">
                 <span className="line-clamp-2">{video.title}</span>
                 <p className="mt-1 text-accent-600">{formatKRW(video.amount)}</p>
               </div>
@@ -61,8 +61,8 @@ export default async function BuyerMypagePage() {
           ))}
         </div>
       </section>
-      <div className="flex flex-wrap items-center gap-4 px-1 text-sm text-gray-600">
-        <span className="mr-auto">{user.email} · BRONZE</span>
+      <div className="flex flex-wrap items-center gap-x-4 px-1 text-sm text-gray-600 [&_a]:py-3">
+        <span className="mr-auto w-full sm:w-auto">{user.email} · BRONZE</span>
         <Link href="/live-market">라이브 마켓</Link>
         <Link href="/terms">이용약관</Link>
         <Link href="/#income">이용 가이드</Link>

@@ -65,20 +65,20 @@ export function AdminProductForm({
         <h2 className="mb-4 text-base font-bold">판매 정보</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="소비자가(정가)" hint="원">
-            <Input type="number" name="retail_price" min={0} defaultValue={0} />
+            <Input type="number" inputMode="numeric" name="retail_price" min={0} defaultValue={0} />
           </Field>
           <Field label="판매가" required hint="원">
-            <Input type="number" name="price" min={0} defaultValue={0} required />
+            <Input type="number" inputMode="numeric" name="price" min={0} defaultValue={0} required />
             <FieldError state={state} name="price" />
           </Field>
           <Field label="공급가" hint="원">
-            <Input type="number" name="supply_price" min={0} defaultValue={0} />
+            <Input type="number" inputMode="numeric" name="supply_price" min={0} defaultValue={0} />
           </Field>
           <Field label="재고 수량">
-            <Input type="number" name="stock" min={0} defaultValue={0} />
+            <Input type="number" inputMode="numeric" name="stock" min={0} defaultValue={0} />
           </Field>
           <Field label="크리에이터 판매 수수료율" hint="쇼츠 판매 시 크리에이터 적립 %">
-            <Input type="number" name="commission_rate" min={0} max={90} defaultValue={defaultCommission} />
+            <Input type="number" inputMode="numeric" name="commission_rate" min={0} max={90} defaultValue={defaultCommission} />
           </Field>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -102,7 +102,7 @@ export function AdminProductForm({
             <Textarea name="description" rows={6} placeholder="상품 상세 설명 (HTML/텍스트)" />
           </Field>
           <Field label="대표 이미지 URL">
-            <Input name="main_image_url" placeholder="https://..." />
+            <Input name="main_image_url" inputMode="url" placeholder="https://..." />
           </Field>
           <Field label="추가 이미지 URL" hint="한 줄에 하나씩 또는 쉼표로 구분">
             <Textarea name="additional_image_urls" rows={2} placeholder="https://image1.jpg, https://image2.jpg" />
@@ -125,10 +125,10 @@ export function AdminProductForm({
             </Select>
           </Field>
           <Field label="배송비" hint="원">
-            <Input type="number" name="shipping_fee" min={0} defaultValue={3000} />
+            <Input type="number" inputMode="numeric" name="shipping_fee" min={0} defaultValue={3000} />
           </Field>
           <Field label="무료배송 기준 금액" hint="원 · 조건부무료일 때 이 금액 이상이면 무료">
-            <Input type="number" name="free_shipping_from" min={0} defaultValue={30000} />
+            <Input type="number" inputMode="numeric" name="free_shipping_from" min={0} defaultValue={30000} />
           </Field>
           <Field label="배송 안내">
             <Input name="shipping_info" placeholder="예: 3만원 이상 무료배송" />
@@ -154,17 +154,17 @@ export function AdminProductForm({
             </Select>
           </Field>
         </div>
-        <label className="mt-4 flex items-center gap-2 text-sm text-gray-700">
-          <input type="checkbox" name="sync_cafe24" defaultChecked className="h-4 w-4 rounded border-gray-300" />
+        <label className="mt-4 grid grid-cols-[auto_1fr] items-center gap-2 text-sm text-gray-700">
+          <input type="checkbox" name="sync_cafe24" defaultChecked className="h-5 w-5 shrink-0 rounded border-gray-300" />
           등록과 동시에 카페24에 연동
-          <span className={cafe24Configured ? "text-green-600" : "text-gray-500"}>
+          <span className={cafe24Configured ? "col-start-2 text-green-600" : "col-start-2 text-gray-500"}>
             ({cafe24Configured ? "실제 연동 활성화됨" : "미리보기 모드 — 키 미설정"})
           </span>
         </label>
       </Card>
 
-      <div className="flex items-center gap-3">
-        <SubmitButton size="lg">상품 등록</SubmitButton>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SubmitButton className="shrink-0" size="lg">상품 등록</SubmitButton>
         <FormMessage state={state} />
       </div>
     </form>

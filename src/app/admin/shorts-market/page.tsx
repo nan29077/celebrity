@@ -1,3 +1,4 @@
+import { PageHeader, Badge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { AdminShortsMarketClient } from "./_client";
@@ -18,21 +19,12 @@ export default async function AdminShortsMarketPage() {
 
   return (
     <div>
-      <div className="mx-auto max-w-4xl">
-        <div className="ws-title mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">숏폼마켓 심사</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            크리에이터가 등록 신청한 숏폼을 승인하거나 거절하세요.
-            {pendingCount > 0 && (
-              <span className="ml-2 rounded-full bg-brand-yellow/20 px-2 py-0.5 text-xs font-semibold text-accent-700">
-                심사 대기 {pendingCount}건
-              </span>
-            )}
-          </p>
-        </div>
-
-        <AdminShortsMarketClient items={items} />
-      </div>
+      <PageHeader
+        title="숏폼 마켓 심사"
+        description="크리에이터가 등록 신청한 숏폼을 승인하거나 거절하세요."
+        action={pendingCount > 0 && <Badge tone="yellow">심사 대기 {pendingCount}건</Badge>}
+      />
+      <AdminShortsMarketClient items={items} />
     </div>
   );
 }
