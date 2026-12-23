@@ -10,7 +10,7 @@
   letter-spacing: -.028em;
   word-break: keep-all;
 }
-.site main { display: grid; flex: 1 0 auto; }
+.site main { display: grid; grid-template-rows: 1fr; flex: 1 0 auto; }
 .site button, .site a { touch-action: manipulation; transition: color .18s, background .18s, transform .18s, box-shadow .18s; }
 .announcement { text-align: center; padding: 10px; background: #fff0f5; color: #97274c; font-weight: 600; }
 .hero {
@@ -94,6 +94,11 @@
 .legalLinks :is(a,button):focus-visible { outline-color: white; outline-offset: -1px; }
 .legalLinks > div { display: flex; align-items: center; gap: inherit; }
 .legalLinks span[aria-hidden] { opacity: .7; font-weight: 400; }
+/* 빌딩 아래에 배너나 통계가 있으면 링크가 내용을 가리지 않도록 별도 줄을 둔다. */
+.site main:has(.hero + *) + .legalLinks {
+  position: static; margin-top: 0; padding-block: 8px max(8px,env(safe-area-inset-bottom));
+  background: #271e2b;
+}
 .brochure { gap: 6px; white-space: nowrap; }
 @media (min-width: 641px) {
   .legalLinks > div:last-child > span { display: none; }
