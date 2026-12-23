@@ -50,5 +50,6 @@ export async function updateShortsMarketFooterAction(fd: FormData): Promise<void
   });
 
   revalidatePath("/admin/settings/footer");
+  revalidatePath("/");
   revalidatePath("/shorts-market");
 }

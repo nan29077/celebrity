@@ -31,6 +31,7 @@ export default async function EditBroadcastPage(
           initialTitle={broadcast.title}
           initialDescription={broadcast.description ?? ""}
           initialYoutubeUrl={broadcast.youtube_url}
+          hasRecording={!!broadcast.replay_url && !broadcast.youtube_url}
         />
       </div>
     </div>

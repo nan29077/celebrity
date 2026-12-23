@@ -13,14 +13,14 @@ const links = [
   ["/shorts-market", "숏폼 마켓"],
   ["/live-market", "라이브 마켓"],
   ["/video-request", "맞춤 영상 의뢰"],
-  ["/#income", "이용 가이드"],
+  ["/guide", "이용 가이드"],
 ];
 
 export function PublicHeader({ home, join = "/signup" }: { home: string | null; join?: string }) {
   const path = usePathname();
   const current = path.startsWith("/live/") ? "/live-market"
     : path.startsWith("/shorts-market/") ? "/shorts-market"
-    : path.startsWith("/revenue/") || path === "/partner" ? "/#income" : path;
+    : path.startsWith("/revenue/") || path === "/partner" ? "/guide" : path;
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);

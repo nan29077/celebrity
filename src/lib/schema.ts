@@ -313,6 +313,7 @@ export type PaymentType =
   | "video_purchase"
   | "custom_video_order"
   | "point_charge"
+  | "live_product"
   | "partner_fee"
   | "service_fee" // 서비스 이용대금 (계좌이체/상품권)
   | "gift_card_purchase"; // 상품권 구매
@@ -939,6 +940,7 @@ export interface ProductOrder {
   broadcast_id?: string;
   buyer_id?: string;             // 구매자 계정. 샘플 주문에는 없다
   request_id?: string;           // 중복 주문 방지
+  payment_id?: string;           // 라이브 직접 결제. 포인트 결제는 생략
   wallet_tx_id?: string | null;  // 크리에이터 수수료 거래
   option?: string;               // 선택한 옵션 (예: "색상: 블랙")
   shipping_fee?: number;         // 배송비. 결제 금액은 amount + shipping_fee
@@ -1001,7 +1003,9 @@ export interface ShortsMarketItem {
   detail_description: string;     // 상세 설명 (상세 페이지용)
   youtube_url: string;            // 입력받은 YouTube URL (일반 URL 또는 embed URL)
   embed_url: string;              // YouTube embed URL (변환)
-  thumbnail_url: string;          // YouTube 썸네일
+  preview_url?: string;           // 공개 미리보기 영상. 구매용 원본과 별도
+  media_note?: string;            // 제작 방식 등 영상 안내
+  thumbnail_url: string;          // 미리보기 포스터 또는 YouTube 썸네일
   original_file?: string | null;  // 구매자가 받는 원본 파일(/uploads/...). 없으면 YouTube 주소를 연다
   category: ShortsMarketCategory;
   tags: string[];                 // 예: ["#바이럴", "#댄스"]
@@ -1056,6 +1060,9 @@ export interface LiveBroadcast {
   description: string;
   youtube_url: string;        // YouTube 라이브 URL (일반 URL)
   embed_url: string;          // YouTube embed URL (변환)
+  replay_url?: string;        // 방송 종료 후 공개하는 다시보기 영상
+  thumbnail_url?: string;     // 방송 포스터
+  media_note?: string;        // 제작 방식 등 영상 안내
   status: LiveBroadcastStatus;
   products: string[];         // 연동된 Product.id 목록
   broadcast_url: string;      // 고유 방송 링크 (/live/[id])

@@ -14,6 +14,7 @@
 .guide-tabs a[aria-current] { color:#ce2052; background:#ffedf3; font-weight:750; }
 .guide-hero,.guide-next,.guide-legal-title { position:relative; isolation:isolate; border-radius:32px; background:var(--building-tint); }
 .guide-hero { display:grid; grid-template-columns:1.16fr 1fr; min-height:410px; align-items:center; overflow:hidden; }
+.guide-hero:first-child { margin-top:clamp(18px,3vw,40px); }
 .guide-hero::before,.guide-next::before,.guide-legal-title::before {
   content:"";
   position:absolute;

@@ -61,8 +61,8 @@ export default async function CreatorShortsCommercePage() {
         <ol className="mt-2 space-y-1.5 text-sm text-gray-600">
           <li>1. 운영용 유튜브 채널을 등록하고 숏폼(쇼츠) 영상을 제작하거나 셀러 스튜디오에서 구매한 영상을 활용합니다.</li>
           <li>2. 업로드한 쇼츠 링크를 입력하면 영상 내용과 어울리는 상품을 추천해 드립니다.</li>
-          <li>3. 추천 상품을 선택해 쇼츠에 연동합니다. (상품은 카페24와 연동되어 판매됩니다)</li>
-          <li>4. 시청자가 연동 상품을 구매하면 <b>판매가 × 수수료율</b> 만큼 수익이 적립됩니다.</li>
+          <li>3. 영상에 어울리는 상품을 선택해 쇼츠에 연결합니다.</li>
+          <li>4. <b>판매가 × 수수료율</b>로 계산한 건당 예상 수익을 확인합니다. 외부 쇼핑몰 주문은 자동으로 집계되지 않습니다.</li>
         </ol>
         <p className="mt-3 flex items-start gap-1.5 text-xs text-gray-500">
           <IconInfo size={14} className="mt-0.5 shrink-0" />

@@ -63,11 +63,17 @@ function creatorGradient(name: string): string {
 }
 
 function ShortsCard({ item }: { item: ShortsMarketItem }) {
+  const portrait = !!item.preview_url;
   return (
-    <Link href={`/shorts-market/${item.id}`} className="market-card group">
-      <div className="relative aspect-video overflow-hidden">
-        <ThumbImage src={safeThumb(item.thumbnail_url)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-        <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100">
+    <Link href={`/shorts-market/${item.id}`} className={portrait ? "market-card group" : "market-card group self-start"}>
+      <div className={`relative overflow-hidden ${portrait ? "aspect-[9/16]" : "aspect-video"}`}>
+        <ThumbImage src={safeThumb(item.thumbnail_url)} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" portrait={portrait} />
+        {portrait && (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-bold text-white">
+            <Play size={12} fill="currentColor" />미리보기
+          </span>
+        )}
+        <span className="absolute inset-0 grid place-items-center opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
           <Play size={44} className="rounded-full bg-black/60 p-3 text-white" fill="currentColor" />
         </span>
         <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-2 py-1 text-xs text-white">{item.category}</span>

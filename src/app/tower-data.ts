@@ -12,6 +12,10 @@ export const themes = [
   { id: "maker", name: "코발트 공방", center: 50, width: 23, tint: "#fff6eb", levels: [15, 27, 36, 45, 54, 62, 70, 82] },
 ];
 
+export function getTowerTheme(id?: string) {
+  return themes.find(theme => theme.id === id) ?? themes[0];
+}
+
 export const floors = [
   {
     name: "파트너 라운지", image: "rooftop", href: "/partner", action: "파트너 혜택 보기",
@@ -26,7 +30,7 @@ export const floors = [
   {
     name: "쇼츠 커머스", image: "sellers", href: "/revenue/shorts-commerce", action: "쇼츠 수익 구조 보기",
     title: "영상에 담은 상품을 판매해요",
-    text: "내 채널에 어울리는 상품을 고르고 쇼츠에 전용 링크를 연결하세요. 링크를 통해 발생한 주문과 판매 수익을 한눈에 확인할 수 있어요.",
+    text: "유튜브 쇼츠 주소를 등록하고 내 채널에 어울리는 상품을 연결하세요. 상품마다 판매가와 수수료율, 건당 예상 수익을 확인할 수 있어요.",
   },
   {
     name: "AI 영상 제작", image: "stories", href: "/revenue/ai-video", action: "영상 제작 방법 보기",

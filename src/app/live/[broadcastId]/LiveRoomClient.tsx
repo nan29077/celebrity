@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, Eye, Maximize, MessageCircle, Minimize, MonitorOff, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowLeft, Clock, Eye, Maximize, MessageCircle, Minimize, MonitorOff, Pause, Play, ShoppingBag, UserRound, Volume2, VolumeX } from "lucide-react";
 import { MediaImage } from "@/components/media-image";
 import { Dialog } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,61 @@ import { useLiveRoom } from "@/components/use-live-room";
 import type { LiveBroadcast, Product } from "@/lib/schema";
 import { LivePurchase, type LiveBuyer } from "./LivePurchase";
 import "./live-room.css";
+
+/** 녹화 테스트 방송에 들어오거나 재생을 재개할 때 방송 시작 시각에 맞춘다. */
+function RecordedLive({ broadcast }: { broadcast: LiveBroadcast }) {
+  const player = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const [paused, setPaused] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const video = player.current;
+    if (!video) return;
+    setPaused(video.paused);
+    const start = Date.parse(broadcast.started_at ?? "");
+    const sync = () => {
+      if (!Number.isFinite(start) || !Number.isFinite(video.duration) || video.duration <= 0) return;
+      const offset = Math.max(0, (Date.now() - start) / 1000) % video.duration;
+      if (Math.abs(video.currentTime - offset) > 0.5) video.currentTime = offset;
+    };
+    sync();
+    video.addEventListener("loadedmetadata", sync);
+    video.addEventListener("play", sync);
+    return () => {
+      video.removeEventListener("loadedmetadata", sync);
+      video.removeEventListener("play", sync);
+    };
+  }, [broadcast.started_at]);
+
+  function togglePlayback() {
+    const video = player.current;
+    if (!video) return;
+    if (video.paused) void video.play().catch(() => setFailed(true));
+    else video.pause();
+  }
+
+  return (
+    <>
+      <video ref={player} src={broadcast.replay_url} poster={broadcast.thumbnail_url}
+        aria-label={`${broadcast.title} 녹화 테스트 라이브`} autoPlay muted={muted} loop playsInline
+        onPlay={() => setPaused(false)} onPause={() => setPaused(true)} onError={() => setFailed(true)} />
+      <div className="live-recording">
+        <span>녹화 영상 반복 재생</span>
+        {failed ? <span role="alert">영상 재생 실패</span> : (
+          <>
+            <button type="button" aria-label={paused ? "영상 재생" : "일시 정지"} onClick={togglePlayback}>
+              {paused ? <Play size={18} /> : <Pause size={18} />}
+            </button>
+            <button type="button" onClick={() => setMuted(value => !value)}>
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}{muted ? "소리 켜기" : "소리 끄기"}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
 
 export default function LiveRoomClient({
   broadcast,
@@ -40,6 +95,10 @@ export default function LiveRoomClient({
 
   const live = broadcast.status === "live";
   const scheduled = broadcast.status === "scheduled";
+  const recordedLive = live && !broadcast.youtube_url && !!broadcast.replay_url;
+  const replayUrl = broadcast.status === "ended" ? broadcast.replay_url : undefined;
+  const showChat = !replayUrl || chats.length > 0;
+  const standaloneReplay = !!replayUrl && !products.length && !showChat;
   const messages = useRef<HTMLDivElement>(null);
   const followChat = useRef(true);
   const player = useRef<HTMLDivElement>(null);
@@ -111,13 +170,18 @@ export default function LiveRoomClient({
   ));
 
   return (
-    <main className="live-stage">
+    <main className={standaloneReplay ? "live-stage live-replay" : "live-stage"}>
       {/* 가로·세로 전환과 새 채팅 수신 중에도 같은 플레이어를 유지한다. */}
       <div className={fullscreen ? "live-player expanded" : "live-player"} ref={player}>
         <div className="live-video">
-          {live ? (
+          {recordedLive ? (
+            <RecordedLive key={broadcast.replay_url} broadcast={broadcast} />
+          ) : live ? (
             <iframe src={embedUrl} title={broadcast.title} allowFullScreen
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" />
+          ) : replayUrl ? (
+            <video src={replayUrl} poster={broadcast.thumbnail_url} aria-label={`${broadcast.title} 다시보기`}
+              controls playsInline preload="metadata" />
           ) : (
             <div className="live-wait">
               {scheduled ? <Clock size={36} /> : <MonitorOff size={36} />}
@@ -133,8 +197,8 @@ export default function LiveRoomClient({
           )}
         </div>
 
-        <div className="live-controls">
-          {!scheduled && (
+        <div className="live-controls" hidden={standaloneReplay}>
+          {!scheduled && showChat && (
             <button type="button" aria-pressed={chatOverlay} title="채팅 오버레이"
               onClick={() => setChatOverlay(value => !value)}>
               <MessageCircle size={17} />채팅 표시
@@ -171,23 +235,28 @@ export default function LiveRoomClient({
             </Link>
             {live ? (
               <>
-                <span className="rounded-full bg-accent-600 px-2 py-1 text-xs font-bold text-white">LIVE</span>
+                <span className="rounded-full bg-accent-600 px-2 py-1 text-xs font-bold text-white">
+                  {recordedLive ? "테스트 LIVE" : "LIVE"}
+                </span>
                 <span className="flex items-center gap-1 text-gray-600"><Eye size={15} />{viewerCount.toLocaleString()}명 시청 중</span>
               </>
             ) : (
-              <span className="rounded-full bg-accent-50 px-3 py-1 font-semibold text-accent-700">{scheduled ? "예정" : "종료"}</span>
+              <span className="rounded-full bg-accent-50 px-3 py-1 font-semibold text-accent-700">
+                {scheduled ? "예정" : replayUrl ? "다시보기" : "종료"}
+              </span>
             )}
           </div>
           <h1 className="my-2 text-xl font-extrabold leading-snug lg:text-2xl">{broadcast.title}</h1>
-          {broadcast.description && <p className="text-sm leading-relaxed text-gray-600">{broadcast.description}</p>}
+          {broadcast.description && <p className="break-keep text-sm leading-relaxed text-gray-600">{broadcast.description}</p>}
+          {broadcast.media_note && <p className="mt-2 break-keep text-sm text-gray-500">{broadcast.media_note}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-500">
             <UserRound size={15} />{broadcast.creator_name}<span>·</span>
             <time dateTime={broadcast.created_at}>{new Date(broadcast.created_at).toLocaleDateString("ko-KR")}</time>
           </div>
         </section>
 
-        <section className="live-chat">
-          <h2><MessageCircle size={19} />실시간 채팅{live && <span>{room.total}개 메시지</span>}</h2>
+        <section className="live-chat" hidden={!showChat}>
+          <h2><MessageCircle size={19} />{replayUrl ? "방송 채팅" : "실시간 채팅"}{live && <span>{room.total}개 메시지</span>}</h2>
           <div className="live-messages custom-scrollbar" ref={messages} onScroll={({ currentTarget }) => {
             followChat.current = currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 30;
           }}>
@@ -219,7 +288,7 @@ export default function LiveRoomClient({
             <h2><ShoppingBag size={19} />방송 상품 <span>{products.length}개</span></h2>
             <div className="divide-y divide-gray-100 px-4">{productCards}</div>
           </section>
-        ) : (
+        ) : !replayUrl && (
           <p className="py-4 text-center text-sm text-gray-600">등록된 상품이 없습니다.</p>
         )}
       </div>

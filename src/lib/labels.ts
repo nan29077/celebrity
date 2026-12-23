@@ -91,6 +91,7 @@ export const PAYMENT_TYPE_LABELS: Record<string, string> = {
   video_purchase: "영상 구매",
   custom_video_order: "제작 의뢰",
   point_charge: "포인트 충전",
+  live_product: "라이브 상품 구매",
   partner_fee: `${BRAND_NAME} 파트너 요금제`,
   service_fee: "서비스 이용대금",
   gift_card_purchase: "상품권 구매",

@@ -205,7 +205,7 @@ export default async function LiveCommercePage(
                     target="_blank"
                     className="flex items-center gap-1.5 rounded-lg bg-accent-50 border border-accent-400/30 px-3 py-1.5 text-xs font-medium text-accent-700 hover:bg-accent-50 transition"
                   >
-                    방송 페이지
+                    {b.status === "ended" && b.replay_url ? "다시보기" : "방송 페이지"}
                   </Link>
 
                   {/* 상태 변경 */}

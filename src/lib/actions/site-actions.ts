@@ -123,6 +123,5 @@ export async function updateTowerAction(fd: FormData): Promise<void> {
     db.settings.updated_by = admin.id;
     db.settings.updated_at = now();
   });
-  revalidatePath("/");
-  revalidatePath("/admin/site");
+  revalidatePath("/", "layout");
 }

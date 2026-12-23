@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import {
-  ArrowRight, ChevronLeft, ChevronRight, Check, Palette, Play, X, ArrowUpRight,
-} from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { BRAND_EN, BRAND_NAME } from "@/lib/brand";
-import { Brand } from "@/components/brand";
 import { PublicHeader } from "@/components/layout/public-header";
-import type { AppSettings } from "@/lib/schema";
-import { floors, themes } from "./tower-data";
+import type { AppSettings, ShortsMarketFooterSettings } from "@/lib/schema";
+import { HomeLinks } from "./home-links";
+import { floors, getTowerTheme } from "./tower-data";
 import s from "./tower.module.css";
-
-const themeKey = "celebrity.tower.theme";
 
 function Sparkles() {
   return <svg aria-hidden="true" viewBox="0 0 52 48">
@@ -21,31 +17,18 @@ function Sparkles() {
   </svg>;
 }
 
-export function Tower({ home, announcement, config }: { home: string | null; announcement?: string | null; config?: AppSettings["tower"] }) {
-  const [themeIndex, setThemeIndex] = useState(() => Math.max(0, themes.findIndex(t => t.id === config?.theme)));
+export function Tower({ home, announcement, config, business }: {
+  home: string | null;
+  announcement?: string | null;
+  config?: AppSettings["tower"];
+  business: ShortsMarketFooterSettings;
+}) {
   const [level, setLevel] = useState(7);
   const dialog = useRef<HTMLDialogElement>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  const theme = themes[themeIndex];
+  const theme = getTowerTheme(config?.theme);
   const floor = floors[level];
   const info = config?.introductions[floor.image] ?? floor;
   const artwork = "/building/" + theme.id + "/";
-
-  function selectTheme(index: number) {
-    const next = (index + themes.length) % themes.length;
-    setThemeIndex(next);
-    const list = strip.current;
-    const item = list?.children[next] as HTMLElement | undefined;
-    if (list && item) list.scrollLeft = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
-    try { localStorage.setItem(themeKey, themes[next].id); } catch {}
-  }
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(themeKey);
-      const found = themes.findIndex(t => t.id === saved);
-      if (found >= 0) selectTheme(found);
-    } catch {}
-  }, []);
 
   function showFloor(index: number) {
     setLevel(index);
@@ -72,7 +55,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
           </div>
           <div className={s.scene} style={{ "--center": theme.center + "%", "--facade": theme.width } as CSSProperties}>
             <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 " + BRAND_NAME + " 빌딩"} />
-            <div className={s.haze} />
+            <div className={s.copyBackdrop} />
             <div role="group" aria-label="층별 서비스 소개">
               {floors.map((f, i) => (
                 <button key={f.image} className={s.floor} style={{ top: theme.levels[i] + "%" }}
@@ -85,41 +68,8 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
             </div>
           </div>
         </section>
-        <section className={s.themes} aria-labelledby="theme-title">
-          <div className={s.sectionHead}>
-            <h2 id="theme-title"><Palette size={22} />빌딩 테마</h2>
-            <div className={s.paging}>
-              <span aria-live="polite"><b>{String(themeIndex + 1).padStart(2, "0")}</b> / {themes.length}</span>
-              <button aria-label="이전 테마" onClick={() => selectTheme(themeIndex - 1)}><ChevronLeft size={17}/></button>
-              <button aria-label="다음 테마" onClick={() => selectTheme(themeIndex + 1)}><ChevronRight size={17}/></button>
-            </div>
-          </div>
-          <div ref={strip} className={s.strip}>
-            {themes.map((item, index) => (
-              <button key={item.id} onClick={() => selectTheme(index)} aria-pressed={index === themeIndex}>
-                <span><img src={"/building/" + item.id + "/preview.webp"} alt="" width={440} height={248} />
-                  {index === themeIndex && <i><Check size={13} strokeWidth={3.3} /></i>}
-                </span>{item.name}
-              </button>
-            ))}
-          </div>
-        </section>
-        <section className={s.guide} id="income">
-          <div className={s.sectionHead}><h2>이용 가이드</h2><button onClick={() => showFloor(7)}>층별 안내 <ArrowUpRight size={16}/></button></div>
-          <div className={s.links}>
-            {[5, 4, 6, 8].map(n => {
-              const guide = floors[8 - n];
-              return <Link key={n} href={guide.href}><img loading="lazy" src={artwork + guide.image + ".webp"} width={504} height={376} alt="" />
-                <span>{guide.name}<ArrowUpRight size={19}/></span></Link>;
-            })}
-          </div>
-          <Link href="/revenue/referral" className={s.more}>추천인 제도 알아보기 <ChevronRight size={15}/></Link>
-        </section>
       </main>
-      <footer className={s.footer}>
-        <Link href="/"><Brand /></Link><span>© {BRAND_EN}</span>
-        <Link href="/terms">이용약관</Link><Link href="/video-request">맞춤 영상 의뢰</Link>
-      </footer>
+      <HomeLinks business={business} />
       <dialog className={s.detail} ref={dialog} aria-labelledby="floor-title"
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}
         onKeyDown={e => {

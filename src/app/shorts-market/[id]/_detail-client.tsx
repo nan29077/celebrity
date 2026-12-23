@@ -85,18 +85,31 @@ export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wishe
   }, [item.id, own]);
 
   return (
-    <main className="market-wrap market-detail">
-      <Link href="/shorts-market" className="my-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-600 hover:text-accent-700 sm:my-4">
+    <main className={item.preview_url ? "market-wrap market-detail market-preview" : "market-wrap market-detail"}>
+      <Link href="/shorts-market" className="my-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-gray-600 hover:text-accent-700 md:my-4">
         <ArrowLeft size={18} />숏폼 마켓
       </Link>
       <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6">
-        <iframe
-          src={item.embed_url}
-          title={item.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          className="aspect-video w-full rounded-2xl bg-black md:sticky md:top-6 md:aspect-[4/5] md:max-h-[80dvh]"
-        />
+        {item.preview_url ? (
+          <video
+            src={item.preview_url}
+            poster={item.thumbnail_url}
+            aria-label={`${item.title} 미리보기`}
+            controls
+            controlsList="nodownload"
+            playsInline
+            preload="metadata"
+            className="mx-auto aspect-[9/16] w-full rounded-2xl bg-black object-contain md:sticky md:top-6"
+          />
+        ) : (
+          <iframe
+            src={item.embed_url}
+            title={item.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="aspect-video w-full rounded-2xl bg-black md:sticky md:top-6 md:aspect-[4/5] md:max-h-[80dvh]"
+          />
+        )}
         <article className="market-card gap-4 p-5 sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="rounded-full bg-accent-50 px-3 py-1 font-bold text-accent-700">{item.category}</span>
@@ -114,7 +127,8 @@ export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wishe
               </form>
             )}
           </div>
-          <p className="leading-relaxed text-gray-700">{item.description}</p>
+          <p className="break-keep leading-relaxed text-gray-700">{item.description}</p>
+          {item.media_note && <p className="break-keep text-sm text-gray-500">{item.media_note}</p>}
           {item.tags.length > 0 && (
             <nav aria-label="관련 태그" className="market-filters market-tags">
               {[...new Set(item.tags)].map(tag => (

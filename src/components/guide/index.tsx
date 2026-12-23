@@ -23,14 +23,14 @@ export async function Guide({ path, children }: { path: string; children: Conten
     <BuildingTheme theme={getDb().settings.tower?.theme} className="guide">
       <PublicHeader home={user ? roleHome(user.role) : null} join={join} />
       <main className="guide-wrap">
-        <nav aria-label="서비스 안내" className="guide-tabs">
+        {path !== "/guide" && <nav aria-label="서비스 안내" className="guide-tabs">
           {guides.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
-        </nav>
+        </nav>}
         {children}
       </main>
       <footer className="guide-wrap">
         <Link href="/" className="guide-brand"><Brand /></Link>
-        <Link href="/#income">전체 가이드</Link>
+        {path !== "/guide" && <Link href="/guide">전체 가이드</Link>}
         <Link href="/terms">이용약관</Link>
         {user ? <Link href={roleHome(user.role)}>내 공간</Link> : <Link href={join}>회원가입</Link>}
       </footer>

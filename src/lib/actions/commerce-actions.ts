@@ -447,6 +447,9 @@ export async function setOrderStatusAction(fd: FormData): Promise<void> {
   });
   revalidatePath("/admin/products/orders");
   revalidatePath("/buyer/orders");
+  revalidatePath("/admin/payments");
+  revalidatePath("/admin/service-payments");
+  revalidatePath("/live/[broadcastId]", "page");
 }
 
 // ===========================================================================

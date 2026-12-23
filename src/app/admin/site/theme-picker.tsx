@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { themes } from "@/app/tower-data";
+import { getTowerTheme, themes } from "@/app/tower-data";
 import "./theme-picker.css";
 
 export function ThemePicker({ initial }: { initial?: string }) {
-  const [chosen, setChosen] = useState(() => themes.find(t => t.id === initial) ?? themes[0]);
+  const [chosen, setChosen] = useState(() => getTowerTheme(initial));
   return (
     <fieldset className="site-themes">
       <legend className="text-lg font-bold">빌딩 테마</legend>
-      <p>첫 방문자에게 보일 풍경을 골라 주세요. 방문자가 직접 선택한 테마는 그대로 유지됩니다.</p>
+      <p>테마를 선택하고 ‘빌딩 설정 저장’을 누르면 모든 방문자에게 같은 테마가 적용됩니다.</p>
       <div className="site-palette">
         <figure style={{backgroundColor: chosen.tint}}>
           <img src={"/building/" + chosen.id + "/wide.webp"} style={{objectPosition: chosen.center + "% center"}} alt="" />

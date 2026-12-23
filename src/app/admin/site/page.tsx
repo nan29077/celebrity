@@ -44,7 +44,7 @@ export default async function SiteManagementPage() {
 
   return (
     <div className="space-y-5 sm:space-y-7">
-      <PageHeader title="사이트 관리" description="메인 빌딩의 기본 테마와 각 층의 소개를 관리합니다."
+      <PageHeader title="사이트 관리" description="메인 빌딩의 테마와 각 층의 소개를 관리합니다."
         action={<LinkButton href="/" variant="outline">메인 보기 <ExternalLink size={15} /></LinkButton>} />
 
       <Card>

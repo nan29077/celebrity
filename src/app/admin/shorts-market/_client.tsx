@@ -136,8 +136,8 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
   return (
     <>
       <div className="grid grid-cols-[72px_1fr] items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-[128px_1fr] sm:gap-4">
-        <a href={item.youtube_url} target="_blank" rel="noopener noreferrer" className="shrink-0">
-          <div className="relative aspect-[3/4] w-full overflow-hidden sm:aspect-video rounded-xl bg-black group">
+        <a href={item.preview_url || item.youtube_url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+          <div className={`relative w-full overflow-hidden rounded-xl bg-black group ${item.preview_url ? "aspect-[9/16]" : "aspect-[3/4] sm:aspect-video"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.thumbnail_url} alt={item.title} className="h-full w-full object-cover" />
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition group-hover:opacity-100">

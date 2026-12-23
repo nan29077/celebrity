@@ -65,7 +65,7 @@ export default async function BuyerMypagePage() {
         <span className="mr-auto w-full sm:w-auto">{user.email} · BRONZE</span>
         <Link href="/live-market">라이브 마켓</Link>
         <Link href="/terms">이용약관</Link>
-        <Link href="/#income">이용 가이드</Link>
+        <Link href="/guide">이용 가이드</Link>
       </div>
     </div>
   );

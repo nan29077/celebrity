@@ -3,14 +3,14 @@ import { Guide, Intro, Start, Steps, NextGuide, Comparison, Section } from "@/co
 
 export const metadata = {
   title: "유튜브 쇼츠 커머스 수익",
-  description: "내 유튜브 채널을 운영하며 숏폼에 상품을 연동해 판매 수수료를 버는 새로운 수익 구조. 카페24 연동 상품을 쇼츠에 연결하면 판매할 때마다 수익이 적립됩니다.",
+  description: "유튜브 채널과 쇼츠를 등록하고 상품을 연결하는 방법, 판매가와 수수료율에 따른 예상 수익을 알아보세요.",
 };
 
 const STEPS = [
   { n: "01", title: "운영 채널 등록", desc: "광고용 계정과 별개로, 내가 직접 운영할 '채널 운영용 유튜브 계정'을 등록합니다." },
   { n: "02", title: "쇼츠 제작 & 업로드", desc: "상품을 소개하는 숏폼(쇼츠) 영상을 제작해 내 유튜브 채널에 올립니다." },
   { n: "03", title: "링크 입력 → 상품 추천", desc: "업로드한 쇼츠 링크를 입력하면 영상 내용과 어울리는 상품을 자동으로 추천해 드립니다." },
-  { n: "04", title: "상품 연동 & 수익 적립", desc: "추천 상품을 선택해 쇼츠에 연동하면, 시청자가 구매할 때마다 판매 수수료가 적립됩니다." },
+  { n: "04", title: "상품 연결과 예상 수익 확인", desc: "추천 상품을 쇼츠에 연결하고 판매가에 수수료율을 곱한 건당 예상 수익을 확인하세요." },
 ];
 
 const INCOME_TABLE = [
@@ -31,7 +31,7 @@ export default function RevenuePage() {
   return (
     <Guide path="/revenue/shorts-commerce">
       <Intro floor={6} title="내 쇼츠에 어울리는" accent="상품을 연결해요"
-        description="유튜브 채널을 등록하고 영상과 어울리는 상품을 골라 보세요. 내 쇼츠에서 발생한 주문과 판매 수수료를 확인할 수 있어요.">
+        description="유튜브 채널을 등록하고 영상과 어울리는 상품을 골라 보세요. 상품별 판매가와 예상 수익을 비교할 수 있어요.">
         <Start href="/creator/shorts-commerce">쇼츠 연결하기</Start><a href="#flow">연결 방법 보기</a>
       </Intro>
       <Steps id="flow" title="쇼츠와 상품을 연결하는 순서" steps={STEPS} />

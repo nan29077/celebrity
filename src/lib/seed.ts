@@ -33,6 +33,8 @@ import type {
 } from "./schema";
 import { genId, genReferralCode } from "./crypto";
 import { BRAND_EN, BRAND_NAME } from "./brand";
+import { addMarketSamples } from "./market-samples";
+import marketFilms from "../data/market-films.json";
 
 // ===========================================================================
 // 초기 시드 데이터
@@ -1952,7 +1954,7 @@ export function seedDatabase(): Database {
     created_at: daysAgo(10),
   };
 
-  return {
+  const db: Database = {
     profiles,
     settings: defaultSettings(),
     referral_rewards: referralRewards,
@@ -2014,4 +2016,6 @@ export function seedDatabase(): Database {
     shorts_market_purchases: [],
     live_broadcasts: [],
   };
+  addMarketSamples(db, marketFilms);
+  return db;
 }

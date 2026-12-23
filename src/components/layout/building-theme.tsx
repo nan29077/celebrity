@@ -1,19 +1,15 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type CSSProperties } from "react";
-import { themes } from "@/app/tower-data";
+import { createContext, useContext, type CSSProperties } from "react";
+import { getTowerTheme } from "@/app/tower-data";
 
-const Building = createContext(themes[0]);
+const Building = createContext(getTowerTheme());
 export const useBuilding = () => useContext(Building);
 
 export function BuildingTheme({ theme, className, children, room }: {
   theme?: string; className: string; children: React.ReactNode; room?: string;
 }) {
-  const [id, setId] = useState(theme);
-  useEffect(() => {
-    try { setId(localStorage.getItem("celebrity.tower.theme") || theme); } catch {}
-  }, [theme]);
-  const chosen = themes.find(t => t.id === id) ?? themes[0];
+  const chosen = getTowerTheme(theme);
   const style = {
     "--building-bg": "url(/building/" + chosen.id + "/wide.webp)",
     "--building-tint": chosen.tint,

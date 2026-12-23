@@ -83,13 +83,20 @@ export async function updateLiveBroadcastInfoAction(
       if (fields.title !== undefined) b.title = fields.title.trim();
       if (fields.description !== undefined) b.description = String(fields.description).trim().slice(0, 2000);
       if (fields.youtube_url !== undefined) {
-        b.youtube_url = fields.youtube_url;
+        if (b.replay_url && !b.youtube_url) {
+          delete b.replay_url;
+          delete b.thumbnail_url;
+          delete b.media_note;
+        }
+        b.youtube_url = fields.youtube_url.trim();
         b.embed_url = embedUrl(videoId!);
       }
       b.updated_at = new Date().toISOString();
     }
   });
   revalidatePath("/creator/live-commerce");
+  revalidatePath(`/live/${id}`);
+  revalidatePath("/live-market");
   return { success: true };
 }
 

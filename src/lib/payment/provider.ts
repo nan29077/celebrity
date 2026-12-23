@@ -31,6 +31,7 @@ export function pointChargePreview(): boolean {
 
 /** 전용 결제는 일반 결제창, 토스 승인, 관리자 수동 입금 확인으로 완료할 수 없다. */
 export function hasCheckout(payment: Payment): boolean {
+  if (payment.payment_type === "live_product") return false;
   if (payment.payment_type === "point_charge" && payment.metadata_json.charge_method) return false;
   return payment.payment_type !== "service_fee" && payment.payment_type !== "gift_card_purchase";
 }

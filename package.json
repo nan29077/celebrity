@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3070",
     "typecheck": "tsc --noEmit",
+    "test:live": "node scripts/test-live-orders.mjs",
     "seed:reset": "node ./scripts/reset-db.mjs",
     "admin:password": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ./scripts/set-admin-password.mjs"
   },

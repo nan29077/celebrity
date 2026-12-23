@@ -10,6 +10,7 @@ interface Props {
   initialTitle: string;
   initialDescription: string;
   initialYoutubeUrl: string;
+  hasRecording: boolean;
 }
 
 export default function EditBroadcastForm({
@@ -17,6 +18,7 @@ export default function EditBroadcastForm({
   initialTitle,
   initialDescription,
   initialYoutubeUrl,
+  hasRecording,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -28,13 +30,13 @@ export default function EditBroadcastForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) { setError("방송 제목을 입력하세요."); return; }
-    if (!youtubeUrl.trim()) { setError("YouTube URL을 입력하세요."); return; }
+    if (!hasRecording && !youtubeUrl.trim()) { setError("YouTube URL을 입력하세요."); return; }
     setError("");
     startTransition(async () => {
       const result = await updateLiveBroadcastInfoAction(broadcastId, {
         title: title.trim(),
         description: description.trim(),
-        youtube_url: youtubeUrl.trim(),
+        youtube_url: youtubeUrl.trim() || undefined,
       });
       if (result.error) { setError(result.error); return; }
       router.push("/creator/live-commerce");
@@ -67,17 +69,20 @@ export default function EditBroadcastForm({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL *</label>
+        <label htmlFor="live-url" className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL{!hasRecording && " *"}</label>
         <input
+          id="live-url"
           type="url"
           value={youtubeUrl}
           onChange={(e) => setYoutubeUrl(e.target.value)}
           placeholder="https://www.youtube.com/watch?v=..."
           className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 placeholder:text-gray-600 focus:border-accent-400 focus:outline-none"
-          required
+          required={!hasRecording}
         />
         <p className="mt-1.5 text-xs text-gray-500">
-          YouTube 라이브 URL, youtu.be 단축 URL 모두 지원합니다.
+          {hasRecording
+            ? "비워 두면 녹화 영상을 유지합니다. YouTube 주소를 저장하면 이 방송의 녹화 영상과 썸네일이 YouTube 영상으로 교체됩니다."
+            : "YouTube 라이브 URL, youtu.be 단축 URL 모두 지원합니다."}
         </p>
       </div>
 

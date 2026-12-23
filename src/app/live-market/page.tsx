@@ -11,12 +11,13 @@ import type { LiveBroadcast, Product } from "@/lib/schema";
 export const metadata = { title: "라이브 마켓" };
 
 // ─── 상태 배지 ────────────────────────────────────────────────────────────────
-function StatusBadge({ status }: { status: LiveBroadcast["status"] }) {
+function StatusBadge({ broadcast }: { broadcast: LiveBroadcast }) {
+  const { status } = broadcast;
   if (status === "live") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">
         <span className="inline-block h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-        LIVE
+        {broadcast.replay_url && !broadcast.youtube_url ? "녹화 테스트 LIVE" : "LIVE"}
       </span>
     );
   }
@@ -24,6 +25,13 @@ function StatusBadge({ status }: { status: LiveBroadcast["status"] }) {
     return (
       <span className="rounded-full border border-accent-400/30 bg-accent-50 px-2 py-0.5 text-xs font-semibold text-accent-700">
         예정
+      </span>
+    );
+  }
+  if (broadcast.replay_url) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-xs font-bold text-white">
+        <Play size={12} fill="currentColor" />다시보기
       </span>
     );
   }
@@ -44,13 +52,13 @@ function BroadcastCard({
 }) {
   const linkedProducts = products.filter((p) => broadcast.products.includes(p.id) && isSellable(p));
   const ytId = youtubeId(broadcast.youtube_url);
-  const thumbnail = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : null;
+  const thumbnail = ytId ? `https://img.youtube.com/vi/${ytId}/mqdefault.jpg` : broadcast.thumbnail_url ?? "";
 
   return (
     <Link href={broadcast.broadcast_url} className="market-card group">
       <div className="relative aspect-video w-full overflow-hidden">
-        <ThumbImage src={thumbnail ?? ""} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-        <div className="absolute left-3 top-3"><StatusBadge status={broadcast.status} /></div>
+        <ThumbImage src={thumbnail} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+        <div className="absolute left-3 top-3"><StatusBadge broadcast={broadcast} /></div>
         {linkedProducts.length > 0 && (
           <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white">
             <ShoppingBag size={13} /> 상품 {linkedProducts.length}
@@ -101,7 +109,7 @@ export default async function LiveMarketPage() {
         {sections.map(({ status, title, Icon, items }) => (
           <section key={status} id={status} className="scroll-mt-24">
             <h2 className="market-heading"><Icon size={22} />{title} <span>{items.length}</span></h2>
-            <div className="grid gap-4 min-[520px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+            <div className={`grid gap-4 min-[520px]:grid-cols-2 md:grid-cols-3 ${items.length > 3 ? "xl:grid-cols-4" : ""}`}>
               {items.map(b => <BroadcastCard key={b.id} broadcast={b} products={db.products} />)}
             </div>
           </section>
