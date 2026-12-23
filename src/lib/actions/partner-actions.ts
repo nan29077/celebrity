@@ -3,16 +3,17 @@
 import { redirect } from "next/navigation";
 import { tx } from "../db";
 import { requireRole } from "../auth";
+import { BRAND_NAME } from "../brand";
 import { reusePayment } from "../services";
 
 /**
- * 셀러브리티 파트너 요금제 결제 시작.
+ * 파트너 요금제 결제 시작.
  * 크리에이터 로그인 필수. 결제 레코드 생성 후 /payment/[id] 로 이동.
  */
 export async function startPartnerPaymentAction(): Promise<void> {
   const user = await requireRole("creator");
 
-  // 이미 셀러브리티 파트너인 경우 대시보드로 이동
+  // 이미 파트너인 경우 대시보드로 이동
   if (user.is_partner) {
     redirect("/creator");
   }
@@ -23,7 +24,7 @@ export async function startPartnerPaymentAction(): Promise<void> {
       userId: user.id,
       paymentType: "partner_fee",
       amount: 3000000,
-      metadata: { product_name: "셀러브리티 파트너 멤버십" },
+      metadata: { product_name: `${BRAND_NAME} 파트너 멤버십` },
     });
     pid = payment.id;
   });

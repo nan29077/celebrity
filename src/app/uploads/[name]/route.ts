@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { NextRequest } from "next/server";
 import { requireApiUser } from "@/lib/api-auth";
+import { BRAND_EN } from "@/lib/brand";
 import { getDb } from "@/lib/db";
 import type { Profile } from "@/lib/schema";
 import { UPLOAD_PATH, VIDEO_TYPES } from "@/lib/uploads";
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ name: str
     const headers: Record<string, string> = {
       "Content-Type": type,
       "Accept-Ranges": "bytes",
-      ...(req.nextUrl.searchParams.has("download") && { "Content-Disposition": `attachment; filename="celebrity-${name}"` }),
+      ...(req.nextUrl.searchParams.has("download") && { "Content-Disposition": `attachment; filename="${BRAND_EN.toLowerCase()}-${name}"` }),
       "Cache-Control": "private, max-age=3600",
       "Content-Security-Policy": "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'",
     };

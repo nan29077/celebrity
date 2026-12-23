@@ -62,7 +62,7 @@ input[type="radio"] {
   flex-shrink: 0;
 }
 
-/* ─── 커스텀 스크롤바 (셀러브리티) ──────────────────────────────────────── */
+/* ─── 커스텀 스크롤바 (크레비오) ──────────────────────────────────────── */
 .custom-scrollbar::-webkit-scrollbar {
   width: 3px;
 }
@@ -85,7 +85,7 @@ input[type="radio"] {
   src: url("/fonts/PretendardVariable.woff2") format("woff2");
 }
 body { font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
-.celebrity-brand {
+.crevio-brand {
   display: inline-flex;
   align-items: center;
   gap: .24em;
@@ -97,7 +97,7 @@ body { font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
   white-space: nowrap;
   vertical-align: middle;
 }
-.celebrity-brand img { width: 1.54em; height: 1.54em; }
+.crevio-brand img { width: 1.54em; height: 1.54em; }
 
 /* 표가 들어간 영역의 너비를 기준으로 행을 세로 목록으로 전환한다.
    대시보드의 분할 화면과 작은 대화상자에도 동일한 기준이 적용된다. */

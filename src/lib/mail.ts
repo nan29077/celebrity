@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { BRAND_NAME } from "./brand";
 
 /** 메일의 링크는 요청 주소가 아니라 설정한 주소로 만든다. 요청 주소는 보내는 쪽이 바꿀 수 있다. */
 const siteUrl = () => (process.env.NEXT_PUBLIC_CELEBRITY_URL ?? "").replace(/\/+$/, "");
@@ -15,8 +16,8 @@ export async function sendLinkMail(to: string, mail: { subject: string; text: st
     await transport.sendMail({
       from: process.env.CELEBRITY_MAIL_FROM,
       to: { name: "", address: to },
-      subject: `[셀러브리티] ${mail.subject}`,
-      text: `${mail.text}\n\n${siteUrl()}${mail.path}\n\n직접 요청하지 않았다면 이 메일을 무시해 주세요.`,
+      subject: `[${BRAND_NAME}] ${mail.subject}`,
+      text: `안녕하세요. ${BRAND_NAME}입니다.\n\n${mail.text}\n\n${siteUrl()}${mail.path}\n\n직접 요청하지 않았다면 이 메일을 무시해 주세요.`,
     });
     return true;
   } catch (error) {

@@ -64,7 +64,7 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                     <StatusBadge status={c.status} />
                   </div>
                   <p className="mt-1 text-sm text-gray-500">
-                    {c.brand_name || "셀러브리티"} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
+                    {c.brand_name || "크레비오"} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
                     {[c.platforms.map(pl => PLATFORM_LABELS[pl]).join(", "),
                       c.video_production_count ? "제작 " + c.video_production_count + "건" : "",
                       c.distribution_count ? "배포 " + c.distribution_count + "건" : ""].filter(Boolean).join(" · ")}

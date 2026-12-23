@@ -26,7 +26,7 @@ const PLATFORMS = [
 ];
 
 const STEPS = [
-  { n: "01", title: "소셜 채널 연결", desc: "셀러브리티 대시보드에서 YouTube·Instagram·TikTok·Facebook 채널 URL을 등록하고 간단한 인증을 완료합니다." },
+  { n: "01", title: "소셜 채널 연결", desc: "크레비오 대시보드에서 YouTube·Instagram·TikTok·Facebook 채널 URL을 등록하고 간단한 인증을 완료합니다." },
   { n: "02", title: "캠페인 참여 신청", desc: "참여하고 싶은 광고 캠페인을 선택해 신청합니다. 카테고리·플랫폼·단가를 확인하고 결정하세요." },
   { n: "03", title: "영상 다운로드 & 업로드", desc: "승인된 광고 영상을 다운로드해 본인 채널에 업로드합니다. 업로드 URL을 제출하면 완료입니다." },
   { n: "04", title: "수익 자동 적립", desc: "검증이 완료되면 건당 고정 단가가 지갑에 즉시 적립됩니다. 출금은 언제든 신청 가능합니다." },

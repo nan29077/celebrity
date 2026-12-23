@@ -16,7 +16,7 @@ export const floors = [
   {
     name: "파트너 라운지", image: "rooftop", href: "/partner", action: "파트너 혜택 보기",
     title: "나만의 크리에이터 활동을 시작해요",
-    text: "셀러브리티 파트너가 되면 영상 판매와 브랜드 캠페인에 참여할 수 있어요. 활동에 필요한 멤버십과 신청 절차를 확인하세요.",
+    text: "크레비오 파트너가 되면 영상 판매와 브랜드 캠페인에 참여할 수 있어요. 활동에 필요한 멤버십과 신청 절차를 확인하세요.",
   },
   {
     name: "라이브 커머스", image: "studio", href: "/live-market", action: "라이브 마켓 둘러보기",
@@ -50,7 +50,7 @@ export const floors = [
   },
   {
     name: "웰컴 로비", image: "about", href: "/signup", action: "회원가입하기",
-    title: "셀러브리티에 오신 걸 환영해요",
+    title: "크레비오에 오신 걸 환영해요",
     text: "영상 제작과 캠페인 참여는 크리에이터로, 숏폼 구매와 맞춤 의뢰는 영상 구매자로 시작하세요. 위층으로 올라가며 각 서비스를 둘러보세요.",
   },
 ];

@@ -26,7 +26,7 @@ const ROLE_OPTIONS = [
 ];
 
 const GRADIENT_OPTIONS = [
-  { label: "셀러브리티 로즈 (기본)", value: "linear-gradient(135deg, #ff685d 0%, #ec2763 100%)" },
+  { label: "크레비오 로즈 (기본)", value: "linear-gradient(135deg, #ff685d 0%, #ec2763 100%)" },
   { label: "퍼플→핑크", value: "linear-gradient(135deg, #7c3aed 0%, #ec4899 100%)" },
   { label: "로즈→레드",      value: "linear-gradient(135deg, #dc265c 0%, #ef4444 100%)" },
   { label: "블루→사이언",      value: "linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)" },
@@ -118,7 +118,10 @@ export default async function SiteManagementPage() {
                   style={{ background: b.gradient }}
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="font-semibold text-gray-900 truncate">{b.title}</div>
+                  <div className="font-semibold text-gray-900 truncate">
+                    {b.id === "banner-1" && b.title === "영상 제작 부업, 셀러브리티에서 시작하세요"
+                      ? "영상 제작 부업, 크레비오에서 시작하세요" : b.title}
+                  </div>
                   <div className="text-xs text-gray-500 truncate">{b.subtitle}</div>
                   <div className="text-xs text-gray-500">CTA: {b.cta_label} → {b.cta_href}</div>
                 </div>

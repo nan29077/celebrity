@@ -82,7 +82,7 @@ export default async function AdminDashboard() {
   return (
     <div className="dash">
       <div className="ops-overview">
-        <Welcome room="about" label="Admin Center" title="셀러브리티 운영실"
+        <Welcome room="about" label="Admin Center" title="크레비오 운영실"
           description={pending ? <>확인할 요청이 <strong>{pending}건</strong> 있어요.</> : "대기 중인 요청이 없어요."}
           primary={["광고 등록", "/admin/campaigns/new"]} secondary={["사이트 관리", "/admin/site"]} />
         <section className="ops-queue dash-panel">

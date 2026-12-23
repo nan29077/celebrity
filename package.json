@@ -1,8 +1,8 @@
 {
-  "name": "celebrity",
+  "name": "crevio",
   "version": "0.1.0",
   "private": true,
-  "description": "셀러브리티 · 크리에이터와 브랜드를 위한 숏폼 플랫폼",
+  "description": "크레비오 · 크리에이터와 브랜드를 위한 숏폼 플랫폼",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3070",
     "build": "next build",

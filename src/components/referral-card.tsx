@@ -44,7 +44,7 @@ export function ReferralCard({ referralCode, referredCount, referralEarnings }: 
         </div>
         <div>
           <div className="font-black text-gray-900">추천인 제도</div>
-          <div className="text-xs" style={{ color: "#6c6574" }}>셀러브리티 파트너 신규 가입 시 200만원 수당 지급</div>
+          <div className="text-xs" style={{ color: "#6c6574" }}>크레비오 파트너 신규 가입 시 200만원 수당 지급</div>
         </div>
       </div>
 
@@ -111,7 +111,7 @@ export function ReferralCard({ referralCode, referredCount, referralEarnings }: 
       </div>
 
       <p className="mt-3 text-xs" style={{ color: "#6c6574" }}>
-        이 링크로 셀러브리티 파트너에 가입한 크리에이터는 당신의 추천 후배로 등록됩니다.
+        이 링크로 크레비오 파트너에 가입한 크리에이터는 당신의 추천 후배로 등록됩니다.
       </p>
     </div>
   );

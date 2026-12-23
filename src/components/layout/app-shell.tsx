@@ -80,7 +80,7 @@ export function AppShell({ theme, nav, userName, roleLabel, children }: {
   function sidebar(mobile: boolean) {
     return <>
       <div className="ws-logo">
-        <Link href="/" onClick={close} aria-label="셀러브리티 홈"><Brand /></Link>
+        <Link href="/" onClick={close} aria-label="크레비오 홈"><Brand /></Link>
         {mobile && <button onClick={close} aria-label="메뉴 닫기"><X /></button>}
       </div>
       {mobile && <div className="ws-person"><b><RoomArtwork room={room} /></b><span>{userName}<small>{roleLabel}</small></span></div>}

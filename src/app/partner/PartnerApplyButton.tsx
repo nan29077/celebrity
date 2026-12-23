@@ -25,11 +25,11 @@ export function PartnerApplyButton({ isLoggedIn, isCreator, isPartner }: Props) 
       <dialog ref={dialog} aria-label="파트너 멤버십 신청"
         className="m-auto max-h-[92dvh] w-[min(92vw,440px)] overscroll-contain rounded-3xl bg-white p-4 sm:p-6 text-gray-900 backdrop:bg-black/40">
         <div className="flex items-center justify-between gap-4">
-          <h3 className="!m-0">셀러브리티 파트너 신청</h3>
+          <h3 className="!m-0">크레비오 파트너 신청</h3>
           <button className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-accent-50" aria-label="닫기" onClick={() => dialog.current?.close()}><X /></button>
         </div>
         <div className="mt-5 rounded-2xl bg-accent-50 p-5 text-sm">
-          셀러브리티 파트너 멤버십
+          크레비오 파트너 멤버십
           <strong className="my-1 block text-3xl font-extrabold text-accent-700">3,000,000원</strong>
           부가세 포함 · 1회 결제
         </div>

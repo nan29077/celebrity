@@ -27,7 +27,7 @@ export default async function PartnerPage() {
   const apply = <PartnerApplyButton isLoggedIn={!!user} isCreator={user?.role === "creator"} isPartner={!!user?.is_partner} />;
   return (
     <Guide path="/partner">
-      <Intro floor={8} title="셀러브리티" accent="파트너 라운지"
+      <Intro floor={8} title="크레비오" accent="파트너 라운지"
         description="영상 제작과 판매, 브랜드 캠페인, 채널 운영까지. 크리에이터를 위한 파트너 멤버십을 만나보세요.">
         {apply}<a href="#benefits">혜택 살펴보기</a>
       </Intro>

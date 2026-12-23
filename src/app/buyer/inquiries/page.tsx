@@ -31,7 +31,7 @@ export default async function BuyerInquiriesPage() {
               <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">{inquiry.content}</p>
               {inquiry.answer && (
                 <div className="mt-4 rounded-xl bg-accent-50 p-4 text-sm">
-                  <strong className="text-accent-700">셀러브리티 답변</strong>
+                  <strong className="text-accent-700">크레비오 답변</strong>
                   <p className="mt-1 whitespace-pre-wrap break-words text-gray-700">{inquiry.answer}</p>
                 </div>
               )}

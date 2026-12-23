@@ -900,7 +900,7 @@ export function NewCampaignForm({
                     UTM 링크 포함 요청
                   </label>
                   {useUtm && (
-                    <Input value={utmLink} onChange={(e) => setUtmLink(e.target.value)} placeholder="https://example.com?utm_source=celebrity" />
+                    <Input value={utmLink} onChange={(e) => setUtmLink(e.target.value)} placeholder="https://example.com?utm_source=crevio" />
                   )}
                   <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-gray-700">
                     <input type="checkbox" checked={usePromoCode} onChange={(e) => setUsePromoCode(e.target.checked)} className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600" />

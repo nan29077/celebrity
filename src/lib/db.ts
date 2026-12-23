@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { Database } from "./schema";
 import { seedDatabase } from "./seed";
+import { BRAND_NAME } from "./brand";
 import { syncAllCampaignVideos } from "./distribution";
 
 const directory = join(process.cwd(), "data", "celebrity");
@@ -51,7 +52,7 @@ export function localSecret(name: "session" | "pin" | "personal"): string {
 
 export function getDb(): Database {
   const row = store().prepare("SELECT revision, payload FROM app_state WHERE id = 1").get();
-  if (typeof row?.payload !== "string") throw new Error("셀러브리티 DB를 읽을 수 없습니다.");
+  if (typeof row?.payload !== "string") throw new Error(`${BRAND_NAME} DB를 읽을 수 없습니다.`);
   const db = JSON.parse(row.payload) as Database;
   revisions.set(db, Number(row.revision));
   return db;

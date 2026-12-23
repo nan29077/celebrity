@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import type { ShortsMarketCategory, ShortsMarketItem } from "@/lib/schema";
 import { ShortsMarketFooter } from "@/components/shorts-market/ShortsMarketFooter";
 import { ThumbImage } from "@/components/shorts-market/ThumbImage";
-import { defaultShortsMarketFooter } from "@/lib/seed";
+import { marketFooter } from "@/lib/seed";
 
 export const metadata = { title: "숏폼 마켓" };
 
@@ -187,7 +187,7 @@ export default async function ShortsMarketPage({
   const totalViews = allItems.reduce((s, i) => s + i.views, 0);
 
   const currentUser = await getCurrentUser();
-  const footerSettings = db.settings?.shorts_market_footer ?? defaultShortsMarketFooter();
+  const footerSettings = marketFooter(db.settings.shorts_market_footer);
 
   const filtering = !!(activeCategory || activeTag || query);
   const showHighlights = allItems.length > 0 && !filtering;

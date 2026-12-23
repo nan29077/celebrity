@@ -29,8 +29,10 @@ import type {
   StudioRequest,
   Wallet,
   WalletTransaction,
+  ShortsMarketFooterSettings,
 } from "./schema";
 import { genId, genReferralCode } from "./crypto";
+import { BRAND_EN, BRAND_NAME } from "./brand";
 
 // ===========================================================================
 // 초기 시드 데이터
@@ -124,7 +126,7 @@ export function defaultSettings(): AppSettings {
     site_banners: [
       {
         id: "banner-1",
-        title: "영상 제작 부업, 셀러브리티에서 시작하세요",
+        title: `영상 제작 부업, ${BRAND_NAME}에서 시작하세요`,
         subtitle: "숏폼 영상 제작부터 배포, 판매까지 한 곳에서",
         cta_label: "지금 시작하기",
         cta_href: "/signup",
@@ -170,14 +172,27 @@ export function defaultCafe24Settings() {
 /** 숏폼마켓 푸터 기본 설정 */
 export function defaultShortsMarketFooter() {
   return {
-    company_name: "셀러브리티",
+    company_name: BRAND_NAME,
     business_number: "",
     representative: "",
     address: "",
     contact: "",
     email: "",
-    copyright: "© Celebrity. All rights reserved.",
+    copyright: `© ${BRAND_EN}. All rights reserved.`,
     social_links: [],
+  };
+}
+
+// 관리자 지정 정보와 기존 거래 원본은 보존하고 이전 설치의 초기 표시값만 갱신한다.
+export function marketFooter(settings?: ShortsMarketFooterSettings): ShortsMarketFooterSettings {
+  const defaults = defaultShortsMarketFooter();
+  if (!settings) return defaults;
+  return {
+    ...settings,
+    company_name: settings.company_name === "셀러브리티" && !settings.business_number
+      ? defaults.company_name : settings.company_name,
+    copyright: settings.copyright === "© Celebrity. All rights reserved."
+      ? defaults.copyright : settings.copyright,
   };
 }
 
@@ -1791,7 +1806,7 @@ export function seedDatabase(): Database {
     creatorGender: "여성",
     creatorAge: "20대",
     deliveryCount: "1회",
-    license: "셀러브리티 플랫폼 한정",
+    license: `${BRAND_NAME} 플랫폼 한정`,
     exclusiveRights: false,
     budgetRange: "50만 이하",
     budgetAmount: 800000,

@@ -16,7 +16,7 @@ export default async function VerifyEmailPage(props: { searchParams: Promise<{ t
         <p className="break-keep text-sm text-gray-600">버튼을 누르면 이메일 확인이 끝납니다.</p>
         <input type="hidden" name="token" value={token ?? ""} />
       </AccountLinkForm>
-      <p className={s.link}><Link href="/login">셀러브리티로 이동</Link></p>
+      <p className={s.link}><Link href="/login">크레비오로 이동</Link></p>
     </AccountCard>
   );
 }

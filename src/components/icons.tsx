@@ -1,5 +1,5 @@
 /**
- * 셀러브리티 – Simple line SVG icons (Feather/Lucide style)
+ * 크레비오 – Simple line SVG icons (Feather/Lucide style)
  * All icons: fill=none, stroke=currentColor, strokeWidth=2, round caps/joins
  */
 

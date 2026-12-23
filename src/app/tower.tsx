@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight, ChevronLeft, ChevronRight, Check, Palette, Play, X, ArrowUpRight,
 } from "lucide-react";
+import { BRAND_EN, BRAND_NAME } from "@/lib/brand";
 import { Brand } from "@/components/brand";
 import { PublicHeader } from "@/components/layout/public-header";
 import type { AppSettings } from "@/lib/schema";
@@ -59,9 +60,9 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
       <PublicHeader home={home} />
       {announcement && <p className={s.announcement}>{announcement}</p>}
       <main>
-        <section className={s.hero} aria-label="셀러브리티 빌딩">
+        <section className={s.hero} aria-label={BRAND_NAME + " 빌딩"}>
           <div className={s.intro}>
-            <p className={s.kicker}>CELEBRITY TOWER</p>
+            <p className={s.kicker}>{BRAND_EN} TOWER</p>
             <h1>콘텐츠가<Sparkles /><br /><em>수익</em>이 되는 곳</h1>
             <p className={s.sub}>AI 영상 제작부터 숏폼 판매, 라이브 커머스까지.<br />크리에이터의 모든 활동을 한곳에서 시작하세요.</p>
             <div className={s.actions}>
@@ -70,7 +71,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
             </div>
           </div>
           <div className={s.scene} style={{ "--center": theme.center + "%", "--facade": theme.width } as CSSProperties}>
-            <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 셀러브리티 빌딩"} />
+            <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 " + BRAND_NAME + " 빌딩"} />
             <div className={s.haze} />
             <div role="group" aria-label="층별 서비스 소개">
               {floors.map((f, i) => (
@@ -116,7 +117,7 @@ export function Tower({ home, announcement, config }: { home: string | null; ann
         </section>
       </main>
       <footer className={s.footer}>
-        <Link href="/"><Brand /></Link><span>© Celebrity</span>
+        <Link href="/"><Brand /></Link><span>© {BRAND_EN}</span>
         <Link href="/terms">이용약관</Link><Link href="/video-request">맞춤 영상 의뢰</Link>
       </footer>
       <dialog className={s.detail} ref={dialog} aria-labelledby="floor-title"
