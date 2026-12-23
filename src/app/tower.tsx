@@ -44,7 +44,8 @@ export function Tower({ home, announcement, config, business, children }: {
       <PublicHeader home={home} />
       {announcement && <p className={s.announcement}>{announcement}</p>}
       <main>
-        <section className={s.hero} aria-label={BRAND_NAME + " 빌딩"}>
+        <section className={s.hero} aria-label={BRAND_NAME + " 빌딩"}
+          style={{ "--center": theme.center + "%", "--facade": theme.width } as CSSProperties}>
           <div className={s.intro}>
             <p className={s.kicker}>{BRAND_EN} TOWER</p>
             <h1>콘텐츠가<Sparkles /><br /><em>수익</em>이 되는 곳</h1>
@@ -54,9 +55,8 @@ export function Tower({ home, announcement, config, business, children }: {
               <button onClick={() => showFloor(7)} className={s.tour}><Play size={15} fill="currentColor" />빌딩 투어</button>
             </div>
           </div>
-          <div className={s.scene} style={{ "--center": theme.center + "%", "--facade": theme.width } as CSSProperties}>
+          <div className={s.scene}>
             <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 " + BRAND_NAME + " 빌딩"} />
-            <div className={s.copyBackdrop} />
             <div role="group" aria-label="층별 서비스 소개">
               {floors.map((f, i) => (
                 <button key={f.image} className={s.floor} style={{ top: theme.levels[i] + "%" }}

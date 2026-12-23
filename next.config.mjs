@@ -47,6 +47,13 @@ const nextConfig = {
         ],
       },
       {
+        source: "/crevio-service-brochure.pdf",
+        headers: [{
+          key: "Content-Disposition",
+          value: `attachment; filename="crevio-service-brochure.pdf"; filename*=UTF-8''${encodeURIComponent("크레비오-서비스-소개서.pdf")}`,
+        }],
+      },
+      {
         source: "/_next/static/(.*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
