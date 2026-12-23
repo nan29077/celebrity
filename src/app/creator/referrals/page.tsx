@@ -5,6 +5,7 @@ import { formatKRW } from "@/lib/money";
 import { mergeRewards } from "@/lib/queries";
 import { IconUsers, IconZap, IconClock } from "@/components/icons";
 import { ROLE_LABELS } from "@/lib/schema";
+import { previewOrigin } from "@/lib/preview";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,8 @@ export default async function CreatorReferralsPage() {
     );
   }
 
-  const referralUrl = `${process.env.NEXT_PUBLIC_CELEBRITY_URL ?? ""}/signup?ref=${user.referral_code}`;
+  const origin = (await previewOrigin()) ?? process.env.NEXT_PUBLIC_CELEBRITY_URL ?? "";
+  const referralUrl = `${origin}/signup?ref=${user.referral_code}`;
 
   return (
     <div className="space-y-6">

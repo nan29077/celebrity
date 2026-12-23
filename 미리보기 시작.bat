@@ -15,7 +15,7 @@ if not exist "node_modules\next\package.json" (
 )
 node scripts\preview.mjs start
 if errorlevel 1 goto error
-if /i not "%~1"=="--no-browser" start "" "http://127.0.0.1:3070/"
+if /i not "%~1"=="--no-browser" start "" "http://localhost:3070/"
 exit /b 0
 :error
 echo 미리보기를 시작하지 못했습니다. 위 안내를 확인해 주세요.

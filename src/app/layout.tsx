@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { BRAND_EN, BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
+import { previewOrigin } from "@/lib/preview";
 import "./globals.css";
 
 // 폴백 포트는 package.json 의 dev/start 스크립트 포트(3070)와 일치시킨다.
-const SITE_URL = process.env.NEXT_PUBLIC_CELEBRITY_URL ?? "http://localhost:3070";
+const SITE_URL = process.env.NEXT_PUBLIC_CELEBRITY_URL || "http://localhost:3070";
 const SITE_TITLE = `${BRAND_NAME} · ${BRAND_SLOGAN}`;
 const SITE_DESCRIPTION =
   `AI 영상 제작부터 숏폼 판매, 캠페인과 라이브 커머스까지. ${BRAND_NAME}에서 시작하세요.`;
@@ -15,8 +16,7 @@ const SHARE_IMAGE = {
   alt: SITE_TITLE,
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+const siteMetadata: Metadata = {
   title: {
     default: SITE_TITLE,
     template: `%s · ${BRAND_NAME}`,
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png?crevio",
     shortcut: "/favicon.ico?crevio",
   },
-  alternates: { canonical: "/" },
+  alternates: { canonical: "./" },
   openGraph: {
     type: "website",
     siteName: BRAND_NAME,
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     locale: "ko_KR",
-    url: "/",
+    url: "./",
   },
   twitter: {
     card: "summary_large_image",
@@ -56,6 +56,10 @@ export const metadata: Metadata = {
     follow: false,
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...siteMetadata, metadataBase: new URL((await previewOrigin()) ?? SITE_URL) };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { isLocalPreviewHost } from "./preview";
 
 export const accounts = [
   { id: "creator", title: "크리에이터", role: "creator", type: null },
@@ -10,6 +11,9 @@ export async function canUseDemo() {
   if (process.env.NODE_ENV !== "development" || process.env.CELEBRITY_DEMO_LOGIN === "0") return false;
   const request = await headers();
   const host = request.get("host");
-  return (host === "localhost:3070" || host === "127.0.0.1:3070" || host === "[::1]:3070")
+  // 터널에서 원본 Host를 로컬 주소로 덮어쓴 경우에도 테스트 계정을 노출하지 않는다.
+  return isLocalPreviewHost(host)
+    && !request.has("cf-connecting-ip") && !request.has("cf-ray")
+    && request.get("x-forwarded-proto") !== "https"
     && (request.get("x-forwarded-host") ?? host) === host;
 }

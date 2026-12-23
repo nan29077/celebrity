@@ -3,6 +3,9 @@ const nextConfig = {
   reactStrictMode: true,
   // 개발 중에도 모바일 하단 탭과 테마 선택 버튼을 가리지 않는다.
   devIndicators: false,
+  allowedDevOrigins: ["localhost", "127.0.0.1", "[::1]", "*.trycloudflare.com"],
+  // 카카오톡처럼 HTML의 head만 읽는 공유 수집기에도 메타데이터를 먼저 보낸다.
+  htmlLimitedBots: /.*/,
   distDir: process.env.NODE_ENV === "production" ? ".next-build" : ".next",
   poweredByHeader: false,
 
