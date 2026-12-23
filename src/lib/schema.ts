@@ -147,6 +147,10 @@ export interface SiteRevenueStat {
 
 // 6.2 app_settings (key-value 단일 레코드로 묶음 관리) -------------------
 export interface AppSettings {
+  partner_fee?: number;              // 파트너 멤버십 1회 결제 금액. 없으면 300만원
+  partner_referral_reward?: number;  // 파트너 추천 수당. 없으면 200만원
+  min_payout_amount?: number;        // 최소 출금 신청 금액. 없으면 1만원
+  site_stats_public?: boolean;       // 수익 현황 통계를 메인에 공개할지
   fees: Record<Role, FeeSetting>;
   video_pricing_tiers: VideoPricingTier[];
   distribution_rates: DistributionRate[];
@@ -408,6 +412,10 @@ export interface VideoPurchase {
   amount: number;
   status: VideoPurchaseStatus;
   download_count: number;
+  platform_fee?: number;
+  creator_payout?: number;
+  paid_from?: ShortsMarketPaymentSource; // 없으면 예전 결제창 구매
+  discount_used?: number; // 할인 잔액으로 낸 금액
   created_at: string;
   updated_at: string;
 }
@@ -434,7 +442,7 @@ export interface CustomVideoRequest {
   requirements: string;
   description?: string | null;          // 상세 설명 (의뢰자 작성 전체 텍스트)
   reference_links?: string | null;
-  platform: Platform;
+  platform: SocialPlatform;
   category_id?: string | null;
   duration_seconds: number;
   budget: number;
@@ -456,6 +464,8 @@ export interface CustomVideoRequest {
   fee_rate?: number;                   // 선정 당시의 플랫폼 수수료율 %
   custom_request_id?: string;           // 구매자 맞춤 의뢰(custom_requests)에서 넘어온 경우 원본 id
   submitted_video_url?: string | null;  // 크리에이터가 제출한 영상 파일 경로
+  /** 선정된 작업자 화면에서만 채우는 값. 저장하지 않는다. */
+  private_brief?: { detail: string; attachments: RequestAttachment[] };
   created_at: string;
   updated_at: string;
 }
@@ -547,7 +557,9 @@ export interface AdCampaign {
   start_date: string | null;
   end_date: string | null;
   total_cost: number; // 서버 계산 결과
+  unit_costs?: { deploy: number; video: number }; // 등록 당시 건당 단가. 완료할 때 잔여 예산 환불에 쓴다.
   point_spent: number;
+  point_refunded?: number; // 완료하면서 돌려준 잔여 예산
   status: CampaignStatus;
   admin_memo: string | null;
   created_at: string;
@@ -655,6 +667,7 @@ export interface PayoutRequest {
   id: string;
   user_id: string;
   amount: number;
+  tax_amount?: number; // 원천징수액(3.3%). 실제 이체액은 amount - tax_amount
   bank_name: string;
   bank_account_number: string;
   account_holder: string;
@@ -717,7 +730,8 @@ export type CampaignParticipationStatus =
   | "deploy_submitted" // 배포 승인요청
   | "deploy_approved"  // 배포 승인됨
   | "deploy_rejected"  // 배포 반려
-  | "completed";       // 완료
+  | "completed"        // 완료
+  | "cancelled";       // 제출 전 취소 또는 제출 기한 만료
 
 export type ParticipationType = "deploy" | "video_production";
 export interface CampaignParticipation {
@@ -735,6 +749,7 @@ export interface CampaignParticipation {
   video_file_name?: string | null;
   video_file_type?: string | null;
   rejection_reason?: string;
+  due_at?: string | null; // 결과물 제출 기한. 지나면 자리와 영상을 돌려놓는다.
   applied_at: string;
   updated_at: string;
 }
@@ -1039,6 +1054,7 @@ export interface ShortsMarketPurchase {
   platform_fee: number;           // 플랫폼 수수료(원)
   creator_payout: number;         // 크리에이터 정산액(원)
   paid_from: ShortsMarketPaymentSource;
+  discount_used?: number;         // 할인 잔액으로 낸 금액
   status: ShortsMarketPurchaseStatus;
   download_count: number;
   created_at: string;
@@ -1091,6 +1107,11 @@ export type CustomRequestStatus =
   | "completed"
   | "cancelled";
 
+export interface RequestAttachment {
+  url: string;
+  name: string;
+}
+
 export interface CustomRequest {
   id: string;
   buyerId: string;
@@ -1126,13 +1147,23 @@ export interface CustomRequest {
   budgetAmount?: number;
   // Step 5: 최종 확인
   publicDescription: string;
-  detailDescription: string;
+  detailDescription: string; // 선정된 크리에이터에게만 공개
+  attachments?: RequestAttachment[]; // 선정된 크리에이터에게만 공개
   // Meta
   status: CustomRequestStatus;
   createdAt: string;
   updatedAt: string;
   campaignId?: string; // 승인 후 생성된 캠페인 ID
   applicantCount?: number; // 신청한 크리에이터 수
+}
+
+// 회원이 올린 파일. 총용량 제한과 정리에 쓴다.
+export interface UploadRecord {
+  url: string;
+  user_id: string;
+  name: string;
+  size: number;
+  created_at: string;
 }
 
 // 구매자 포인트 지갑
@@ -1219,6 +1250,7 @@ export interface ServiceOrderVirtualAccount {
 
 export type CashReceiptType = "none" | "income" | "expense"; // 미발행 | 소득공제 | 지출증빙
 
+export type ServiceOrderProgress = "received" | "working" | "done";
 export interface ServiceOrder {
   id: string;
   order_no: string;
@@ -1240,6 +1272,9 @@ export interface ServiceOrder {
   provider_tx_id: string | null;
   memo: string | null;       // 이용자 요청사항
   admin_memo: string | null;
+  progress?: ServiceOrderProgress; // 결제한 서비스의 진행 단계
+  progress_note?: string | null;   // 회원에게 보여 줄 진행 안내와 결과물 주소
+  progress_at?: string | null;
   cancel_reason: string | null;
   created_at: string;
   updated_at: string;
@@ -1358,6 +1393,7 @@ export interface Database {
   creator_shorts_links: CreatorShortsLink[];
   product_orders: ProductOrder[];
   // 숏츠마켓
+  uploads?: UploadRecord[];
   shorts_market_items: ShortsMarketItem[];
   shorts_market_purchases: ShortsMarketPurchase[];
   // 라이브커머스

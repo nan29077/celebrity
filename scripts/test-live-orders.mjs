@@ -48,6 +48,7 @@ const cache = new Map([
     },
   ],
   ["node:fs", { mkdirSync() {} }],
+  ["lib/payment/toss", { cancelToss: async () => assert.fail("Toss disabled") }],
 ]);
 function load(spec, parent = "lib/root") {
   if (spec.startsWith("@/")) spec = spec.slice(2);
@@ -483,7 +484,7 @@ test("an invalid option or a disabled virtual account cannot make an order", asy
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };
-  db.prepare("UPDATE app_state SET payload=?, revision=revision+1 WHERE id=1").run(baseline);
+  tx((d) => void Object.assign(d, JSON.parse(baseline)));
   current = buyer;
   try {
     await run();

@@ -7,7 +7,6 @@ import type {
   CampaignComment,
   CampaignDelivery,
   CampaignParticipation,
-  CampaignSubmission,
   Category,
   CustomRequest,
   CustomVideoRequest,
@@ -23,7 +22,6 @@ import type {
   ReferralRelation,
   ReferralReward,
   SocialAccount,
-  SubmissionComment,
   Video,
   VideoPurchase,
   StudioRequest,
@@ -2018,4 +2016,14 @@ export function seedDatabase(): Database {
   };
   addMarketSamples(db, marketFilms);
   return db;
+}
+
+/** 운영용 첫 데이터. 최고관리자, 기본 설정과 카테고리만 남기고 샘플은 넣지 않는다. */
+export function starterDatabase(): Database {
+  const db = seedDatabase();
+  const admin = db.profiles.filter((p) => p.role === "admin");
+  const kept = new Set(["categories", "product_categories"]);
+  const empty = Object.fromEntries(Object.entries(db)
+    .filter(([name, value]) => Array.isArray(value) && !kept.has(name)).map(([name]) => [name, []]));
+  return { ...db, ...empty, profiles: admin };
 }

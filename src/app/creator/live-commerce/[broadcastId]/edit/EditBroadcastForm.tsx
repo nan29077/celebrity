@@ -46,8 +46,8 @@ export default function EditBroadcastForm({
   return (
     <form onSubmit={handleSubmit} className="ws-card space-y-5 border border-gray-200 bg-white p-6">
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
-        <input
+        <label htmlFor="live-title" className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
+        <input id="live-title"
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -58,8 +58,8 @@ export default function EditBroadcastForm({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
-        <textarea
+        <label htmlFor="live-description" className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
+        <textarea id="live-description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}

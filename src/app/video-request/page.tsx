@@ -9,7 +9,7 @@ export default async function VideoRequestGuide() {
   const user = await getCurrentUser();
   const [path, label] = user?.role === "buyer" ? ["/buyer/custom-requests/new", "영상 제작 의뢰하기"]
     : user?.role === "admin" ? ["/admin/custom-requests", "의뢰 관리하기"]
-    : user?.role === "creator" ? ["/creator/shorts-market", "내 숏폼 관리하기"]
+    : user?.role === "creator" ? ["/creator/shorts-market", "숏폼 판매 관리하기"]
     : ["/signup?role=buyer", "영상 구매자로 시작하기"];
 
   return (

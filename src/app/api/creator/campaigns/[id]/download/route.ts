@@ -30,6 +30,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
         (x) =>
           x.campaign_id === params.id &&
           x.creator_id === creator_id &&
+          x.status !== "cancelled" &&
           (x.participation_type ?? "deploy") === "deploy"
       );
       pid = p?.id;

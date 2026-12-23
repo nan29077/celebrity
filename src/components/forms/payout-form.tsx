@@ -6,9 +6,12 @@ import { requestPayoutAction } from "@/lib/actions/payout-actions";
 import { Field, Input } from "@/components/ui";
 import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
 import { formatKRW } from "@/lib/money";
+import { withholding } from "@/lib/payout";
 
-export function PayoutForm({ available }: { available: number }) {
+export function PayoutForm({ available, minimum }: { available: number; minimum: number }) {
   const [state, formAction] = useActionState(requestPayoutAction, initialActionState);
+  const [amount, setAmount] = useState(0);
+  const { tax, net } = withholding(amount);
   const [showRrn, setShowRrn] = useState(false);
 
   return (
@@ -16,10 +19,17 @@ export function PayoutForm({ available }: { available: number }) {
       <p className="text-sm text-gray-600">
         출금 가능 금액: <span className="font-bold text-accent-700">{formatKRW(available)}</span>
       </p>
-      <Field label="출금액(원)" required>
-        <Input type="number" name="amount" min={1} max={available} required />
+      <Field label="출금액(원)" required hint={`${formatKRW(minimum)}부터 신청할 수 있습니다.`}>
+        <Input type="number" name="amount" min={minimum} max={available} required onChange={(e) => setAmount(Math.max(0, Math.floor(Number(e.target.value)) || 0))} />
         <FieldError state={state} name="amount" />
       </Field>
+      {amount > 0 && (
+        <dl className="space-y-1 rounded-xl bg-gray-50 p-3 text-sm tabular-nums text-gray-600" aria-live="polite">
+          <div className="flex justify-between"><dt>신청 금액</dt><dd>{formatKRW(amount)}</dd></div>
+          <div className="flex justify-between"><dt>원천징수 3.3%</dt><dd>-{formatKRW(tax)}</dd></div>
+          <div className="flex justify-between font-bold text-gray-900"><dt>실제 입금액</dt><dd>{formatKRW(net)}</dd></div>
+        </dl>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="은행" required>
           <Input name="bank_name" placeholder="국민은행" maxLength={30} required />

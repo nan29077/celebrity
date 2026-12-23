@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import { Plus } from "lucide-react";
 import { MediaImage } from "@/components/media-image";
 import { EmptyState, LinkButton, PageHeader } from "@/components/ui";
@@ -29,7 +30,7 @@ export default async function CreatorShortsMarketPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="내 숏폼 관리"
+        title="숏폼 판매"
         description="등록한 숏폼 목록과 승인 현황을 확인하세요."
         action={<LinkButton href="/creator/shorts-market/new"><Plus size={16} />숏폼 등록</LinkButton>}
       />
@@ -69,8 +70,12 @@ export default async function CreatorShortsMarketPage() {
                     <span>·</span>
                     <span>{formatPrice(item.price)}</span>
                     <span>·</span>
-                    <span>{new Date(item.created_at).toLocaleDateString("ko-KR")}</span>
+                    <span>{formatDateKo(item.created_at)}</span>
                   </div>
+
+                  {!item.original_file && (
+                    <p className="rounded-lg bg-yellow-50 px-3 py-1.5 text-xs text-yellow-800">원본 파일을 올려야 판매할 수 있습니다.</p>
+                  )}
 
                   {item.status === "rejected" && item.reject_reason && (
                     <p className="rounded-lg bg-red-50 px-3 py-1.5 text-xs text-red-700">

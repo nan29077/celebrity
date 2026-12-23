@@ -1,10 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { cloneElement, isValidElement, useId, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import { Button, LinkButton, PageHeader } from "@/components/ui";
 import { createCustomRequestAction } from "@/lib/actions/custom-request-actions";
+import { formatDate } from "@/lib/date";
+import type { RequestAttachment } from "@/lib/schema";
+import { ATTACHMENT_TYPES, MAX_ATTACHMENTS, MAX_ATTACHMENT_MB, attachmentError } from "@/lib/uploads";
 
 // ─── 타입 ────────────────────────────────────────────────────────────────────
+type SetData = Dispatch<SetStateAction<WizardData>>;
+
 interface WizardData {
   // Step 1
   brandName: string;
@@ -39,6 +44,7 @@ interface WizardData {
   // Step 5
   publicDescription: string;
   detailDescription: string;
+  attachments: RequestAttachment[];
 }
 
 const INITIAL: WizardData = {
@@ -47,7 +53,7 @@ const INITIAL: WizardData = {
   videoStyle: [], tone: [], mustInclude: "", mustExclude: "", referenceUrls: ["", "", ""],
   creatorSize: "", creatorGender: "", creatorAge: "", deliveryCount: "1",
   license: "", exclusiveRights: false, budgetRange: "", budgetAmount: "",
-  publicDescription: "", detailDescription: "",
+  publicDescription: "", detailDescription: "", attachments: [],
 };
 
 // ─── 작은 헬퍼 컴포넌트 ─────────────────────────────────────────────────────
@@ -71,22 +77,24 @@ function ChipToggle({
 }
 
 function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
-  return (
-    <div>
-      <label className="block text-sm font-semibold text-gray-800 mb-2">
-        {label}{required && <span className="ml-1 text-accent-500">*</span>}
-      </label>
-      {children}
-    </div>
-  );
+  const id = useId();
+  const caption = <>{label}{required && <span className="ml-1 text-accent-500">*</span>}</>;
+  const className = "block text-sm font-semibold text-gray-800 mb-2";
+  // 입력칸이 하나면 이름을 직접 연결하고, 버튼 여러 개면 묶음의 이름으로 읽히게 한다.
+  if (isValidElement<{ id?: string }>(children) && (children.type === TextInput || typeof children.type === "string" && ["select", "textarea"].includes(children.type))) {
+    return <div><label htmlFor={id} className={className}>{caption}</label>{cloneElement(children, { id })}</div>;
+  }
+  return <div role="group" aria-labelledby={id}><span id={id} className={className}>{caption}</span>{children}</div>;
 }
 
-function TextInput({ value, onChange, placeholder, type = "text" }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
+function TextInput({ id, value, onChange, placeholder, type = "text", min }: {
+  id?: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; min?: string;
 }) {
   return (
     <input
+      id={id}
       type={type}
+      min={min}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
@@ -95,9 +103,54 @@ function TextInput({ value, onChange, placeholder, type = "text" }: {
   );
 }
 
+function AttachmentField({ value, onChange }: { value: RequestAttachment[]; onChange: (files: RequestAttachment[]) => void }) {
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function add(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    const error = attachmentError(file);
+    if (error) return setStatus(error);
+    setBusy(true);
+    setStatus("올리는 중...");
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch("/api/buyer/attachments", { method: "POST", body }).catch(() => null);
+    const data = await res?.json().catch(() => null);
+    setBusy(false);
+    if (!res?.ok || !data?.url) return setStatus(data?.error ?? "업로드하지 못했습니다. 다시 시도해 주세요.");
+    setStatus("");
+    onChange([...value, { url: data.url, name: file.name }]);
+  }
+
+  return (
+    <div>
+      <label htmlFor="request-attachment" className="mb-2 block text-sm font-semibold text-gray-800">파일 첨부 (최대 {MAX_ATTACHMENTS}개)</label>
+      {value.length < MAX_ATTACHMENTS && (
+        <input id="request-attachment" type="file" disabled={busy} onChange={(e) => void add(e.target)}
+          accept={Object.keys(ATTACHMENT_TYPES).map((ext) => `.${ext}`).join(",")}
+          className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-xl file:border-0 file:bg-accent-50 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-accent-700" />
+      )}
+      <p className="mt-1 text-xs text-gray-500">이미지, PDF, MP4 파일당 {MAX_ATTACHMENT_MB}MB 이하. 선정한 크리에이터에게만 보여 줍니다.</p>
+      {status && <p role="status" className="mt-1 text-xs text-accent-700">{status}</p>}
+      <ul className="mt-2 space-y-2">
+        {value.map((file) => (
+          <li key={file.url} className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-1 text-sm">
+            <span className="min-w-0 break-all">{file.name}</span>
+            <button type="button" aria-label={`${file.name} 첨부 삭제`} onClick={() => onChange(value.filter((f) => f.url !== file.url))}
+              className="min-h-11 shrink-0 px-2 font-semibold text-gray-600">삭제</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // ─── 단계 컴포넌트들 ─────────────────────────────────────────────────────────
-function Step1({ data, setData }: { data: WizardData; setData: (d: WizardData) => void }) {
-  const set = (k: keyof WizardData) => (v: string) => setData({ ...data, [k]: v });
+function Step1({ data, setData }: { data: WizardData; setData: SetData }) {
+  const set = (k: keyof WizardData) => (v: string) => setData((data) => ({ ...data, [k]: v }));
   const industries = ["식품/음료", "뷰티/화장품", "패션/의류", "스포츠/레저", "테크/IT", "반려동물", "교육", "금융", "건강/의료", "여행", "기타"];
   return (
     <div className="space-y-5">
@@ -108,7 +161,7 @@ function Step1({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <div className="flex flex-wrap gap-2">
           {industries.map((ind) => (
             <ChipToggle key={ind} label={ind} selected={data.industry === ind}
-              onClick={() => setData({ ...data, industry: data.industry === ind ? "" : ind })} />
+              onClick={() => setData((data) => ({ ...data, industry: data.industry === ind ? "" : ind }))} />
           ))}
         </div>
       </Field>
@@ -130,11 +183,11 @@ function Step1({ data, setData }: { data: WizardData; setData: (d: WizardData) =
   );
 }
 
-function Step2({ data, setData }: { data: WizardData; setData: (d: WizardData) => void }) {
-  const set = (k: keyof WizardData) => (v: string) => setData({ ...data, [k]: v });
+function Step2({ data, setData }: { data: WizardData; setData: SetData }) {
+  const set = (k: keyof WizardData) => (v: string) => setData((data) => ({ ...data, [k]: v }));
   const toggle = (k: "purpose" | "platforms") => (v: string) => {
     const arr = data[k] as string[];
-    setData({ ...data, [k]: arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v] });
+    setData((data) => ({ ...data, [k]: arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v] }));
   };
   const PURPOSES = ["브랜드 인지도", "신제품 출시", "프로모션/이벤트", "SNS 바이럴", "교육/정보", "리뷰/언박싱"];
   const PLATFORMS = ["TikTok", "Instagram", "YouTube", "Facebook"];
@@ -165,7 +218,7 @@ function Step2({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <Field label="카테고리" required>
           <select
             value={data.category}
-            onChange={(e) => setData({ ...data, category: e.target.value })}
+            onChange={(e) => setData((data) => ({ ...data, category: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-accent-400 focus:outline-none"
           >
             <option value="">선택</option>
@@ -173,14 +226,14 @@ function Step2({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           </select>
         </Field>
         <Field label="납기일" required>
-          <TextInput value={data.deadline} onChange={set("deadline")} type="date" />
+          <TextInput value={data.deadline} onChange={set("deadline")} type="date" min={formatDate(Date.now())} />
         </Field>
       </div>
       <Field label="영상 길이" required>
         <div className="flex flex-wrap gap-2">
           {LENGTHS.map((l) => (
             <ChipToggle key={l} label={l} selected={data.videoLength === l}
-              onClick={() => setData({ ...data, videoLength: data.videoLength === l ? "" : l })} />
+              onClick={() => setData((data) => ({ ...data, videoLength: data.videoLength === l ? "" : l }))} />
           ))}
         </div>
       </Field>
@@ -188,7 +241,7 @@ function Step2({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <div className="flex flex-wrap gap-2">
           {RATIOS.map((r) => (
             <ChipToggle key={r} label={r} selected={data.videoRatio === r}
-              onClick={() => setData({ ...data, videoRatio: data.videoRatio === r ? "" : r })} />
+              onClick={() => setData((data) => ({ ...data, videoRatio: data.videoRatio === r ? "" : r }))} />
           ))}
         </div>
       </Field>
@@ -196,11 +249,10 @@ function Step2({ data, setData }: { data: WizardData; setData: (d: WizardData) =
   );
 }
 
-function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) => void }) {
-  const set = (k: keyof WizardData) => (v: string) => setData({ ...data, [k]: v });
+function Step3({ data, setData }: { data: WizardData; setData: SetData }) {
   const toggle = (k: "videoStyle" | "tone") => (v: string) => {
     const arr = data[k] as string[];
-    setData({ ...data, [k]: arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v] });
+    setData((data) => ({ ...data, [k]: arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v] }));
   };
   const STYLES = ["바이럴/재미", "정보 전달", "감성/스토리", "솔직 리뷰", "챌린지", "튜토리얼"];
   const TONES  = ["밝고 경쾌한", "진지한", "유머러스", "신뢰감 있는", "트렌디한", "차분한"];
@@ -224,7 +276,7 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
       <Field label="반드시 포함할 내용">
         <textarea
           value={data.mustInclude}
-          onChange={(e) => setData({ ...data, mustInclude: e.target.value })}
+          onChange={(e) => setData((data) => ({ ...data, mustInclude: e.target.value }))}
           rows={3}
           placeholder="제품명, 특정 기능, 필수 문구 등"
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
@@ -233,7 +285,7 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
       <Field label="포함하지 말아야 할 내용">
         <textarea
           value={data.mustExclude}
-          onChange={(e) => setData({ ...data, mustExclude: e.target.value })}
+          onChange={(e) => setData((data) => ({ ...data, mustExclude: e.target.value }))}
           rows={3}
           placeholder="경쟁 브랜드, 특정 표현, 금지 소재 등"
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
@@ -249,7 +301,7 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
               onChange={(e) => {
                 const refs = [...data.referenceUrls] as [string, string, string];
                 refs[i] = e.target.value;
-                setData({ ...data, referenceUrls: refs });
+                setData((data) => ({ ...data, referenceUrls: refs }));
               }}
               placeholder={`참고 영상/URL ${i + 1}`}
               className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
@@ -257,20 +309,12 @@ function Step3({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           ))}
         </div>
       </Field>
-      <Field label="파일 첨부">
-        <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 py-8 text-center">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto mb-2 text-gray-500">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-          </svg>
-          <p className="text-xs text-gray-500">브랜드 로고, 제품 이미지 등 참고 파일 업로드</p>
-          <p className="text-xs text-gray-500 mt-1">파일 업로드는 서비스 오픈 후 지원 예정</p>
-        </div>
-      </Field>
+      <AttachmentField value={data.attachments} onChange={(attachments) => setData((current) => ({ ...current, attachments }))} />
     </div>
   );
 }
 
-function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) => void }) {
+function Step4({ data, setData }: { data: WizardData; setData: SetData }) {
   const SIZES   = ["나노 (1천~1만)", "마이크로 (1만~10만)", "미드 (10만~100만)", "매크로 (100만+)"];
   const GENDERS = ["전체", "여성", "남성"];
   const AGES    = ["10대", "20대", "30대", "40대+", "전체"];
@@ -284,7 +328,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <div className="flex flex-wrap gap-2">
           {SIZES.map((s) => (
             <ChipToggle key={s} label={s} selected={data.creatorSize === s}
-              onClick={() => setData({ ...data, creatorSize: data.creatorSize === s ? "" : s })} />
+              onClick={() => setData((data) => ({ ...data, creatorSize: data.creatorSize === s ? "" : s }))} />
           ))}
         </div>
       </Field>
@@ -293,7 +337,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           <div className="flex flex-wrap gap-2">
             {GENDERS.map((g) => (
               <ChipToggle key={g} label={g} selected={data.creatorGender === g}
-                onClick={() => setData({ ...data, creatorGender: data.creatorGender === g ? "" : g })} />
+                onClick={() => setData((data) => ({ ...data, creatorGender: data.creatorGender === g ? "" : g }))} />
             ))}
           </div>
         </Field>
@@ -301,7 +345,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           <div className="flex flex-wrap gap-2">
             {AGES.map((a) => (
               <ChipToggle key={a} label={a} selected={data.creatorAge === a}
-                onClick={() => setData({ ...data, creatorAge: data.creatorAge === a ? "" : a })} />
+                onClick={() => setData((data) => ({ ...data, creatorAge: data.creatorAge === a ? "" : a }))} />
             ))}
           </div>
         </Field>
@@ -310,7 +354,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <Field label="납품 수량" required>
           <select
             value={data.deliveryCount}
-            onChange={(e) => setData({ ...data, deliveryCount: e.target.value })}
+            onChange={(e) => setData((data) => ({ ...data, deliveryCount: e.target.value }))}
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-accent-400 focus:outline-none"
           >
             {COUNTS.map((c) => <option key={c} value={c}>{c}개</option>)}
@@ -320,7 +364,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
           <div className="flex flex-wrap gap-2">
             {LICENSES.map((l) => (
               <ChipToggle key={l} label={l} selected={data.license === l}
-                onClick={() => setData({ ...data, license: data.license === l ? "" : l })} />
+                onClick={() => setData((data) => ({ ...data, license: data.license === l ? "" : l }))} />
             ))}
           </div>
         </Field>
@@ -329,7 +373,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <input
           type="checkbox"
           checked={data.exclusiveRights}
-          onChange={(e) => setData({ ...data, exclusiveRights: e.target.checked })}
+          onChange={(e) => setData((data) => ({ ...data, exclusiveRights: e.target.checked }))}
           className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600"
         />
         <span className="text-sm text-gray-700">독점 사용권 요청 (추가 비용 발생 가능)</span>
@@ -338,7 +382,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
         <div className="flex flex-wrap gap-2">
           {BUDGETS.map((b) => (
             <ChipToggle key={b} label={b} selected={data.budgetRange === b}
-              onClick={() => setData({ ...data, budgetRange: data.budgetRange === b ? "" : b })} />
+              onClick={() => setData((data) => ({ ...data, budgetRange: data.budgetRange === b ? "" : b }))} />
           ))}
         </div>
         {data.budgetRange === "직접입력" && (
@@ -346,7 +390,7 @@ function Step4({ data, setData }: { data: WizardData; setData: (d: WizardData) =
             <input
               type="number"
               value={data.budgetAmount}
-              onChange={(e) => setData({ ...data, budgetAmount: e.target.value })}
+              onChange={(e) => setData((data) => ({ ...data, budgetAmount: e.target.value }))}
               placeholder="예산 금액 입력"
               className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 focus:border-accent-400 focus:outline-none"
             />
@@ -370,9 +414,9 @@ function SummaryRow({ label, value }: { label: string; value: string | undefined
 
 function Step5({ data, setData, terms, setTerms }: {
   data: WizardData;
-  setData: (d: WizardData) => void;
+  setData: SetData;
   terms: { privacy: boolean; service: boolean };
-  setTerms: (t: { privacy: boolean; service: boolean }) => void;
+  setTerms: Dispatch<SetStateAction<{ privacy: boolean; service: boolean }>>;
 }) {
   return (
     <div className="space-y-5">
@@ -399,7 +443,7 @@ function Step5({ data, setData, terms, setTerms }: {
       <Field label="공개 의뢰 설명" required>
         <textarea
           value={data.publicDescription}
-          onChange={(e) => setData({ ...data, publicDescription: e.target.value })}
+          onChange={(e) => setData((data) => ({ ...data, publicDescription: e.target.value }))}
           rows={3}
           placeholder="크리에이터에게 공개될 간단한 의뢰 설명 (100자 내외)"
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
@@ -408,9 +452,9 @@ function Step5({ data, setData, terms, setTerms }: {
       <Field label="상세 의뢰 설명">
         <textarea
           value={data.detailDescription}
-          onChange={(e) => setData({ ...data, detailDescription: e.target.value })}
+          onChange={(e) => setData((data) => ({ ...data, detailDescription: e.target.value }))}
           rows={4}
-          placeholder="선발된 크리에이터만 볼 수 있는 상세 가이드 (선택)"
+          placeholder="선정된 크리에이터만 볼 수 있는 상세 가이드 (선택)"
           className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none resize-none"
         />
       </Field>
@@ -419,12 +463,12 @@ function Step5({ data, setData, terms, setTerms }: {
       <div className="rounded-2xl border border-gray-100 bg-white p-4 space-y-3">
         <h3 className="text-sm font-bold text-gray-800">약관 동의</h3>
         <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={terms.privacy} onChange={(e) => setTerms({ ...terms, privacy: e.target.checked })}
+          <input type="checkbox" checked={terms.privacy} onChange={(e) => setTerms((terms) => ({ ...terms, privacy: e.target.checked }))}
             className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600" />
           <span className="text-sm text-gray-700">개인정보 처리방침 동의 <span className="text-accent-500">*</span></span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" checked={terms.service} onChange={(e) => setTerms({ ...terms, service: e.target.checked })}
+          <input type="checkbox" checked={terms.service} onChange={(e) => setTerms((terms) => ({ ...terms, service: e.target.checked }))}
             className="h-5 w-5 shrink-0 rounded border-gray-300 accent-accent-600" />
           <span className="text-sm text-gray-700">서비스 이용약관 동의 <span className="text-accent-500">*</span></span>
         </label>
@@ -447,7 +491,7 @@ function validate(step: number, data: WizardData): string | null {
     if (!data.brandName.trim()) return "브랜드명을 입력하세요.";
     if (!data.industry) return "업종을 선택하세요.";
     if (!data.contactName.trim()) return "담당자 이름을 입력하세요.";
-    if (!data.contactEmail.trim()) return "담당자 이메일을 입력하세요.";
+    if (!/^\S+@\S+\.\S+$/.test(data.contactEmail.trim())) return "담당자 이메일을 확인하세요.";
   }
   if (step === 2) {
     if (!data.title.trim()) return "의뢰 제목을 입력하세요.";
@@ -457,6 +501,7 @@ function validate(step: number, data: WizardData): string | null {
     if (!data.videoLength) return "영상 길이를 선택하세요.";
     if (!data.videoRatio) return "영상 비율을 선택하세요.";
     if (!data.deadline) return "납기일을 선택하세요.";
+    if (data.deadline < formatDate(Date.now())) return "납기일은 오늘 이후로 선택하세요.";
   }
   if (step === 3) {
     if (data.videoStyle.length === 0) return "영상 스타일을 하나 이상 선택하세요.";
@@ -464,6 +509,7 @@ function validate(step: number, data: WizardData): string | null {
   }
   if (step === 4) {
     if (!data.budgetRange) return "예산 범위를 선택하세요.";
+    if (data.budgetRange === "직접입력" && Number(data.budgetAmount) < 1000) return "예산은 1,000원 이상 입력하세요.";
     if (!data.license) return "저작권 라이선스를 선택하세요.";
   }
   return null;
@@ -496,7 +542,6 @@ export default function CustomRequestNewPage() {
     setError("");
     startTransition(async () => {
       const result = await createCustomRequestAction({
-        buyerId: "",
         brandName: data.brandName,
         industry: data.industry,
         websiteUrl: data.websiteUrl || undefined,
@@ -526,6 +571,7 @@ export default function CustomRequestNewPage() {
           ? Number(data.budgetAmount) : undefined,
         publicDescription: data.publicDescription,
         detailDescription: data.detailDescription,
+        attachments: data.attachments,
       });
       if (result?.error) setError(result.error);
     });

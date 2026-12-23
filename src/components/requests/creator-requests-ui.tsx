@@ -11,6 +11,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
   tiktok: "TikTok",
+  facebook: "Facebook",
 };
 
 const STATUS_LABELS: Record<string, string> = {

@@ -1,5 +1,6 @@
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { requestForCreator } from "@/lib/custom-requests";
 import { PageHeader } from "@/components/ui";
 import { CreatorRequestsUI } from "@/components/requests/creator-requests-ui";
 
@@ -24,6 +25,8 @@ export default async function CreatorRequestsPage() {
     r.assigned_creator_id !== user.id && db.custom_video_applications.some((a) => a.request_id === r.id && a.creator_id === user.id));
   const myApplied = db.custom_video_applications.filter((a) => a.creator_id === user.id);
 
+  const visible = (r: (typeof openRequests)[number]) => requestForCreator(db, r, user.id);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -31,9 +34,9 @@ export default async function CreatorRequestsPage() {
         description={`공개 의뢰에 참여하고, 내 작업 결과물을 제출하세요.${fee ? ` 구매자 맞춤 의뢰는 정산할 때 플랫폼 수수료 ${fee}%를 뺍니다.` : ""}`}
       />
       <CreatorRequestsUI
-        openRequests={openRequests}
-        myWork={myWork}
-        applied={applied}
+        openRequests={openRequests.map(visible)}
+        myWork={myWork.map(visible)}
+        applied={applied.map(visible)}
         myApplied={myApplied}
         userId={user.id}
       />

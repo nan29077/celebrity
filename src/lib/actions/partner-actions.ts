@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { tx } from "../db";
 import { requireRole } from "../auth";
 import { BRAND_NAME } from "../brand";
+import { partnerFee } from "../partner";
 import { reusePayment } from "../services";
 
 /**
@@ -23,7 +24,7 @@ export async function startPartnerPaymentAction(): Promise<void> {
     const payment = reusePayment(db, {
       userId: user.id,
       paymentType: "partner_fee",
-      amount: 3000000,
+      amount: partnerFee(db.settings),
       metadata: { product_name: `${BRAND_NAME} 파트너 멤버십` },
     });
     pid = payment.id;

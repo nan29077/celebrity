@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useActionState } from "react";
 import { createCampaignAction } from "@/lib/actions/campaign-actions";
 import { Card, Field, Input, Textarea, Select, Button } from "@/components/ui";
-import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
+import { FieldError, initialActionState, keepInput } from "@/components/form";
 import { PLATFORM_LABELS, type SocialPlatform } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatPoint } from "@/lib/money";
@@ -306,7 +306,6 @@ export function NewCampaignForm({
   const [endDate, setEndDate] = useState("");
   const [targetKeywords, setTargetKeywords] = useState("");
   const [referenceLinks, setReferenceLinks] = useState("");
-  const [uploadedVideoUrl, setUploadedVideoUrl] = useState("");
 
   // Step 3
   const [briefProductName, setBriefProductName] = useState("");
@@ -399,6 +398,8 @@ export function NewCampaignForm({
   const distSum = platforms.reduce((s, p) => s + (distributions[p] ?? 0), 0);
   const distValid = !needsDeployment || distSum === deployCount;
   const insufficient = estimate.total > balance;
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const datesValid = (!startDate || startDate >= today) && (!endDate || endDate >= (startDate || today));
 
   const toggleKpi = (val: string) => {
     setKpiGoals((prev) => prev.includes(val) ? prev.filter((v) => v !== val) : [...prev, val]);
@@ -438,7 +439,6 @@ export function NewCampaignForm({
           <input type="hidden" name="end_date" value={endDate} />
           <input type="hidden" name="target_keywords" value={targetKeywords} />
           <input type="hidden" name="reference_links" value={referenceLinks} />
-          <input type="hidden" name="uploaded_video_url" value={uploadedVideoUrl} />
           <input type="hidden" name="brief_product_name" value={briefProductName} />
           <input type="hidden" name="brief_product_detail" value={briefProductDetail} />
           <input type="hidden" name="brief_youtube_category" value={briefYoutubeCategory} />
@@ -717,10 +717,10 @@ export function NewCampaignForm({
               {/* 일정 & 키워드 */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="시작 희망일">
-                  <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                  <Input type="date" min={today} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
                 </Field>
                 <Field label="종료 희망일">
-                  <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                  <Input type="date" min={startDate || today} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
                 </Field>
                 <Field label="타겟 키워드">
                   <Input value={targetKeywords} onChange={(e) => setTargetKeywords(e.target.value)} placeholder="예: 신상, 할인" />
@@ -743,10 +743,12 @@ export function NewCampaignForm({
                   <FileUpload name="attachment" accept="image/*,video/*" label="파일 업로드" hint="이미지 또는 동영상 (선택)" />
                 </Field>
               )}
+              {!datesValid && <p role="alert" className="text-sm font-semibold text-red-600">시작일은 오늘 이후, 종료일은 시작일 이후로 선택하세요.</p>}
               <NavRow
                 onPrev={goPrev}
                 onNext={goNext}
                 nextDisabled={
+                  !datesValid ||
                   platforms.length === 0 ||
                   !distValid ||
                   (needsDeployment && deployCount < 1) ||

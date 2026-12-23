@@ -24,6 +24,7 @@ export default async function ShortsMarketDetailPage({
         own={user?.id === item.creator_id}
         role={user?.role ?? null}
         purchaseId={purchase?.id ?? null}
+        discount={user ? db.buyer_wallets.find((w) => w.buyer_id === user.id)?.discount_balance ?? 0 : 0}
         wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}
       />
     </MarketShell>

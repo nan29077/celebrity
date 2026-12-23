@@ -1,9 +1,10 @@
 import { requirePartner } from "@/lib/auth";
-import { formatDate } from "@/lib/date";
+import { formatDate, formatStamp } from "@/lib/date";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, StatCard, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
+import { minPayout, payoutTax } from "@/lib/payout";
 import { PayoutForm } from "@/components/forms/payout-form";
 
 const TX_TYPES = Object.entries(WALLET_TX_TYPE_LABELS).filter(([k]) => k !== "payout" && k !== "advertiser_commission");
@@ -40,7 +41,7 @@ export default async function CreatorWalletPage(
 
   return (
     <div className="space-y-6">
-      <PageHeader title="수익 / 출금" description="정산 현황과 출금 신청" />
+      <PageHeader title="수익·출금" description="영상 판매, 캠페인, 상품 수수료, 추천 수당을 한곳에서 확인하고 출금을 신청합니다." />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="지급 대기" value={formatKRW(w.pending_balance)} accent="yellow" />
@@ -50,7 +51,9 @@ export default async function CreatorWalletPage(
 
       <Card>
         <h2 className="mb-3 text-base font-bold text-gray-900">출금 신청</h2>
-        <PayoutForm available={w.available_balance} />
+        {w.available_balance >= minPayout(db.settings)
+          ? <PayoutForm available={w.available_balance} minimum={minPayout(db.settings)} />
+          : <p className="text-sm text-gray-600">출금 가능 금액이 {formatKRW(minPayout(db.settings))} 이상이면 신청할 수 있습니다.</p>}
       </Card>
 
       <Card>
@@ -111,7 +114,7 @@ export default async function CreatorWalletPage(
                 </Td>
                 <Td><StatusBadge status={t.status} /></Td>
                 <Td className="text-gray-600">{t.memo ?? "-"}</Td>
-                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+                <Td className="text-xs text-gray-500">{formatStamp(t.created_at)}</Td>
               </tr>
             ))}
           </Table>
@@ -121,10 +124,11 @@ export default async function CreatorWalletPage(
       {payouts.length > 0 && (
         <Card>
           <h2 className="mb-3 text-base font-bold text-gray-900">출금 신청 내역</h2>
-          <Table columns={["금액", "계좌", "상태", "신청일"]}>
+          <Table columns={["신청 금액", "실제 입금액", "계좌", "상태", "신청일"]}>
             {payouts.map((p) => (
               <tr key={p.id}>
                 <Td>{formatKRW(p.amount)}</Td>
+                <Td className="font-semibold">{formatKRW(payoutTax(p)?.net ?? p.amount)}</Td>
                 <Td className="text-xs text-gray-600">{p.bank_name} {p.bank_account_number}</Td>
                 <Td><StatusBadge status={p.status} /></Td>
                 <Td className="text-xs text-gray-500">{formatDate(p.requested_at)}</Td>

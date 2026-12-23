@@ -1,5 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { canCancel } from "@/lib/participation-rules";
+import { formatStamp } from "@/lib/date";
 import { notFound } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -7,7 +9,7 @@ import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
-import { reviewParticipationAction } from "@/lib/actions/campaign-actions";
+import { cancelParticipationAction, reviewParticipationAction } from "@/lib/actions/campaign-actions";
 import {
   IconSearch,
   IconMegaphone,
@@ -70,7 +72,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
   const videoPts = allPts.filter((x) => x.participation_type === "video_production");
 
   // 요약 지표 — campaign_participations 단일 모델 기준
-  const REJECTED_PT = ["video_rejected", "deploy_rejected"];
+  const REJECTED_PT = ["video_rejected", "deploy_rejected", "cancelled"];
   const acceptedPtsCount = allPts.filter(
     (p) => p.status !== "applied" && !REJECTED_PT.includes(p.status)
   ).length;
@@ -163,8 +165,8 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
           <div><span className="text-gray-500">플랫폼</span><div className="font-medium">{campaign.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")}</div></div>
           <div><span className="text-gray-500">배포 건수</span><div className="font-medium">{campaign.distribution_count}건</div></div>
           <div><span className="text-gray-500">집행 금액</span><div className="font-bold text-accent-600">{formatKRW(campaign.total_cost)}</div></div>
-          {campaign.start_date && <div><span className="text-gray-500">시작 희망일</span><div className="font-medium">{campaign.start_date}</div></div>}
-          {campaign.end_date && <div><span className="text-gray-500">종료 희망일</span><div className="font-medium">{campaign.end_date}</div></div>}
+          {campaign.start_date && <div><span className="text-gray-500">시작 희망일</span><div className="font-medium">{campaign.start_date.slice(0, 10)}</div></div>}
+          {campaign.end_date && <div><span className="text-gray-500">종료 희망일</span><div className="font-medium">{campaign.end_date.slice(0, 10)}</div></div>}
         </div>
         {campaign.description && (
           <div className="mt-3 text-sm"><span className="text-gray-500">설명</span><p className="mt-1 text-gray-700">{campaign.description}</p></div>
@@ -204,7 +206,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
           <div className="space-y-2">
             {deployPts.map((pt) => (
               <div key={pt.id} className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{nameOf(db, pt.creator_id)}</span>
                     <StatusBadge status={pt.status} />
@@ -225,7 +227,13 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                       </form>
                     </div>
                   )}
-                  {pt.status === "accepted" && <span className="text-xs text-gray-500">배포 링크 제출 대기 중</span>}
+                  {canCancel(pt) && pt.status !== "applied" && (
+                    <form action={cancelParticipationAction} className="flex flex-wrap items-center justify-end gap-2">
+                      <input type="hidden" name="participation_id" value={pt.id} />
+                      <span className="text-xs text-gray-500">{pt.due_at ? `제출 기한 ${formatStamp(pt.due_at)}` : "제출 대기 중"}</span>
+                      <SubmitButton size="sm" variant="outline">참여 취소</SubmitButton>
+                    </form>
+                  )}
                 </div>
                 {pt.status === "deploy_submitted" && (
                   <div className="mt-2 space-y-2">
@@ -253,6 +261,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                     </div>
                   </div>
                 )}
+                {pt.status === "cancelled" && <p className="mt-1 text-xs text-gray-500">{pt.rejection_reason}</p>}
                 {pt.status === "deploy_rejected" && pt.rejection_reason && (
                   <p className="mt-1 text-xs text-red-600">반려 사유: {pt.rejection_reason}</p>
                 )}
@@ -268,7 +277,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
           <div className="space-y-2">
             {videoPts.map((pt) => (
               <div key={pt.id} className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="font-medium">{nameOf(db, pt.creator_id)}</span>
                     <StatusBadge status={pt.status} />
@@ -289,7 +298,13 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                       </form>
                     </div>
                   )}
-                  {pt.status === "accepted" && <span className="text-xs text-gray-500">영상 제출 대기 중</span>}
+                  {canCancel(pt) && pt.status !== "applied" && (
+                    <form action={cancelParticipationAction} className="flex flex-wrap items-center justify-end gap-2">
+                      <input type="hidden" name="participation_id" value={pt.id} />
+                      <span className="text-xs text-gray-500">{pt.due_at ? `제출 기한 ${formatStamp(pt.due_at)}` : "제출 대기 중"}</span>
+                      <SubmitButton size="sm" variant="outline">참여 취소</SubmitButton>
+                    </form>
+                  )}
                 </div>
                 {pt.status === "video_submitted" && (
                   <div className="mt-2 space-y-2">
@@ -327,6 +342,7 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                     </form>
                   </div>
                 )}
+                {pt.status === "cancelled" && <p className="mt-1 text-xs text-gray-500">{pt.rejection_reason}</p>}
                 {pt.status === "video_rejected" && pt.rejection_reason && (
                   <p className="mt-1 text-xs text-red-600">반려 사유: {pt.rejection_reason}</p>
                 )}

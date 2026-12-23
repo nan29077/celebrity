@@ -1,4 +1,5 @@
 import { displayName, type Database, type Payment } from "../schema";
+import { partnerReward } from "../partner";
 import { netAfterFee } from "../money";
 import { BRAND_NAME } from "../brand";
 import { giftCardBrandLabel } from "../service-payment/catalog";
@@ -145,16 +146,17 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
     }
 
     case "partner_fee": {
-      // 파트너 요금제 결제 성공 -> is_partner=true + 추천인 수당 200만원
+      // 파트너 요금제 결제 성공 -> is_partner=true + 추천인 수당
       const user = db.profiles.find((p) => p.id === payment.user_id);
       if (user) {
         user.is_partner = true;
         user.updated_at = now();
-        // 추천인에게 2,000,000원 수당 적립 (pending)
+        // 추천인에게 정책 설정의 수당을 적립한다 (pending)
+        const reward = partnerReward(db.settings);
         if (user.referred_by_user_id) {
           const referrer = db.profiles.find((p) => p.id === user.referred_by_user_id);
           if (referrer) {
-            createReferralRewardRecord(db, referrer.id, user.id, 2_000_000, `${displayName(user)} ${BRAND_NAME} 파트너 가입 추천 수당 2,000,000원`);
+            createReferralRewardRecord(db, referrer.id, user.id, reward, `${displayName(user)} ${BRAND_NAME} 파트너 가입 추천 수당 ${reward.toLocaleString("ko-KR")}원`);
           }
         }
         audit(db, {

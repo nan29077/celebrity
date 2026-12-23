@@ -306,6 +306,12 @@ export const SERVICE_ORDER_STATUS_LABELS: Record<string, { label: string; tone: 
   refunded: { label: "환불", tone: "red" },
 };
 
+export const SERVICE_PROGRESS_LABELS: Record<string, { label: string; tone: "yellow" | "blue" | "green" }> = {
+  received: { label: "작업 접수", tone: "yellow" },
+  working: { label: "작업 진행 중", tone: "blue" },
+  done: { label: "작업 완료", tone: "green" },
+};
+
 export const SERVICE_PAYMENT_METHOD_LABELS: Record<string, string> = {
   bank_transfer: "계좌이체",
   gift_card: "상품권 사용",

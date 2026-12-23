@@ -21,8 +21,7 @@ const PRICE_OPTIONS = [
   { label: "20,000원", value: "20000" },
   { label: "30,000원", value: "30000" },
   { label: "50,000원", value: "50000" },
-  { label: "직접 입력", value: "custom" },
-];
+  ];
 
 export default function CreatorShortsNewPage() {
   const [state, action] = useActionState(submitShortsMarketAction, initialActionState);
@@ -34,7 +33,7 @@ export default function CreatorShortsNewPage() {
         <PageHeader
           title="숏폼 등록 신청"
           description="관리자 심사 후 숏폼 마켓에 노출됩니다."
-          action={<LinkButton href="/creator/shorts-market" variant="outline">내 숏폼 목록</LinkButton>}
+          action={<LinkButton href="/creator/shorts-market" variant="outline">숏폼 판매 목록</LinkButton>}
         />
 
         <form action={action} ref={keepInput} className="ws-card flex flex-col gap-5 border border-gray-200 bg-white p-6">
@@ -77,9 +76,9 @@ export default function CreatorShortsNewPage() {
 
           {/* 원본 파일 */}
           <div>
-            <Label>원본 영상 파일</Label>
+            <Label required>원본 영상 파일</Label>
             <OriginalFileInput onBusy={setBusy} />
-            <p className="mt-1 text-xs text-gray-500">구매자가 내려받을 파일입니다. 올리지 않으면 구매자는 YouTube 영상 주소를 엽니다.</p>
+            <p className="mt-1 text-xs text-gray-500">구매자가 내려받을 파일입니다. 원본이 없으면 등록할 수 없습니다.</p>
           </div>
 
           {/* 카테고리 */}
@@ -109,7 +108,7 @@ export default function CreatorShortsNewPage() {
             <Label htmlFor="price" required>판매 가격</Label>
             <Select id="price" name="price" required>
               <option value="">가격을 선택하세요</option>
-              {PRICE_OPTIONS.filter((o) => o.value !== "custom").map((o) => (
+              {PRICE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </Select>

@@ -3,7 +3,7 @@ import type { Profile } from "./schema";
 import { addWalletTx, audit } from "./services";
 import { creatorDeployPayout, creatorVideoPayout } from "./queries";
 import { markVideoDistributed, syncCampaignVideos } from "./distribution";
-import { isSlotFull } from "./participation";
+import { isSlotFull, workDue } from "./participation";
 
 // 화면에 표시한 단계와 현재 상태가 일치할 때에만 한 단계 진행한다.
 // 검수와 정산을 한 트랜잭션에서 처리해 여러 화면의 중복 요청을 방지한다.
@@ -33,6 +33,7 @@ export function reviewParticipation(
         // 비용을 받은 건수보다 많이 선발하면 예산을 넘겨 지급하게 된다.
         if (isSlotFull(db, campaign, ptype)) return { ok: false as const, message: "모집 건수를 모두 선발했습니다. 추가로 선발할 수 없습니다." };
         p.status = "accepted";
+        p.due_at = workDue();
       } else if (decision === "reject") {
         p.status = ptype === "video_production" ? "video_rejected" : "deploy_rejected";
         p.rejection_reason = reason || "선발되지 않았습니다.";
@@ -44,7 +45,7 @@ export function reviewParticipation(
         // 제작·승인된 영상을 배포 풀(campaign_videos)에 추가
         syncCampaignVideos(db, campaign);
       }
-      else if (decision === "reject") { p.status = "video_rejected"; p.rejection_reason = reason || "반려 처리되었습니다."; }
+      else if (decision === "reject") { p.status = "video_rejected"; p.rejection_reason = reason || "반려 처리되었습니다."; p.due_at = workDue(); }
     } else if (p.status === "deploy_submitted") {
       if (decision === "approve") {
         // 정책설정의 플랫폼별 크리에이터 배포 지급액(평균) 적립
@@ -53,7 +54,7 @@ export function reviewParticipation(
         // 분배받은 영상을 배포완료 처리
         markVideoDistributed(db, p.id);
         p.status = "completed";
-      } else if (decision === "reject") { p.status = "deploy_rejected"; p.rejection_reason = reason || "배포가 반려되었습니다."; }
+      } else if (decision === "reject") { p.status = "deploy_rejected"; p.rejection_reason = reason || "배포가 반려되었습니다."; p.due_at = workDue(); }
     } else if (p.status === "video_approved") {
       if (decision === "approve") {
         // 정책설정의 영상 길이 구간별 크리에이터 제작 단가 적립

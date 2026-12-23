@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Card, Field, Input, Select } from "@/components/ui";
+import { Card, Field, Input } from "@/components/ui";
 import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { saveCafe24SettingsAction } from "@/lib/actions/commerce-actions";
 import type { Cafe24Settings } from "@/lib/schema";

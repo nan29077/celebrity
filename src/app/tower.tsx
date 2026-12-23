@@ -17,11 +17,12 @@ function Sparkles() {
   </svg>;
 }
 
-export function Tower({ home, announcement, config, business }: {
+export function Tower({ home, announcement, config, business, children }: {
   home: string | null;
   announcement?: string | null;
   config?: AppSettings["tower"];
   business: ShortsMarketFooterSettings;
+  children?: React.ReactNode;
 }) {
   const [level, setLevel] = useState(7);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -68,6 +69,7 @@ export function Tower({ home, announcement, config, business }: {
             </div>
           </div>
         </section>
+        {children}
       </main>
       <HomeLinks business={business} />
       <dialog className={s.detail} ref={dialog} aria-labelledby="floor-title"

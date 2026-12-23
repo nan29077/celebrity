@@ -1,75 +1,23 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
-import { Dialog } from "@/components/ui/dialog";
-import { purchaseShortsMarketAction } from "@/lib/actions/shorts-market-actions";
+import { PurchaseButton } from "@/components/shorts-market/purchase-dialog";
 import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
-import { OpenVideoButton } from "@/components/open-video-button";
-import { ArrowLeft, CircleCheck, Eye, Heart, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Eye, Heart } from "lucide-react";
 import type { Role, ShortsMarketItem } from "@/lib/schema";
 
 function formatPrice(n: number) { return n.toLocaleString("ko-KR") + "원"; }
 
-function PurchaseModal({ item, hasFile, role, purchaseId, onClose }: { item: ShortsMarketItem; hasFile: boolean; role: Role | null; purchaseId: string | null; onClose: () => void }) {
-  const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  function handlePurchase() {
-    startTransition(async () => {
-      const fd = new FormData();
-      fd.set("id", item.id);
-      const result = await purchaseShortsMarketAction({ ok: false, message: "" }, fd);
-      setError(result.ok ? null : result.message ?? "구매에 실패했습니다.");
-    });
-  }
-
-  return (
-    <Dialog className="sm:max-w-md" label={purchaseId ? "구매 완료" : "구매하기"} onClose={onClose}>
-      {purchaseId ? (
-        <div className="flex flex-col items-center gap-4 py-3 text-center">
-          <CircleCheck size={48} className="text-accent-600" />
-          <p className="break-keep text-sm text-gray-600" role="status">
-            {hasFile ? "아래 버튼으로 원본 파일을 받으세요." : "아래 버튼으로 원본 영상을 여세요."} 구매한 영상은 내 계정에도 보관됩니다.
-          </p>
-          <OpenVideoButton id={purchaseId} available file={hasFile} className="brand-primary" />
-          {role === "buyer" && <Link href="/buyer/purchases" className="py-2 text-sm font-semibold text-accent-700">구매 내역 보기</Link>}
-        </div>
-      ) : (
-        <>
-          <div className="rounded-2xl bg-gray-50 p-4">
-            <p className="font-bold">{item.title}</p>
-            <p className="mt-1 text-sm text-gray-600">{item.description}</p>
-            <p className="mt-2 text-sm font-semibold">{hasFile ? "구매하면 원본 영상 파일을 내려받을 수 있습니다." : "구매하면 원본 YouTube 영상 주소를 열 수 있습니다."}</p>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between">
-            <span className="text-sm text-gray-600">결제 금액</span>
-            <strong className="text-2xl font-extrabold text-accent-700">{formatPrice(item.price)}</strong>
-          </div>
-          {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-          {error && role === "buyer" && <Link href="/buyer/points" className="inline-block py-2 text-sm font-semibold text-accent-700">포인트 충전하기</Link>}
-          <div className="mt-5 flex gap-2">
-            <button onClick={onClose} className="flex-1 rounded-full border border-gray-200 font-medium text-gray-600">취소</button>
-            <button onClick={handlePurchase} disabled={pending} className="brand-primary flex-1 disabled:opacity-60">
-              {pending ? "처리 중..." : "결제하기"}
-            </button>
-          </div>
-        </>
-      )}
-    </Dialog>
-  );
-}
-
-export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wished }: {
+export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wished, discount }: {
   item: ShortsMarketItem;
   hasFile: boolean;
   own: boolean;
   role: Role | null;
   purchaseId: string | null;
   wished: boolean;
+  discount: number;
 }) {
-  const [showModal, setShowModal] = useState(false);
-
   // 조회수는 한 탭에서 영상마다 한 번만 센다. 판매자 본인은 세지 않는다.
   useEffect(() => {
     if (own) return;
@@ -141,21 +89,13 @@ export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wishe
           )}
           <div className="market-buy">
             <div><span className="text-sm text-gray-600">판매가</span><strong>{formatPrice(item.price)}</strong></div>
-            {purchaseId ? (
-              <OpenVideoButton id={purchaseId} available file={hasFile} className="brand-primary" />
-            ) : own ? (
-              <Link href="/creator/shorts-market" className="brand-primary">판매 관리</Link>
-            ) : role ? (
-              <button type="button" aria-haspopup="dialog" onClick={() => setShowModal(true)} className="brand-primary">
-                <ShoppingBag size={17} />구매하기
-              </button>
-            ) : (
-              <Link href="/login" className="brand-primary">로그인하고 구매하기</Link>
-            )}
+            <PurchaseButton
+              item={{ kind: "shorts", id: item.id, title: item.title, description: item.description, price: item.price, file: hasFile, ready: hasFile }}
+              role={role} own={own} manageHref="/creator/shorts-market" purchaseId={purchaseId} discount={discount}
+            />
           </div>
         </article>
       </div>
-      {showModal && <PurchaseModal item={item} hasFile={hasFile} role={role} purchaseId={purchaseId} onClose={() => setShowModal(false)} />}
     </main>
   );
 }

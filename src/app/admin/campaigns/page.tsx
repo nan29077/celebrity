@@ -13,6 +13,7 @@ import {
   completeCampaignAction,
   reviewParticipationAction,
 } from "@/lib/actions/campaign-actions";
+import { unspentBudget } from "@/lib/participation";
 import { AdminCampaignComments } from "@/components/campaigns/admin-campaign-comments";
 
 export const dynamic = "force-dynamic";
@@ -86,8 +87,9 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
 
               {c.status === "admin_review" && (
                 <form action={reviewCampaignAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
-                  <input type="hidden" name="id" value={c.id} />
-                  <Input name="admin_memo" placeholder="관리자 메모 (선택)" className="max-w-xs" />
+                  {/* name="id"는 form.id를 가려 React가 누른 버튼의 값을 보내지 못한다. */}
+                  <input type="hidden" name="campaign_id" value={c.id} />
+                  <Input name="admin_memo" aria-label="관리자 메모" placeholder="관리자 메모 (선택)" className="max-w-xs" />
                   <button name="decision" value="publish" className="brand-primary min-h-11 px-3 py-2 text-sm font-semibold">
                     승인·게시
                   </button>
@@ -173,10 +175,11 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                 </div>
               )}
 
-              {["in_progress", "submitted", "recruiting"].includes(c.status) && (
-                <form action={completeCampaignAction} className="mt-3">
-                  <input type="hidden" name="id" value={c.id} />
+              {["in_progress", "submitted", "recruiting", "published"].includes(c.status) && (
+                <form action={completeCampaignAction} className="mt-3 flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="campaign_id" value={c.id} />
                   <SubmitButton size="sm" variant="secondary">캠페인 완료 처리</SubmitButton>
+                  <span className="text-xs text-gray-500">지급하지 않은 예산 {formatKRW(unspentBudget(db, c))}은 광고 예산으로 돌아갑니다.</span>
                 </form>
               )}
 

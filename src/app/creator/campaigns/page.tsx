@@ -53,6 +53,7 @@ export default async function CreatorCampaignsPage() {
   // 캠페인별 참여 인원 수 집계
   const participationCounts: Record<string, number> = {};
   for (const p of (db.campaign_participations ?? [])) {
+    if (p.status === "cancelled") continue;
     participationCounts[p.campaign_id] = (participationCounts[p.campaign_id] ?? 0) + 1;
   }
 

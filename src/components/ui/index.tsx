@@ -170,12 +170,21 @@ export function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  // 라벨을 첫 입력칸에 연결한다. 화면 읽기 프로그램이 칸 이름을 읽고, 라벨을 눌러도 입력할 수 있다.
+  const autoId = React.useId();
+  let target = htmlFor;
+  const content = React.Children.map(children, (child) => {
+    if (target || !React.isValidElement<{ id?: string }>(child)) return child;
+    if (child.type !== Input && child.type !== Textarea && child.type !== Select) return child;
+    target = child.props.id ?? autoId;
+    return React.cloneElement(child, { id: target });
+  });
   return (
     <div className={className}>
-      <Label htmlFor={htmlFor} required={required}>
+      <Label htmlFor={target} required={required}>
         {label}
       </Label>
-      {children}
+      {content}
       {hint && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
     </div>
   );

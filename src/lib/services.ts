@@ -336,25 +336,6 @@ export function createReferralRewardRecord(
   return reward;
 }
 
-// --- 대행사 → 실행사 수수료 적립 (대행사 결제 시 호출) ------------------
-/**
- * 대행사가 포인트 충전 또는 광고 주문 결제 시 실행사에게 수수료를 적립한다.
- * - 수수료율: db.settings.advertiser_commission_rate
- * - 적립 기준: db.settings.advertiser_commission_basis (호출 시점에 이미 필터링)
- */
-export function createAgencyCommission(
-  db: Database,
-  agencyId: string,
-  amount: number,
-  memo?: string
-): void {
-  createAdvertiserCommission(db, {
-    agencyId,
-    baseAmount: amount,
-    memo: memo ?? `대행사 결제액 ${amount.toLocaleString()}원 기준 실행사 수수료`,
-  });
-}
-
 // --- 대행사 포인트 충전 시 실행사 포인트 수수료 적립 --------------------
 /**
  * 대행사가 포인트를 충전할 때 실행사(referral_relations 기준)의 포인트 지갑에

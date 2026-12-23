@@ -50,6 +50,13 @@ const M: Record<string, LabelDef> = {
   applied: { label: "신청됨", tone: "yellow" },
   accepted: { label: "수락됨", tone: "green" },
 
+  video_submitted: { label: "영상 검수중", tone: "yellow" },
+  video_approved: { label: "영상 승인", tone: "green" },
+  video_rejected: { label: "영상 반려", tone: "red" },
+  deploy_submitted: { label: "배포 검수중", tone: "yellow" },
+  deploy_approved: { label: "배포 승인", tone: "green" },
+  deploy_rejected: { label: "배포 반려", tone: "red" },
+
   // wallet tx status
   available_balance: { label: "지급가능", tone: "green" },
   requested: { label: "출금신청", tone: "yellow" },

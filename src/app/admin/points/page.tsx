@@ -1,3 +1,4 @@
+import { formatStamp, formatDate } from "@/lib/date";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Table, Td, EmptyState, Badge } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function AdminPointsPage() {
                   <span className="ml-2 text-gray-500">충전 {charged.length}건 · 수수료 {formatPoint(commissions.reduce((sum, t) => sum + t.amount, 0))}</span>
                 </summary>
                 {[...charged, ...commissions].map(t => <p className="mt-2 text-gray-600" key={t.id}>
-                  {t.created_at.slice(0,10)} · {t.memo} · {formatPoint(t.amount)}
+                  {formatDate(t.created_at)} · {t.memo} · {formatPoint(t.amount)}
                 </p>)}
               </details>
             );
@@ -48,7 +49,7 @@ export default async function AdminPointsPage() {
               </Td>
               <Td>{formatPoint(t.balance_after)}</Td>
               <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-              <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+              <Td className="text-xs text-gray-500">{formatStamp(t.created_at)}</Td>
             </tr>
           ))}
         </Table>

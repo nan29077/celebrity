@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { nameOf } from "@/lib/queries";
@@ -22,7 +23,7 @@ export default async function AdminInquiriesPage() {
             <h2 className="min-w-0 break-words font-bold text-gray-900">{inquiry.title}</h2>
             <Badge tone={inquiry.answer ? "green" : "yellow"}>{inquiry.answer ? "답변 완료" : "답변 대기"}</Badge>
           </div>
-          <p className="mt-1 text-xs text-gray-600">{nameOf(db, inquiry.user_id)} · {new Date(inquiry.created_at).toLocaleDateString("ko-KR")}</p>
+          <p className="mt-1 text-xs text-gray-600">{nameOf(db, inquiry.user_id)} · {formatDateKo(inquiry.created_at)}</p>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">{inquiry.content}</p>
           <form action={answerInquiryAction} className="mt-4 space-y-2">
             <input type="hidden" name="id" value={inquiry.id} />

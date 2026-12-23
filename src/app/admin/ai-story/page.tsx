@@ -1,9 +1,10 @@
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { Card, Badge, PageHeader, StatCard } from "@/components/ui";
+import { Card, Badge, LinkButton, PageHeader, StatCard, StatusBadge } from "@/components/ui";
 import { IconPenLine, IconUsers, IconClock, IconCheckCircle, IconInfo } from "@/components/icons";
 import { defaultAiStorySettings } from "@/lib/seed";
+import { storyIntakeReady } from "@/lib/ai-story";
 import { AiStorySettingsForm } from "@/components/commerce/ai-story-settings-form";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export default async function AdminAiStoryPage() {
   const stories = db.ad_campaigns.filter((c) => c.campaign_type === "story_creation");
   const inProgress = stories.filter((c) => ["recruiting", "in_progress", "submitted", "published"].includes(c.status)).length;
   const completed = stories.filter((c) => c.status === "completed").length;
-  const configured = Boolean(settings.enabled && settings.api_base && api_key);
+  const configured = storyIntakeReady(db.settings.ai_story);
+  const waiting = stories.filter((c) => c.status === "admin_review").length;
 
   return (
     <div className="space-y-6">
@@ -27,9 +29,14 @@ export default async function AdminAiStoryPage() {
           {configured
             ? <IconCheckCircle size={16} className="text-green-600" />
             : <IconInfo size={16} className="text-accent-600" />}
-          {configured ? "실제 연동 활성화" : "연동 준비 중 (미리보기)"}
+          {configured ? "동화 제작 의뢰를 받고 있습니다" : "아직 의뢰를 받지 않습니다"}
         </p>
-        {!configured && <p className="mt-1 pl-6 text-sm text-gray-600">API 키를 입력하기 전까지는 준비 상태로 동작합니다.</p>}
+        <p className="mt-1 pl-6 text-sm text-gray-600">
+          {configured
+            ? "받은 의뢰는 검수 대기로 등록됩니다. 광고 검수·게시에서 승인하면 크리에이터가 신청할 수 있습니다."
+            : "아래에서 연동 사용과 자동 수신을 켜고 Webhook 시크릿을 저장하세요."}
+        </p>
+        {waiting > 0 && <div className="mt-3 pl-6"><LinkButton href="/admin/campaigns" size="sm">검수 대기 {waiting}건 확인</LinkButton></div>}
       </Card>
 
       {/* 요약 카드 */}
@@ -41,6 +48,18 @@ export default async function AdminAiStoryPage() {
 
       {/* 연동 설정 */}
       <AiStorySettingsForm settings={settings} saved={{ api_key: !!api_key, webhook_secret: !!webhook_secret }} />
+
+      <Card>
+        <h2 className="mb-1 text-base font-bold">AI스토리 개발자에게 전달할 내용</h2>
+        <dl className="mt-3 grid gap-3 text-sm text-gray-700">
+          <div><dt className="font-semibold">받는 주소</dt><dd className="break-all"><code>POST /api/webhooks/ai-story</code></dd></div>
+          <div><dt className="font-semibold">서명</dt><dd className="break-words">
+            <code>x-ai-story-timestamp</code>에 현재 시각(초), <code>x-ai-story-signature</code>에 <code>시각.본문</code>을 Webhook 시크릿으로 HMAC-SHA256 서명한 16진수 값을 넣습니다. 5분이 지난 요청은 거절합니다.
+          </dd></div>
+          <div><dt className="font-semibold">필수 항목 (JSON)</dt><dd className="break-words"><code>request_id, child_name, child_age, story_theme</code></dd></div>
+          <div><dt className="font-semibold">선택 항목</dt><dd className="break-words"><code>title, story_note, art_style, tone, page_count, target_age_range, key_characters, moral_lesson, language, requester_name, child_photo_url, reference_image_urls, voice_file_url, voice_file_name, voice_label, style_requirements</code></dd></div>
+        </dl>
+      </Card>
 
       {/* 동화 제작 의뢰 목록 */}
       <div>
@@ -60,7 +79,7 @@ export default async function AdminAiStoryPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="truncate font-bold text-gray-900">{c.title}</h3>
                         <Badge tone="purple">AI스토리</Badge>
-                        <Badge tone="blue">{c.status}</Badge>
+                        <StatusBadge status={c.status} />
                       </div>
                       <p className="mt-1 line-clamp-2 text-sm text-gray-500">{c.description}</p>
                     </div>

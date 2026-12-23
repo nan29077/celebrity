@@ -20,6 +20,8 @@ export interface OrderView {
   memo: string | null;
   admin_notice: string | null;
   cancel_reason: string | null;
+  progress: string | null;
+  progress_note: string | null;
 }
 
 export interface OwnedGiftCardView {

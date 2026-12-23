@@ -136,10 +136,11 @@ export function createMirrorPayment(
 }
 
 /**
- * 결제 완료 후 비즈니스 효과.
- * TODO: 서비스별 후속 처리(제작 의뢰 생성, 캠페인 크레딧 부여 등)를 여기에 연결한다.
+ * 결제가 끝나면 작업을 접수한다. 진행과 완료는 최고관리자가 서비스 이용대금 화면에서 바꾼다.
  */
 export function applyServiceOrderEffects(db: Database, order: ServiceOrder, actorId: string | null): void {
+  order.progress = "received";
+  order.progress_at = now();
   audit(db, {
     actorId,
     action: "service_order_paid",

@@ -50,7 +50,7 @@ export default async function AdminRequestsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="제작 의뢰 관리" description="영상 제작 의뢰 진행 현황, 크리에이터 제출물 검수" />
+      <PageHeader title="의뢰 진행·결과물" description="영상 제작 의뢰 진행 현황, 크리에이터 제출물 검수" />
       {requests.length === 0 ? (
         <EmptyState title="제작 의뢰가 없습니다" />
       ) : (

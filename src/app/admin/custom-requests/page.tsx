@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import type { CustomRequestStatus } from "@/lib/schema";
@@ -47,7 +48,7 @@ export default async function AdminCustomRequestsPage(
   return (
     <div className="space-y-6">
       <PageHeader
-        title="맞춤 의뢰 관리"
+        title="맞춤 의뢰 승인"
         description="구매자가 제출한 맞춤 영상 제작 의뢰를 검토하고 승인/반려하세요"
       />
 
@@ -75,8 +76,8 @@ export default async function AdminCustomRequestsPage(
             const linked = linkedRequest(db, req.id);
             const applicantCount = linked ? db.custom_video_applications.filter((a) => a.request_id === linked.id).length : req.applicantCount ?? 0;
             const buyer = db.profiles?.find((p) => p.id === req.buyerId);
-            const deadline = req.deadline ? new Date(req.deadline).toLocaleDateString("ko-KR") : "-";
-            const created  = new Date(req.createdAt).toLocaleDateString("ko-KR");
+            const deadline = req.deadline ? formatDateKo(req.deadline) : "-";
+            const created  = formatDateKo(req.createdAt);
 
             return (
               <Card key={req.id} className="border-gray-200 bg-white">
@@ -128,6 +129,16 @@ export default async function AdminCustomRequestsPage(
                       <span key={t} className="rounded-full bg-purple-50 border border-purple-500/20 px-2 py-0.5 text-xs text-purple-700">{t}</span>
                     ))}
                   </div>
+                )}
+
+                {(req.detailDescription || !!req.attachments?.length) && (
+                  <details className="mt-3 rounded-xl bg-gray-50 px-4 text-sm text-gray-700">
+                    <summary className="min-h-11 cursor-pointer py-3 font-semibold">작업자 전용 가이드와 첨부</summary>
+                    {req.detailDescription && <p className="whitespace-pre-line break-words pb-3">{req.detailDescription}</p>}
+                    {req.attachments?.map((file) => (
+                      <a key={file.url} href={file.url} target="_blank" rel="noreferrer" className="block break-all pb-3 font-semibold text-accent-700 underline">{file.name}</a>
+                    ))}
+                  </details>
                 )}
 
                 {/* 액션 버튼 (검토 중인 경우만) */}

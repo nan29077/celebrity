@@ -100,20 +100,6 @@ export async function updateLiveBroadcastInfoAction(
   return { success: true };
 }
 
-export async function updateLiveBroadcastProductsAction(id: string, productIds: string[]) {
-  const user = await requirePartner();
-  tx((db) => {
-    const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
-    if (b) {
-      b.products = productIds;
-      b.updated_at = new Date().toISOString();
-    }
-  });
-  revalidatePath("/creator/live-commerce");
-  revalidatePath(`/creator/live-commerce/${id}/products`);
-  return { success: true };
-}
-
 export async function addProductToBroadcastAction(broadcastId: string, productId: string) {
   const user = await requirePartner();
   tx((db) => {

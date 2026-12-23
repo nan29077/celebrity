@@ -53,3 +53,9 @@ export function formatShortDateTime(value: DateInput): string {
     minute: "2-digit",
   });
 }
+
+/** KST 기준 YYYY-MM-DD HH:mm. 거래 내역처럼 줄을 맞춰 보는 표에 쓴다. */
+export function formatStamp(value: DateInput): string {
+  // sv-SE 로케일은 YYYY-MM-DD HH:mm 형식을 보장한다.
+  return toDate(value).toLocaleString("sv-SE", { timeZone: KST, dateStyle: "short", timeStyle: "short" });
+}

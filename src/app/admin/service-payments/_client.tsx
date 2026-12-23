@@ -12,6 +12,7 @@ import {
   GIFT_CARD_STATUS_LABELS,
   SERVICE_ORDER_STATUS_LABELS,
   SERVICE_PAYMENT_METHOD_LABELS,
+  SERVICE_PROGRESS_LABELS,
 } from "@/lib/service-payment/catalog";
 import {
   adminCancelServiceOrderAction,
@@ -20,6 +21,7 @@ import {
   adminQuoteServiceOrderAction,
   adminRefundServiceOrderAction,
   adminSaveServicePaymentSettingsAction,
+  adminSetServiceProgressAction,
   adminVoidGiftCardAction,
 } from "@/lib/actions/service-payment-actions";
 import { CopyButton, Ico, InfoList, Modal, won } from "@/components/service-payment/ui";
@@ -46,6 +48,8 @@ export interface AdminOrderRow {
   gift_cards: string[];
   memo: string | null;
   admin_memo: string | null;
+  progress: string | null;
+  progress_note: string | null;
   cancel_reason: string | null;
 }
 
@@ -76,7 +80,7 @@ const Pill = ({ tone, children }: { tone: Tone; children: React.ReactNode }) => 
 );
 const inputCls = "h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none";
 
-type ActionKind = "confirm" | "cancel" | "refund" | "quote";
+type ActionKind = "confirm" | "cancel" | "refund" | "quote" | "progress";
 
 export function AdminServicePaymentsClient({
   initialQuery,
@@ -105,6 +109,7 @@ export function AdminServicePaymentsClient({
   const [action, setAction] = useState<{ kind: ActionKind; order: AdminOrderRow } | null>(null);
   const [amountInput, setAmountInput] = useState("");
   const [textInput, setTextInput] = useState("");
+  const [progressInput, setProgressInput] = useState("received");
 
   const issueBrands = GIFT_CARD_BRANDS.filter((b) => settings.gift_card_brands.includes(b.key));
   const [issue, setIssue] = useState({ brand: "", amount: String(settings.gift_card_purchase_amounts[0] ?? 10000), count: "1" });
@@ -135,7 +140,8 @@ export function AdminServicePaymentsClient({
   const openAction = (kind: ActionKind, order: AdminOrderRow) => {
     setAction({ kind, order });
     setAmountInput(kind === "confirm" ? String(order.total_amount) : "");
-    setTextInput("");
+    setTextInput(kind === "progress" ? order.progress_note ?? "" : "");
+    setProgressInput(order.progress ?? "received");
   };
 
   const submitAction = () => {
@@ -147,6 +153,7 @@ export function AdminServicePaymentsClient({
     if (kind === "cancel") run(() => adminCancelServiceOrderAction(order.id, textInput), close);
     if (kind === "refund") run(() => adminRefundServiceOrderAction(order.id, textInput), close);
     if (kind === "quote") run(() => adminQuoteServiceOrderAction(order.id, amt, textInput), close);
+    if (kind === "progress") run(() => adminSetServiceProgressAction(order.id, progressInput, textInput), close);
   };
 
   const submitIssue = () =>
@@ -175,7 +182,7 @@ export function AdminServicePaymentsClient({
     );
   };
 
-  const ACTION_TITLES: Record<ActionKind, string> = { confirm: "입금 확인", cancel: "주문 취소", refund: "환불 처리", quote: "견적 확정" };
+  const ACTION_TITLES: Record<ActionKind, string> = { confirm: "입금 확인", cancel: "주문 취소", refund: "환불 처리", quote: "견적 확정", progress: "작업 진행" };
 
   return (
     <div className="space-y-6">
@@ -233,6 +240,7 @@ export function AdminServicePaymentsClient({
                       <span className="font-mono text-sm font-bold text-gray-900">{o.order_no}</span>
                       <Pill tone={o.method === "gift_card" ? "green" : o.method === "quote" ? "purple" : "blue"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
                       <Pill tone={st.tone}>{st.label}</Pill>
+                      {o.progress && <Pill tone={SERVICE_PROGRESS_LABELS[o.progress].tone}>{SERVICE_PROGRESS_LABELS[o.progress].label}</Pill>}
                       {o.test_deposit && <Pill tone="yellow">테스트 입금</Pill>}
                       <span className="text-xs text-gray-500">{o.created_at}</span>
                       <span className="ml-auto text-lg font-black text-gray-900">{o.total_amount ? won(o.total_amount) : "-"}</span>
@@ -252,6 +260,7 @@ export function AdminServicePaymentsClient({
                         <li key={i}>· {it}</li>
                       ))}
                     </ul>
+                    {o.progress_note && <p className="mt-2 whitespace-pre-line rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-700">진행 안내: {o.progress_note}</p>}
                     {(o.notes.length > 0 || o.memo || o.admin_memo) && (
                       <div className="mt-2 space-y-1 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
                         {o.notes.map((n, i) => <div key={i}>요청: {n}</div>)}
@@ -268,6 +277,9 @@ export function AdminServicePaymentsClient({
                       )}
                       {["awaiting_deposit", "quote_requested", "expired"].includes(o.status) && (
                         <button type="button" onClick={() => openAction("cancel", o)} className="min-h-11 rounded-full border border-gray-200 px-3 text-sm font-semibold text-gray-600 hover:bg-accent-50">취소</button>
+                      )}
+                      {o.status === "paid" && (
+                        <button type="button" onClick={() => openAction("progress", o)} className="brand-primary min-h-11 px-4 text-sm">작업 진행 변경</button>
                       )}
                       {o.status === "paid" && (
                         <button type="button" onClick={() => openAction("refund", o)} className="min-h-11 rounded-full border border-red-500/40 px-3 text-sm font-semibold text-red-700 hover:bg-red-50">환불</button>
@@ -463,9 +475,17 @@ export function AdminServicePaymentsClient({
                 <input value={amountInput} onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={inputCls} />
               </label>
             )}
+            {action.kind === "progress" && (
+              <label className="block">
+                <span className="mb-1 block text-gray-600">진행 단계</span>
+                <select value={progressInput} onChange={(e) => setProgressInput(e.target.value)} className={inputCls}>
+                  {Object.entries(SERVICE_PROGRESS_LABELS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+                </select>
+              </label>
+            )}
             {action.kind !== "confirm" && (
               <label className="block">
-                <span className="mb-1 block text-gray-600">{action.kind === "quote" ? "회원 안내 메모 (견적 내용)" : "사유"}</span>
+                <span className="mb-1 block text-gray-600">{action.kind === "quote" ? "회원 안내 메모 (견적 내용)" : action.kind === "progress" ? "회원에게 보일 안내 (결과물 주소 등)" : "사유"}</span>
                 <textarea value={textInput} onChange={(e) => setTextInput(e.target.value)} rows={3} className={cn(inputCls, "h-auto py-2")} />
               </label>
             )}
@@ -475,7 +495,7 @@ export function AdminServicePaymentsClient({
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setAction(null)} className="h-11 rounded-xl border border-gray-200 font-semibold text-gray-600 hover:bg-accent-50">닫기</button>
               <button type="button" onClick={submitAction} disabled={pending} className={cn("h-11 rounded-xl font-bold disabled:opacity-40", action.kind === "refund" || action.kind === "cancel" ? "bg-red-500 text-white hover:bg-red-600" : "bg-accent-600 text-white hover:bg-accent-700")}>
-                {pending ? "처리 중..." : ACTION_TITLES[action.kind]}
+                {pending ? "처리 중..." : action.kind === "progress" ? "변경 저장" : ACTION_TITLES[action.kind]}
               </button>
             </div>
           </div>

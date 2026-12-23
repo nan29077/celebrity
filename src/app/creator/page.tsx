@@ -8,6 +8,7 @@ import { formatKRW } from "@/lib/money";
 import { statusLabel, statusTone, WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { displayName } from "@/lib/schema";
 import { startSubscriptionAction } from "@/lib/actions/video-actions";
+import { partnerReward } from "@/lib/partner";
 import { ReferralCard } from "@/components/referral-card";
 import { IconDollarSign, IconTrendingUp, IconCheckCircle, IconGlobe } from "@/components/icons";
 
@@ -253,6 +254,7 @@ export default async function CreatorDashboard() {
       {/* 추천인 카드 */}
       {referralEnabled && (
         <ReferralCard
+          reward={partnerReward(db.settings)}
           referralCode={user.referral_code}
           referredCount={referredCount}
           referralEarnings={referralEarnings}

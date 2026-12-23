@@ -6,8 +6,9 @@ import { requireAdmin } from "../auth";
 import { genId } from "../crypto";
 import { wholeNumber } from "../input";
 import { openPrivate } from "../private-data";
-import { audit, makeWalletTxAvailable } from "../services";
-import type { CommissionBasis, Platform, Role, UserStatus } from "../schema";
+import { addBuyerPointTx, audit, ensureBuyerWallet, makeWalletTxAvailable } from "../services";
+import type { ActionState } from "@/components/form";
+import type { Platform, Role, UserStatus } from "../schema";
 
 const now = () => new Date().toISOString();
 const num = (fd: FormData, k: string) => wholeNumber(fd.get(k));
@@ -76,20 +77,6 @@ export async function updateDistributionAction(fd: FormData): Promise<void> {
     db.settings.extra_creation_advertiser_charge = num(fd, "extra_creation_advertiser_charge");
     db.settings.updated_at = now();
     audit(db, { actorId: admin.id, action: "update_distribution", targetTable: "settings" });
-  });
-  revalidatePath("/admin/settings");
-}
-
-// === 4.6 광고주 수직 수수료 ===========================================
-export async function updateAdvertiserCommissionAction(fd: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  tx((db) => {
-    db.settings.advertiser_commission_rate = Math.min(100, num(fd, "commission_rate"));
-    db.settings.advertiser_commission_basis = String(
-      fd.get("commission_basis") || "agency_spend"
-    ) as CommissionBasis;
-    db.settings.updated_at = now();
-    audit(db, { actorId: admin.id, action: "update_advertiser_commission", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
 }
@@ -270,18 +257,36 @@ export async function updateReferralSystemAction(fd: FormData): Promise<void> {
   revalidatePath("/admin/settings");
 }
 
-// === 유료 부업 정책 설정 ================================================
-export async function updatePolicyAction(fd: FormData): Promise<void> {
+// === 파트너 멤버십 금액, 추천 수당, 최소 출금액 =========================
+export async function updatePartnerPolicyAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   tx((db) => {
-    db.settings.is_paid_model = bool(fd, "is_paid_model");
-    db.settings.referral_bonus = num(fd, "referral_bonus");
-    db.settings.referral_system_enabled = bool(fd, "referral_system_enabled");
+    db.settings.partner_fee = Math.max(1000, num(fd, "partner_fee"));
+    db.settings.partner_referral_reward = num(fd, "partner_referral_reward");
+    db.settings.min_payout_amount = Math.max(1000, num(fd, "min_payout_amount"));
     db.settings.updated_at = now();
-    audit(db, { actorId: admin.id, action: "update_policy", targetTable: "settings" });
+    audit(db, { actorId: admin.id, action: "update_partner_policy", targetTable: "settings" });
   });
   revalidatePath("/admin/settings");
-  revalidatePath("/admin/referrals");
+  revalidatePath("/partner");
+}
+
+// === 구매자 할인 잔액 지급 ==============================================
+export async function grantDiscountAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = String(fd.get("member_id") || "");
+  const amount = num(fd, "amount");
+  const memo = String(fd.get("memo") || "").trim().slice(0, 100) || "운영팀 지급";
+  if (amount < 100 || amount > 1_000_000) return { ok: false, message: "100원 이상 100만원 이하로 입력하세요." };
+  const saved = tx((db) => {
+    if (!db.profiles.some((p) => p.id === id && p.role === "buyer")) return false;
+    ensureBuyerWallet(db, id).discount_balance += amount;
+    addBuyerPointTx(db, { buyerId: id, type: "earn", amount: 0, memo: `할인 잔액 ${amount.toLocaleString("ko-KR")}원 지급: ${memo}` });
+    audit(db, { actorId: admin.id, action: "grant_discount", targetTable: "buyer_wallets", targetId: id, after: { amount, memo } });
+    return true;
+  });
+  revalidatePath("/admin/members/" + id);
+  return saved ? { ok: true, message: `할인 잔액 ${amount.toLocaleString("ko-KR")}원을 지급했습니다.` } : { ok: false, message: "구매자를 찾을 수 없습니다." };
 }
 
 // === 추천인 수당 지급 처리 (PENDING → PAID) ============================

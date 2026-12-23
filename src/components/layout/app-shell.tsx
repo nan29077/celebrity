@@ -12,9 +12,9 @@ import { logoutAction } from "@/lib/actions/auth-actions";
 import "./workspace.css";
 
 const tabs: Record<string, string> = {
-  "/creator/videos": "영상", "/creator/campaigns": "캠페인", "/creator/wallet": "수익",
+  "/creator/shorts-market": "숏폼", "/creator/campaigns": "캠페인", "/creator/wallet": "수익",
   "/admin/campaigns/new": "광고 등록", "/admin/campaigns": "광고 검수", "/admin/members": "회원",
-  "/buyer/purchases": "구매 내역", "/buyer/custom-requests": "제작 의뢰", "/buyer/wishlist": "찜",
+  "/buyer/purchases": "구매 영상", "/buyer/custom-requests": "제작 의뢰", "/buyer/wishlist": "찜",
 };
 
 // 같은 업무는 세 계정에서 같은 빌딩 층의 그림을 사용한다.

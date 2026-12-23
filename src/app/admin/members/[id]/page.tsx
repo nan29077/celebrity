@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/date";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
+import { GrantDiscount } from "./_grant-discount";
 import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ROLE_LABELS, ADVERTISER_TYPE_LABELS, PLATFORM_LABELS, SOCIAL_PLATFORM_LABELS } from "@/lib/schema";
@@ -13,8 +14,8 @@ import { setMemberStatusAction } from "@/lib/actions/admin-actions";
 import { SERVICE_ORDER_STATUS_LABELS, SERVICE_PAYMENT_METHOD_LABELS } from "@/lib/service-payment/catalog";
 import {
   IconUsers, IconFilm, IconMegaphone, IconDollarSign,
-  IconCreditCard, IconGlobe, IconShoppingBag, IconBuilding,
-  IconCalendar, IconMail, IconShield,
+  IconCreditCard, IconGlobe, IconBuilding,
+  IconCalendar, IconMail,
 } from "@/components/icons";
 
 const tone: Record<string, string> = {
@@ -51,7 +52,6 @@ export default async function MemberDetailPage(
   const socials    = db.social_accounts.filter((s) => s.creator_id === member.id);
   const payouts    = db.payout_requests.filter((r) => r.user_id === member.id);
   const campaigns  = db.ad_campaigns.filter((c) => c.advertiser_id === member.id);
-  const purchases  = db.video_purchases.filter((p) => p.buyer_id === member.id);
   const referrer   = member.referred_by_user_id
     ? db.profiles.find((p) => p.id === member.referred_by_user_id)
     : null;
@@ -71,6 +71,8 @@ export default async function MemberDetailPage(
     const d = Math.floor(diff / 86400000);
     return d === 0 ? "오늘" : d === 1 ? "어제" : `${d}일 전`;
   }
+
+  const buyerWallet = db.buyer_wallets.find((w) => w.buyer_id === member.id);
 
   return (
     <div className="space-y-6">
@@ -172,6 +174,17 @@ export default async function MemberDetailPage(
               })}
             </div>
           ) : <p className="text-sm text-gray-500">서비스 이용대금 결제 내역이 없습니다.</p>}
+        </Card>
+      )}
+
+      {member.role === "buyer" && (
+        <Card>
+          <h3 className="mb-4 font-bold text-gray-900">구매자 지갑</h3>
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard label="보유 포인트" value={formatPoint(buyerWallet?.point_balance ?? 0)} accent="purple" />
+            <StatCard label="할인 잔액" value={formatKRW(buyerWallet?.discount_balance ?? 0)} accent="yellow" />
+          </div>
+          <GrantDiscount memberId={member.id} />
         </Card>
       )}
 

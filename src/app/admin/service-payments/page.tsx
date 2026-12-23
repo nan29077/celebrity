@@ -48,6 +48,8 @@ export default async function AdminServicePaymentsPage(props: { searchParams?: P
       gift_cards: o.gift_card_usages.map((u) => `${giftCardBrandLabel(u.brand)} ${u.pin_masked} · ${u.amount.toLocaleString()}원`),
       memo: o.memo,
       admin_memo: o.admin_memo,
+      progress: o.status === "paid" ? o.progress ?? "received" : null,
+      progress_note: o.progress_note ?? null,
       cancel_reason: o.cancel_reason,
     }));
 

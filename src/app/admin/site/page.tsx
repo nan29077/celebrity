@@ -2,8 +2,9 @@ import { ThemePicker } from "./theme-picker";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { floors } from "@/app/tower-data";
 import { requireAdmin } from "@/lib/auth";
+import { bannerTitle } from "@/lib/site-content";
 import { getDb } from "@/lib/db";
-import { PageHeader, LinkButton, Card, Field, Input, Textarea } from "@/components/ui";
+import { PageHeader, LinkButton, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import {
   updateAnnouncementAction,
@@ -15,8 +16,8 @@ import {
   updateRevenueStatsAction,
 } from "@/lib/actions/site-actions";
 import {
-  IconMegaphone, IconGlobe, IconFilm, IconUsers,
-  IconBarChart, IconZap, IconCheckCircle,
+  IconMegaphone, IconGlobe, IconFilm,
+  IconBarChart,
 } from "@/components/icons";
 
 const ROLE_OPTIONS = [
@@ -104,6 +105,7 @@ export default async function SiteManagementPage() {
           <IconGlobe size={16} className="text-brand-pink" />
           메인 배너 관리
         </h2>
+        <p className="-mt-2 mb-4 text-sm text-gray-500">켜 둔 배너는 메인의 빌딩 아래에 순서대로 보입니다.</p>
 
         {/* 기존 배너 목록 */}
         {banners.length > 0 && (
@@ -119,8 +121,7 @@ export default async function SiteManagementPage() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-gray-900 truncate">
-                    {b.id === "banner-1" && b.title === "영상 제작 부업, 셀러브리티에서 시작하세요"
-                      ? "영상 제작 부업, 크레비오에서 시작하세요" : b.title}
+                    {bannerTitle(b)}
                   </div>
                   <div className="text-xs text-gray-500 truncate">{b.subtitle}</div>
                   <div className="text-xs text-gray-500">CTA: {b.cta_label} → {b.cta_href}</div>
@@ -169,14 +170,11 @@ export default async function SiteManagementPage() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="배경 그라디언트">
-                <select
-                  name="gradient"
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
-                >
+                <Select  name="gradient" >
                   {GRADIENT_OPTIONS.map((g) => (
                     <option key={g.value} value={g.value}>{g.label}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <Field label="활성화">
                 <label className="flex items-center gap-2 pt-2 text-sm">
@@ -196,6 +194,7 @@ export default async function SiteManagementPage() {
           <IconFilm size={16} className="text-blue-500" />
           이용 방법 블록 편집
         </h2>
+        <p className="-mt-2 mb-4 text-sm text-gray-500">이용 가이드의 크리에이터·구매자 안내 위에 순서대로 보입니다. 제목을 비우면 숨깁니다.</p>
         <Card>
           <form action={updateHowtoBlockAction} className="space-y-5">
             {howtoBlocks.map((b, i) => (
@@ -212,16 +211,11 @@ export default async function SiteManagementPage() {
                   </Field>
                   <Field label="대상">
                     {/* 저장하면 React가 폼을 처음 값으로 되돌린다. key를 바꿔 저장한 값으로 다시 그린다. */}
-                    <select
-                      key={b.role}
-                      name={`blocks[${i}][role]`}
-                      defaultValue={b.role}
-                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-accent-600 focus:outline-none"
-                    >
+                    <Select key={b.role} name={`blocks[${i}][role]`} defaultValue={b.role}>
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>{r.label}</option>
                       ))}
-                    </select>
+                    </Select>
                   </Field>
                   <Field label="제목" className="sm:col-span-2">
                     <Input name={`blocks[${i}][title]`} defaultValue={b.title} />
@@ -268,6 +262,10 @@ export default async function SiteManagementPage() {
                 </div>
               ))}
             </div>
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input type="checkbox" name="site_stats_public" defaultChecked={!!s.site_stats_public} className="mt-0.5 h-5 w-5 shrink-0 accent-accent-600" />
+              <span>메인에 공개하기<span className="block text-xs text-gray-500">처음 들어 있는 값은 예시입니다. 사실과 다른 실적은 과장 광고가 될 수 있으니 실제 수치로 바꾼 뒤 켜 주세요.</span></span>
+            </label>
             <SubmitButton size="sm">수익 통계 저장</SubmitButton>
           </form>
         </Card>

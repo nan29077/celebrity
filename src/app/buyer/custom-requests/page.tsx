@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { EmptyState, LinkButton, PageHeader } from "@/components/ui";
@@ -106,8 +107,8 @@ export default async function BuyerCustomRequestsPage(
             const linked = linkedRequest(db, req.id);
             const applications = linked ? db.custom_video_applications.filter((a) => a.request_id === linked.id) : [];
             const applicantCount = linked ? applications.length : req.applicantCount ?? 0;
-            const deadline = req.deadline ? new Date(req.deadline).toLocaleDateString("ko-KR") : "-";
-            const created = new Date(req.createdAt).toLocaleDateString("ko-KR");
+            const deadline = req.deadline ? formatDateKo(req.deadline) : "-";
+            const created = formatDateKo(req.createdAt);
             return (
               <div key={req.id} className="ws-card border border-gray-200 bg-white p-5">
                 {/* 상단 행: 플랫폼 뱃지 + 상태 뱃지 */}

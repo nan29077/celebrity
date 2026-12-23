@@ -7,12 +7,15 @@ import { startPartnerPaymentAction } from "@/lib/actions/partner-actions";
 import { SubmitButton } from "@/components/form";
 
 interface Props {
+  fee: number;
+  /** 돈이 오가지 않는 테스트 결제인지 */
+  mock: boolean;
   isLoggedIn: boolean;
   isCreator: boolean;
   isPartner: boolean;
 }
 
-export function PartnerApplyButton({ isLoggedIn, isCreator, isPartner }: Props) {
+export function PartnerApplyButton({ fee, mock, isLoggedIn, isCreator, isPartner }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   if (isPartner || !isCreator) {
     const [href, label] = isPartner ? ["/creator", "대시보드로 이동"] :
@@ -30,7 +33,7 @@ export function PartnerApplyButton({ isLoggedIn, isCreator, isPartner }: Props) 
         </div>
         <div className="mt-5 rounded-2xl bg-accent-50 p-5 text-sm">
           크레비오 파트너 멤버십
-          <strong className="my-1 block text-3xl font-extrabold text-accent-700">3,000,000원</strong>
+          <strong className="my-1 block text-3xl font-extrabold text-accent-700">{fee.toLocaleString("ko-KR")}원</strong>
           부가세 포함 · 1회 결제
         </div>
         <ul className="my-5 space-y-3 text-sm">
@@ -41,7 +44,7 @@ export function PartnerApplyButton({ isLoggedIn, isCreator, isPartner }: Props) 
         <form action={startPartnerPaymentAction}>
           <SubmitButton className="w-full">결제하기</SubmitButton>
         </form>
-        <p className="mt-3 text-center text-xs">데모 환경에서는 실제 금액이 청구되지 않습니다.</p>
+        {mock && <p className="mt-3 text-center text-xs">테스트 환경이라 실제 금액이 청구되지 않습니다.</p>}
       </dialog>
     </>
   );

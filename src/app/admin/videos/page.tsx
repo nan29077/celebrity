@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/date";
-import { PageHeader, Card, Badge, EmptyState } from "@/components/ui";
+import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
@@ -34,7 +34,7 @@ export default async function AdminVideosPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="영상 판매 승인 관리" description="등록된 판매용 영상을 검토하고 승인·반려합니다." />
+      <PageHeader title="독점 영상 승인" description="등록된 판매용 영상을 검토하고 승인·반려합니다." />
 
       {/* 승인 대기 – 카드형 */}
       <div>

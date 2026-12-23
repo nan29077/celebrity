@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import Link from "next/link";
 import { Clock, MonitorPlay, Play, Radio, ShoppingBag, UserRound } from "lucide-react";
 import { MarketEmpty, MarketHero, MarketShell } from "@/components/shorts-market/Market";
@@ -5,6 +6,7 @@ import { ThumbImage } from "@/components/shorts-market/ThumbImage";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { isSellable } from "@/lib/commerce";
+import { openShops } from "@/lib/live-buyer";
 import { youtubeId } from "@/lib/youtube";
 import type { LiveBroadcast, Product } from "@/lib/schema";
 
@@ -75,7 +77,7 @@ function BroadcastCard({
           <span className="flex min-w-0 items-center gap-1">
             <UserRound size={15} className="shrink-0" />{broadcast.creator_name}
           </span>
-          <time dateTime={broadcast.created_at}>{new Date(broadcast.created_at).toLocaleDateString("ko-KR")}</time>
+          <time dateTime={broadcast.created_at}>{formatDateKo(broadcast.created_at)}</time>
         </div>
       </div>
     </Link>
@@ -92,6 +94,8 @@ export default async function LiveMarketPage() {
     { status: "ended", title: "지난 방송", Icon: MonitorPlay },
   ].map(section => ({ ...section, items: broadcasts.filter(b => b.status === section.status) }))
     .filter(section => section.items.length);
+
+  const shops = openShops(db);
 
   return (
     <MarketShell theme={db.settings.tower?.theme} role={user?.role}>
@@ -114,7 +118,26 @@ export default async function LiveMarketPage() {
             </div>
           </section>
         ))}
-        {!sections.length && <MarketEmpty market="live" role={user?.role} />}
+        {shops.length > 0 && (
+          <section id="shorts" className="scroll-mt-24">
+            <h2 className="market-heading"><ShoppingBag size={22} />쇼츠 상품 <span>{shops.length}</span></h2>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {shops.map(({ link, creator, count }) => (
+                <Link key={link.id} href={`/shop/${link.id}`} className="market-card group">
+                  <div className="relative aspect-video w-full overflow-hidden">
+                    <ThumbImage src={`https://img.youtube.com/vi/${youtubeId(link.shorts_url)}/mqdefault.jpg`} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
+                    <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white"><ShoppingBag size={13} /> 상품 {count}</span>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug group-hover:text-accent-700 sm:text-base">{link.title || "쇼츠 상품"}</h3>
+                    <span className="mt-auto flex items-center gap-1 pt-2 text-sm text-gray-500"><UserRound size={15} className="shrink-0" />{creator}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+        {!sections.length && !shops.length && <MarketEmpty market="live" role={user?.role} />}
       </main>
     </MarketShell>
   );

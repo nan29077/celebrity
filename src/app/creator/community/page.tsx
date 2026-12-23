@@ -37,7 +37,7 @@ function PlatformBadge({
       rel="noopener noreferrer"
       className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all hover:scale-105 hover:shadow-md"
       style={{ color, background: bg, border: `1px solid ${color}33` }}
-      title={`${label} ${followerText}명 · 구독 / 팔로우하기`}
+      title={`${label} ${followerText}명 채널 보기`}
     >
       <PlatformIcon platform={platform} size={13} />
       <span>{label}</span>
@@ -235,8 +235,8 @@ export default async function CreatorCommunityPage(
   return (
     <div className="space-y-6">
       <PageHeader
-        title="SNS 맞구독"
-        description="크리에이터들의 SNS 채널을 맞구독하며 함께 성장하세요."
+        title="크리에이터 채널 소개"
+        description="함께 활동하는 크리에이터의 채널을 둘러보고 협업할 동료를 찾아보세요."
       />
 
       {/* 안내 카드 */}
@@ -244,9 +244,9 @@ export default async function CreatorCommunityPage(
         <div className="flex items-start gap-3">
           <IconHeartHandshake size={22} className="shrink-0 text-accent-600" strokeWidth={1.75} />
           <div>
-            <p className="font-bold text-accent-900">서로 구독하고 팔로우하세요</p>
+            <p className="font-bold text-accent-900">채널을 둘러보고 마음에 드는 콘텐츠를 만나보세요</p>
             <p className="mt-0.5 text-sm text-accent-700">
-              아래 버튼(채널명)을 클릭하면 해당 SNS 채널로 이동합니다. 구독·팔로우는 각 플랫폼에서 직접 진행하세요.
+              채널 이름을 누르면 해당 SNS로 이동합니다. 서로 구독해 주기로 약속하는 활동은 유튜브 등 플랫폼 정책 위반이므로 하지 마세요.
               내 채널이 보이려면 먼저{" "}
               <Link href="/creator/social" className="font-bold underline">
                 SNS 계정 관리
@@ -298,7 +298,7 @@ export default async function CreatorCommunityPage(
               NEW
             </span>
             <h2 className="text-sm font-bold text-gray-800">
-              신규 가입 크리에이터 — 먼저 구독해 주세요!
+              새로 가입한 크리에이터
             </h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -345,7 +345,7 @@ export default async function CreatorCommunityPage(
 
       {/* 내 채널 등록 CTA */}
       <Card className="text-center">
-        <p className="font-bold text-gray-800">내 채널을 등록하면 다른 크리에이터가 구독할 수 있어요!</p>
+        <p className="font-bold text-gray-800">내 채널을 등록하면 이곳에 소개됩니다.</p>
         <Link
           href="/creator/social"
           className="mt-3 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white transition hover:opacity-80"

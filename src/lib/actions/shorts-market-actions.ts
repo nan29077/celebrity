@@ -8,22 +8,13 @@ import { genId } from "../crypto";
 import { isUploadPath } from "../uploads";
 import { youtubeId } from "../youtube";
 import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
-import {
-  addBuyerPointTx,
-  addPointTx,
-  addWalletTx,
-  audit,
-  ensureBuyerWallet,
-  ensurePointWallet,
-  ensureWallet,
-} from "../services";
+import { audit } from "../services";
+import { buyShorts, buyVideo, type MarketKind } from "../market-purchase";
 import { displayName } from "../schema";
 import type {
   Database,
   ShortsMarketItem,
   ShortsMarketCategory,
-  ShortsMarketPaymentSource,
-  ShortsMarketPurchase,
 } from "../schema";
 import type { ActionState } from "@/components/form";
 
@@ -41,7 +32,7 @@ const submitSchema = z.object({
     "반려동물", "자연/아웃도어",
   ] as [ShortsMarketCategory, ...ShortsMarketCategory[]]),
   tags: z.string().optional(), // "#태그1 #태그2" 형식
-  original_file: z.string().refine((v) => !v || isUploadPath(v), "원본 파일을 다시 올려 주세요."),
+  original_file: z.string().refine((v) => isUploadPath(v), "구매자가 내려받을 원본 영상 파일을 올려 주세요."),
   price: z.coerce.number().int("가격은 원 단위로 입력하세요.").min(1000, "최소 1,000원 이상이어야 합니다.").max(500000),
 });
 
@@ -89,7 +80,7 @@ export async function submitShortsMarketAction(
     youtube_url: d.youtube_url,
     embed_url: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
     thumbnail_url: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-    original_file: d.original_file || null,
+    original_file: d.original_file,
     category: d.category,
     tags,
     price: d.price,
@@ -115,7 +106,7 @@ export async function submitShortsMarketAction(
 }
 
 function fileInUse(db: Database, file: string | null | undefined): boolean {
-  return !!file && db.shorts_market_items.some((i) => i.original_file === file);
+  return !!file && (db.shorts_market_items.some((i) => i.original_file === file) || db.videos.some((v) => v.original_video_url === file));
 }
 
 /** 크리에이터: 등록한 숏폼의 원본 파일을 넣거나 바꾼다. 판매 내용이 달라지므로 다시 심사한다. */
@@ -148,8 +139,9 @@ export async function approveShortsMarketAction(
   const id = formData.get("id") as string;
   if (!id) return { ok: false, message: "ID가 없습니다." };
 
-  tx((db) => {
+  const approved = tx((db) => {
     const item = db.shorts_market_items?.find((i) => i.id === id);
+    if (item && !item.original_file) return false;
     if (item) {
       item.status = "approved";
       item.approved_at = now();
@@ -158,7 +150,9 @@ export async function approveShortsMarketAction(
       item.updated_at = now();
       audit(db, { actorId: admin.id, action: "approve_shorts_market", targetTable: "shorts_market_items", targetId: item.id });
     }
+    return true;
   });
+  if (!approved) return { ok: false, message: "원본 파일이 없는 숏폼은 승인할 수 없습니다. 크리에이터가 파일을 올린 뒤 승인해 주세요." };
 
   return { ok: true, message: "승인되었습니다." };
 }
@@ -199,139 +193,15 @@ export async function rejectShortsMarketAction(
   return { ok: true, message: "거절 처리되었습니다." };
 }
 
-// 숏츠 구매 (지갑 차감 + 구매 기록 + 크리에이터 정산)
-export async function purchaseShortsMarketAction(
-  _prev: ActionState,
-  formData: FormData
-): Promise<ActionState> {
+/** 숏폼 또는 독점 영상 구매. 결제 규칙은 market-purchase.ts에 있다. */
+export async function purchaseMarketAction(kind: MarketKind, id: string): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: "로그인이 필요합니다." };
-  if (user.status !== "active") {
-    return { ok: false, message: "이용이 제한된 계정입니다." };
-  }
-  // 최고관리자의 마켓 구매는 캠페인 예산에서 차감한다.
-  const id = formData.get("id") as string;
-  if (!id) return { ok: false, message: "ID가 없습니다." };
-
-  const result = tx<ActionState>((db) => {
-    if (!db.shorts_market_purchases) db.shorts_market_purchases = [];
-
-    const item = db.shorts_market_items?.find((i) => i.id === id);
-    if (!item || item.status !== "approved") {
-      return { ok: false, message: "존재하지 않거나 구매할 수 없는 영상입니다." };
-    }
-    if (item.creator_id === user.id) {
-      return { ok: false, message: "본인이 등록한 영상은 구매할 수 없습니다." };
-    }
-    // 중복 구매 방지 (환불 건은 재구매 허용)
-    const already = db.shorts_market_purchases.find(
-      (p) => p.item_id === item.id && p.buyer_id === user.id && p.status === "completed"
-    );
-    if (already) {
-      return { ok: true, message: "이미 구매한 영상입니다. 원본 영상을 열 수 있습니다." };
-    }
-
-    const price = item.price;
-
-    // ── 역할별 지갑에서 차감 ────────────────────────────────────────────
-    let paidFrom: ShortsMarketPaymentSource;
-    if (user.role === "buyer") {
-      paidFrom = "buyer_point";
-      const bw = ensureBuyerWallet(db, user.id);
-      if (bw.point_balance < price) {
-        return {
-          ok: false,
-          message: `포인트가 부족합니다. (보유 ${bw.point_balance.toLocaleString("ko-KR")}P / 필요 ${price.toLocaleString("ko-KR")}P)`,
-        };
-      }
-      addBuyerPointTx(db, {
-        buyerId: user.id,
-        type: "spend",
-        amount: -price,
-        memo: `숏폼마켓 구매: ${item.title}`,
-      });
-    } else if (user.role === "admin") {
-      paidFrom = "advertiser_point";
-      const pw = ensurePointWallet(db, user.id);
-      if (pw.point_balance < price) {
-        return {
-          ok: false,
-          message: `포인트가 부족합니다. (보유 ${pw.point_balance.toLocaleString("ko-KR")}P / 필요 ${price.toLocaleString("ko-KR")}P)`,
-        };
-      }
-      addPointTx(db, {
-        advertiserId: user.id,
-        type: "spend",
-        amount: -price,
-        memo: `숏폼마켓 구매: ${item.title}`,
-      });
-    } else {
-      // creator — 수익 지갑의 출금 가능 잔액으로 결제
-      paidFrom = "creator_wallet";
-      const w = ensureWallet(db, user.id);
-      if (w.available_balance < price) {
-        return {
-          ok: false,
-          message: `잔액이 부족합니다. (보유 ${w.available_balance.toLocaleString("ko-KR")}원 / 필요 ${price.toLocaleString("ko-KR")}원)`,
-        };
-      }
-      addWalletTx(db, {
-        userId: user.id,
-        type: "adjustment",
-        amount: -price,
-        status: "available",
-        relatedTable: "shorts_market_purchases",
-        relatedId: item.id,
-        memo: `숏폼마켓 구매: ${item.title}`,
-      });
-    }
-
-    // ── 플랫폼 수수료 차감 후 크리에이터 정산 ──────────────────────────
-    const feeRate = db.settings.video_sale_platform_fee_rate ?? 0;
-    const platformFee = Math.round((price * feeRate) / 100);
-    const creatorPayout = price - platformFee;
-
-    addWalletTx(db, {
-      userId: item.creator_id,
-      type: "video_sale",
-      amount: creatorPayout,
-      status: "available",
-      relatedTable: "shorts_market_items",
-      relatedId: item.id,
-      memo: `숏폼마켓 판매 수익: ${item.title}`,
-    });
-
-    const purchase: ShortsMarketPurchase = {
-      id: genId(),
-      item_id: item.id,
-      buyer_id: user.id,
-      buyer_name: user.name,
-      creator_id: item.creator_id,
-      amount: price,
-      platform_fee: platformFee,
-      creator_payout: creatorPayout,
-      paid_from: paidFrom,
-      status: "completed",
-      download_count: 0,
-      created_at: now(),
-      updated_at: now(),
-    };
-    db.shorts_market_purchases.push(purchase);
-
-    audit(db, {
-      actorId: user.id,
-      action: "purchase_shorts_market_item",
-      targetTable: "shorts_market_purchases",
-      targetId: purchase.id,
-    });
-
-    return { ok: true, message: "구매가 완료되었습니다." };
-  });
-
-  if (result.ok) {
-    revalidatePath("/shorts-market");
-    revalidatePath(`/shorts-market/${id}`);
-    revalidatePath("/buyer", "layout");
-  }
-  return result;
+  if (user.status !== "active") return { ok: false, message: "이용이 제한된 계정입니다." };
+  const result = tx((db) => (kind === "video" ? buyVideo : buyShorts)(db, user, String(id)));
+  if (!result.ok) return { ok: false, message: result.message };
+  revalidatePath("/shorts-market", "layout");
+  revalidatePath("/buyer", "layout");
+  revalidatePath("/creator", "layout");
+  return { ok: true, message: "구매가 완료되었습니다." };
 }

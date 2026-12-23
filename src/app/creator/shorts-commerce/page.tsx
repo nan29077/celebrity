@@ -28,10 +28,11 @@ export default async function CreatorShortsCommercePage() {
     .map((v) => ({
       id: v.id,
       title: v.title,
-      url: v.preview_video_url || v.original_video_url || "",
+      url: v.preview_video_url || "",
       thumbnail: v.thumbnail_url ?? null,
     }));
 
+  const orders = db.product_orders.filter((o) => o.creator_id === user.id && o.shorts_link_id && o.status !== "cancelled");
   const linkedCount = links.filter((l) => l.linked_product_ids.length > 0).length;
   const productMap = new Map(products.map((p) => [p.id, p]));
   const potential = links.reduce(
@@ -50,19 +51,20 @@ export default async function CreatorShortsCommercePage() {
         action={<LinkButton href="/creator/social" variant="outline" size="sm">운영 채널 관리</LinkButton>}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 grid-cols-2 xl:grid-cols-4">
         <StatCard label="등록한 쇼츠" value={`${links.length}개`} accent="purple" />
         <StatCard label="상품 연동된 쇼츠" value={`${linkedCount}개`} accent="pink" />
         <StatCard label="연동 상품 판매 시 예상 수익" value={formatKRW(potential)} accent="yellow" />
+        <StatCard label="쇼츠 상품 판매·수수료" value={`${orders.length}건 · ${formatKRW(orders.reduce((sum, o) => sum + o.creator_commission, 0))}`} accent="gray" />
       </div>
 
       <Card className="border-accent-600/20 bg-gradient-to-br from-accent-600/5 to-brand-pink/5">
         <h2 className="text-base font-bold text-gray-900">어떻게 수익이 나나요?</h2>
         <ol className="mt-2 space-y-1.5 text-sm text-gray-600">
           <li>1. 운영용 유튜브 채널을 등록하고 숏폼(쇼츠) 영상을 제작하거나 셀러 스튜디오에서 구매한 영상을 활용합니다.</li>
-          <li>2. 업로드한 쇼츠 링크를 입력하면 영상 내용과 어울리는 상품을 추천해 드립니다.</li>
-          <li>3. 영상에 어울리는 상품을 선택해 쇼츠에 연결합니다.</li>
-          <li>4. <b>판매가 × 수수료율</b>로 계산한 건당 예상 수익을 확인합니다. 외부 쇼핑몰 주문은 자동으로 집계되지 않습니다.</li>
+          <li>2. 업로드한 쇼츠 링크를 입력하고 영상에 어울리는 상품을 추천받습니다.</li>
+          <li>3. 상품을 연결하면 <b>상품 페이지</b>가 만들어집니다. 주소를 복사해 쇼츠 설명이나 고정 댓글에 넣으세요.</li>
+          <li>4. 구매자가 상품 페이지에서 주문하면 <b>판매가 × 수수료율</b>만큼 수익이 쌓이고, 배송이 끝나면 출금할 수 있습니다. 외부 쇼핑몰 주문은 집계되지 않습니다.</li>
         </ol>
         <p className="mt-3 flex items-start gap-1.5 text-xs text-gray-500">
           <IconInfo size={14} className="mt-0.5 shrink-0" />

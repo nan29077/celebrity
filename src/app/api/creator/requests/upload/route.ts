@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-import { nanoid } from "nanoid";
 import { requireApiPartner } from "@/lib/api-auth";
 import { MAX_UPLOAD_MB, uploadError } from "@/lib/uploads";
+import { storeUpload } from "@/lib/upload-store";
 
 export async function POST(req: NextRequest) {
   // 파일 업로드는 로그인한 크리에이터만 (미인증 임의 파일 쓰기 방지)
@@ -20,11 +18,8 @@ export async function POST(req: NextRequest) {
     const error = uploadError(file);
     if (error) return NextResponse.json({ error }, { status: 400 });
 
-    const filename = `${nanoid()}.${file.name.split(".").pop()!.toLowerCase()}`;
-    const directory = join(process.cwd(), "data", "celebrity", "uploads");
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, filename), Buffer.from(await file.arrayBuffer()));
-    return NextResponse.json({ url: `/uploads/${filename}`, filename });
+    const saved = await storeUpload(auth.user, file);
+    return NextResponse.json(saved, { status: "error" in saved ? 413 : 200 });
   } catch (err) {
     console.error("Upload error:", err);
     return NextResponse.json({ error: "업로드하지 못했습니다. 다시 시도해 주세요." }, { status: 500 });

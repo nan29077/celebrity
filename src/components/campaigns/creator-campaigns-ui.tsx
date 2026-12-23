@@ -1,6 +1,8 @@
 "use client";
 
-import { canSubmitWork } from "@/lib/participation-rules";
+import { canCancel, canSubmitWork } from "@/lib/participation-rules";
+import { cancelParticipationAction } from "@/lib/actions/campaign-actions";
+import { formatStamp } from "@/lib/date";
 import { useState, useTransition } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import type { AdCampaign, CampaignParticipation, CampaignComment, CampaignDirectMessage } from "@/lib/schema";
@@ -11,13 +13,8 @@ import { DirectMessageThread } from "@/components/campaigns/direct-message-threa
 import {
   IconMessageSquare as MessageSquare,
   IconCheck as Check,
-  IconClipboardList as ClipboardList,
-  IconTarget as Target,
   IconPartyPopper as PartyPopper,
-  IconCheckCircle as CheckCircle2,
   IconXCircle as XCircle,
-  IconClock as Clock,
-  IconSend as Send,
 } from "@/components/icons";
 
 // ─── 타입 ──────────────────────────────────────────────────────────────────
@@ -77,6 +74,7 @@ function statusLabel(status: CampaignParticipation["status"]): string {
     deploy_approved: "배포 승인됨",
     deploy_rejected: "배포 반려",
     completed: "완료",
+    cancelled: "참여 취소",
   };
   return map[status] ?? status;
 }
@@ -91,9 +89,33 @@ function statusGuidance(p: CampaignParticipation): string {
     case "deploy_approved": return "승인 완료! 수익이 지급됩니다";
     case "video_rejected":
     case "deploy_rejected": return canSubmitWork(p) ? "반려되었습니다. 수정해서 다시 제출해 주세요" : "이번 캠페인에는 선발되지 않았습니다";
+    case "cancelled": return p.rejection_reason ?? "참여가 취소되었습니다.";
     case "completed": return "완료! 수익이 지갑에 적립되었습니다";
     default: return "";
   }
+}
+
+/** 결과물을 내야 하는 동안에만 제출 기한을 보여준다. */
+function dueText(p: CampaignParticipation): string {
+  return p.due_at && canSubmitWork(p) ? `제출 기한 ${formatStamp(p.due_at)}. 지나면 참여가 자동으로 취소됩니다.` : "";
+}
+
+function CancelParticipationButton({ onConfirm, disabled }: { onConfirm: () => void; disabled: boolean }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="mt-2 min-h-11 text-sm font-semibold text-gray-500 underline">
+        참여 취소
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+      <span className="flex-1">참여를 취소할까요? 배정된 영상은 다른 크리에이터에게 넘어갑니다.</span>
+      <button type="button" onClick={onConfirm} disabled={disabled} className="min-h-11 rounded-full bg-red-600 px-4 font-semibold text-white disabled:opacity-50">취소하기</button>
+      <button type="button" onClick={() => setAsking(false)} className="min-h-11 rounded-full border border-gray-300 bg-white px-4 font-semibold text-gray-700">계속 참여</button>
+    </div>
+  );
 }
 
 function participationTypeLabel(type: ParticipationType): string {
@@ -243,7 +265,7 @@ export function CreatorCampaignsUI({
   const [tab, setTab] = useState<Tab>("available");
   const [selectedEntry, setSelectedEntry] = useState<{ campaignId: string; participationType: ParticipationType } | null>(null);
   const [participations, setParticipations] = useState(myParticipations);
-  const [directMessages, setDirectMessages] = useState(initialDirectMessages);
+  const directMessages = initialDirectMessages;
   const [videoUrl, setVideoUrl] = useState("");
   const [videoNote, setVideoNote] = useState("");
   const [videoFile, setVideoFile] = useState<{ data: string; name: string; type: string } | null>(null);
@@ -269,6 +291,7 @@ export function CreatorCampaignsUI({
       const alreadyDeploy = participations.some(
         (p) =>
           p.campaign_id === c.id &&
+          p.status !== "cancelled" &&
           (p.participation_type === "deploy" || p.participation_type == null)
       );
       // 영상 풀 모델: 순차 게이트 미해제 또는 영상 소진 시 배포 카드 숨김
@@ -280,7 +303,7 @@ export function CreatorCampaignsUI({
     // 영상제작 참여 슬롯
     if ((c.video_production_count ?? 0) > 0) {
       const alreadyVideo = participations.some(
-        (p) => p.campaign_id === c.id && p.participation_type === "video_production"
+        (p) => p.campaign_id === c.id && p.status !== "cancelled" && p.participation_type === "video_production"
       );
       if (!alreadyVideo) availableEntries.push({ campaign: c, participationType: "video_production" });
     }
@@ -299,6 +322,7 @@ export function CreatorCampaignsUI({
     ? participations.find(
         (p) =>
           p.campaign_id === selectedEntry.campaignId &&
+          p.status !== "cancelled" &&
           (p.participation_type === selectedEntry.participationType ||
             (p.participation_type == null && selectedEntry.participationType === "deploy"))
       )
@@ -523,13 +547,14 @@ export function CreatorCampaignsUI({
           onClick={() => setSelectedEntry({ campaignId: c.id, participationType: ptype })}
           className="absolute inset-0 z-10 rounded-2xl"
         />
-        <Stepper currentStep={step} rejected={isRejected} />
+        {participation.status !== "cancelled" && <Stepper currentStep={step} rejected={isRejected} />}
         {statusGuidance(participation) && (
           <div className={[
             "mt-2 rounded-lg px-3 py-1.5 text-xs font-medium",
             isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
           ].join(" ")}>
             {statusGuidance(participation)}
+            {dueText(participation) && <span className="mt-0.5 block font-semibold">{dueText(participation)}</span>}
           </div>
         )}
       </div>
@@ -686,8 +711,8 @@ export function CreatorCampaignsUI({
                 <DetailRow label="영상 길이" value={c.video_duration_tier ? (DURATION_LABELS[c.video_duration_tier] ?? c.video_duration_tier) : undefined} />
                 <DetailRow label="배포 건수" value={c.distribution_count > 0 ? `${c.distribution_count}건` : undefined} />
                 <DetailRow label="영상제작 건수" value={(c.video_production_count ?? 0) > 0 ? `${c.video_production_count}건` : undefined} />
-                <DetailRow label="시작 희망일" value={c.start_date} />
-                <DetailRow label="종료 희망일" value={c.end_date} />
+                <DetailRow label="시작 희망일" value={c.start_date?.slice(0, 10)} />
+                <DetailRow label="종료 희망일" value={c.end_date?.slice(0, 10)} />
                 <DetailRow label="타겟 키워드" value={c.target_keywords} />
                 <DetailRow
                   label="참고 링크"
@@ -787,11 +812,26 @@ export function CreatorCampaignsUI({
                   isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
                 ].join(" ")}>
                   {statusGuidance(participation)}
+                  {dueText(participation) && <span className="mt-0.5 block font-semibold">{dueText(participation)}</span>}
                 </div>
+              )}
+              {canCancel(participation) && (
+                <CancelParticipationButton
+                  onConfirm={() => startTransition(async () => {
+                    const fd = new FormData();
+                    fd.set("participation_id", participation.id);
+                    await cancelParticipationAction(fd);
+                    setParticipations((prev) => prev.map((x) => x.id === participation.id
+                      ? { ...x, status: "cancelled", rejection_reason: "크리에이터가 참여를 취소했습니다." } : x));
+                    setSelectedEntry(null);
+                    showToast("참여를 취소했습니다.");
+                  })}
+                  disabled={isPending}
+                />
               )}
               {participation.rejection_reason && (
                 <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
-                  <div className="text-xs font-semibold text-red-700 mb-1">반려 사유</div>
+                  <div className="text-xs font-semibold text-red-700 mb-1">{participation.status === "cancelled" ? "취소 사유" : "반려 사유"}</div>
                   <p className="text-sm text-red-700">{participation.rejection_reason}</p>
                 </div>
               )}

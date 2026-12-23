@@ -5,6 +5,7 @@ import { z } from "zod";
 import { tx } from "../db";
 import { requirePartner } from "../auth";
 import { genId } from "../crypto";
+import { minPayout, withholding } from "../payout";
 import { sealPrivate } from "../private-data";
 import { addWalletTx, audit, ensureWallet } from "../services";
 import type { ActionState } from "@/components/form";
@@ -41,6 +42,8 @@ export async function requestPayoutAction(
 
   const result = tx<ActionState>((db) => {
     const w = ensureWallet(db, user.id);
+    const minimum = minPayout(db.settings);
+    if (d.amount < minimum) return { ok: false, message: `${minimum.toLocaleString("ko-KR")}원부터 출금할 수 있습니다.` };
     if (d.amount > w.available_balance) {
       return { ok: false, message: "지급 가능 잔액을 초과했습니다." };
     }
@@ -51,6 +54,7 @@ export async function requestPayoutAction(
       id: genId(),
       user_id: user.id,
       amount: d.amount,
+      tax_amount: withholding(d.amount).tax,
       bank_name: d.bank_name,
       bank_account_number: d.bank_account_number,
       account_holder: d.account_holder,

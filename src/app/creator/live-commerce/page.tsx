@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import Link from "next/link";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
@@ -124,7 +125,7 @@ export default async function LiveCommercePage(
                   <div className="flex items-center gap-2 mb-1">
                     <StatusBadge status={b.status} />
                     <span className="text-xs text-gray-500">
-                      {new Date(b.created_at).toLocaleDateString("ko-KR")}
+                      {formatDateKo(b.created_at)}
                     </span>
                   </div>
                   <h3 className="font-semibold text-gray-900 group-hover:text-accent-700 transition">{b.title}</h3>

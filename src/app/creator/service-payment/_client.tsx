@@ -10,6 +10,7 @@ import {
   SERVICE_CATALOG,
   SERVICE_ORDER_STATUS_LABELS,
   SERVICE_PAYMENT_METHOD_LABELS,
+  SERVICE_PROGRESS_LABELS,
   GIFT_CARD_STATUS_LABELS,
   GIFT_CARD_SOURCE_LABELS,
   computeServiceItems,
@@ -728,7 +729,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                         </td>
                         <td data-label="결제 금액" className="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">{o.method === "quote" && o.total_amount === 0 ? "-" : won(o.total_amount)}</td>
                         <td data-label="상태" className="px-4 py-3">
-                          <Pill tone={st.tone}>{st.label}</Pill>
+                          <Pill tone={st.tone}>{st.label}</Pill>{o.progress && <> <Pill tone={SERVICE_PROGRESS_LABELS[o.progress].tone}>{SERVICE_PROGRESS_LABELS[o.progress].label}</Pill></>}
                         </td>
                         <td data-label="비고" className="max-w-[260px] truncate px-4 py-3 text-xs text-gray-500">{remarkOf(o)}</td>
                         <td data-label="관리" className="whitespace-nowrap px-4 py-3 text-right">
@@ -1015,6 +1016,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         <span className="font-mono text-gray-600">{o.order_no}</span>
         <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
         <Pill tone={st.tone}>{st.label}</Pill>
+        {o.progress && <Pill tone={SERVICE_PROGRESS_LABELS[o.progress].tone}>{SERVICE_PROGRESS_LABELS[o.progress].label}</Pill>}
         {o.test_deposit && <Pill tone="yellow">테스트 입금</Pill>}
       </div>
 
@@ -1066,6 +1068,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         ))}
         {o.memo && <Row k="요청사항" v={<span className="whitespace-pre-line">{o.memo}</span>} />}
         {o.admin_notice && <Row k="담당자 안내" v={<span className="whitespace-pre-line text-blue-700">{o.admin_notice}</span>} />}
+        {o.progress_note && <Row k="진행 안내" v={<span className="whitespace-pre-line text-blue-700">{o.progress_note}</span>} />}
         {o.cancel_reason && <Row k="취소 사유" v={o.cancel_reason} />}
       </div>
 

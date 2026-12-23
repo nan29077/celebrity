@@ -1,5 +1,5 @@
 import { getDb } from "./db";
-import type { Database, Platform, ReferralReward, SocialPlatform } from "./schema";
+import type { Database, ReferralReward, SocialPlatform } from "./schema";
 
 // ===========================================================================
 // 읽기 전용 조회 헬퍼 (서버 컴포넌트에서 사용)
@@ -15,20 +15,9 @@ export function categoryName(db: Database, id: string | null): string {
   return db.categories.find((c) => c.id === id)?.name ?? "-";
 }
 
-export function categoriesByPlatform(db: Database, platform: Platform) {
-  return db.categories
-    .filter((c) => c.platform === platform && c.is_active)
-    .sort((a, b) => a.sort_order - b.sort_order);
-}
-
 export function adminStats() {
   const db = getDb();
   const members = db.profiles.filter((p) => p.role === "creator" || p.role === "buyer");
-  const sumPaid = (type: string) =>
-    db.payments
-      .filter((p) => p.status === "paid" && p.payment_type === type)
-      .reduce((s, p) => s + p.amount, 0);
-
   const totalPointCharged = db.point_transactions
     .filter((t) => t.type === "charge")
     .reduce((s, t) => s + t.amount, 0);
@@ -124,17 +113,6 @@ export function computeCampaignCost(db: Database, input: CampaignCostInput) {
     creationCost,
     total: distributionCost + creationCost,
   };
-}
-
-/** 영상 길이 -> 제작 단가 (관리자 설정 기준) */
-export function priceForDuration(db: Database, seconds: number): number {
-  const tiers = db.settings.video_pricing_tiers
-    .filter((t) => t.max_seconds !== null)
-    .sort((a, b) => (a.max_seconds! - b.max_seconds!));
-  for (const t of tiers) {
-    if (seconds <= (t.max_seconds as number)) return t.amount;
-  }
-  return tiers[tiers.length - 1]?.amount ?? 0;
 }
 
 /** 한 회원의 가입 수당과 멤버십 수당을 합쳐 보여 준다. 취소한 수당은 다른 수당이 없을 때만 남긴다. */

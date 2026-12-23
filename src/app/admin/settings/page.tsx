@@ -1,16 +1,19 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, Field, Input, Select, Label } from "@/components/ui";
+import { Card, PageHeader, Field, Input, Label } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ROLE_LABELS, type Role } from "@/lib/schema";
 import {
   updateFeesAction,
+  updatePartnerPolicyAction,
   updateVideoPricingAction,
   updateVideoSaleAction,
   updateDistributionAction,
   updateReferralSystemAction,
   updateMemberVideoSalePriceTiersAction,
 } from "@/lib/actions/admin-actions";
+import { partnerFee, partnerReward } from "@/lib/partner";
+import { minPayout } from "@/lib/payout";
 import { IconUsers, IconZap, IconCheckCircle } from "@/components/icons";
 
 export default async function AdminSettingsPage() {
@@ -87,6 +90,25 @@ export default async function AdminSettingsPage() {
               </div>
             )}
           </div>
+        </form>
+      </Card>
+
+      <Card>
+        <h2 className="text-lg font-bold text-gray-900">파트너 멤버십과 출금</h2>
+        <p className="mt-1 mb-4 text-sm text-gray-500">바꾼 금액은 저장한 뒤의 결제와 신청부터 적용됩니다.</p>
+        <form action={updatePartnerPolicyAction} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="파트너 멤버십 금액(원)" hint="1회 결제, 부가세 포함">
+              <Input type="number" inputMode="numeric" name="partner_fee" defaultValue={partnerFee(s)} min={1000} required />
+            </Field>
+            <Field label="파트너 추천 수당(원)" hint="추천한 회원이 멤버십을 결제하면 적립. 0이면 적립하지 않습니다.">
+              <Input type="number" inputMode="numeric" name="partner_referral_reward" defaultValue={partnerReward(s)} min={0} required />
+            </Field>
+            <Field label="최소 출금 금액(원)">
+              <Input type="number" inputMode="numeric" name="min_payout_amount" defaultValue={minPayout(s)} min={1000} required />
+            </Field>
+          </div>
+          <SubmitButton>저장</SubmitButton>
         </form>
       </Card>
 
@@ -227,9 +249,9 @@ export default async function AdminSettingsPage() {
 
       {/* 회원 영상판매 가격 구간 (셀러 스튜디오) */}
       <Card>
-        <h2 className="text-lg font-bold text-gray-900">회원 영상판매 가격 (셀러 스튜디오)</h2>
+        <h2 className="text-lg font-bold text-gray-900">회원 영상판매 가격 (셀러 스튜디오 연동용)</h2>
         <p className="mt-1 mb-4 text-sm text-gray-500">
-          크리에이터가 영상을 등록하면 셀러 스튜디오에 자동 판매 등록됩니다. 영상 길이(초)에 따라 판매가를 구간별로 설정하세요.
+          외부 셀러 스튜디오를 연결했을 때 쓰는 가격입니다. 크레비오 마켓의 독점 영상은 크리에이터가 정한 가격으로 팔립니다.
         </p>
         <form action={updateMemberVideoSalePriceTiersAction} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -238,13 +260,13 @@ export default async function AdminSettingsPage() {
                 <div className="text-sm font-semibold text-gray-800">{t.label} <span className="text-xs font-normal text-gray-500">{t.max_seconds ? `${t.max_seconds}초 이하` : "90초 초과"}</span></div>
                 <Field label="셀러 스튜디오 회원 판매가격">
                   <div className="relative">
-                    <Input type="number" inputMode="decimal" name={`tier_${t.key}_price`} defaultValue={t.price} min={0} step={100} />
+                    <Input type="number" inputMode="decimal" aria-label={`${t.label} 결제 단가`} name={`tier_${t.key}_price`} defaultValue={t.price} min={0} step={100} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">원</span>
                   </div>
                 </Field>
                 <Field label="크리에이터 제작 단가">
                   <div className="relative">
-                    <Input type="number" inputMode="decimal" name={`tier_${t.key}_creator`} defaultValue={t.creator_payout ?? 0} min={0} step={100} />
+                    <Input type="number" inputMode="decimal" aria-label={`${t.label} 크리에이터 지급액`} name={`tier_${t.key}_creator`} defaultValue={t.creator_payout ?? 0} min={0} step={100} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">원</span>
                   </div>
                 </Field>

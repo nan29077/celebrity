@@ -21,6 +21,7 @@ export async function updateAnnouncementAction(fd: FormData): Promise<void> {
   });
   revalidatePath("/");
   revalidatePath("/admin/site");
+  revalidatePath("/guide");
 }
 
 // === 배너 추가 =============================================================
@@ -41,6 +42,8 @@ export async function addBannerAction(fd: FormData): Promise<void> {
     db.settings.updated_at = now();
   });
   revalidatePath("/admin/site");
+  revalidatePath("/");
+  revalidatePath("/guide");
 }
 
 // === 배너 활성/비활성 토글 =================================================
@@ -53,6 +56,8 @@ export async function toggleBannerAction(fd: FormData): Promise<void> {
     db.settings.updated_at = now();
   });
   revalidatePath("/admin/site");
+  revalidatePath("/");
+  revalidatePath("/guide");
 }
 
 // === 배너 삭제 =============================================================
@@ -64,6 +69,8 @@ export async function deleteBannerAction(fd: FormData): Promise<void> {
     db.settings.updated_at = now();
   });
   revalidatePath("/admin/site");
+  revalidatePath("/");
+  revalidatePath("/guide");
 }
 
 // === 이용 방법 블록 업데이트 ===============================================
@@ -85,6 +92,8 @@ export async function updateHowtoBlockAction(fd: FormData): Promise<void> {
     db.settings.updated_at = now();
   });
   revalidatePath("/admin/site");
+  revalidatePath("/");
+  revalidatePath("/guide");
 }
 
 // === 수익 현황 통계 업데이트 ===============================================
@@ -102,10 +111,13 @@ export async function updateRevenueStatsAction(fd: FormData): Promise<void> {
     i++;
   }
   tx((db) => {
+    db.settings.site_stats_public = fd.get("site_stats_public") === "on";
     db.settings.site_revenue_stats = stats.filter((s) => s.key && s.label);
     db.settings.updated_at = now();
   });
   revalidatePath("/admin/site");
+  revalidatePath("/");
+  revalidatePath("/guide");
 }
 
 export async function updateTowerAction(fd: FormData): Promise<void> {

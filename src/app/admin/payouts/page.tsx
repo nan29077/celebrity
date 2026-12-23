@@ -4,6 +4,7 @@ import { Card, PageHeader, Table, Td, StatusBadge, EmptyState, Badge } from "@/c
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
+import { payoutTax } from "@/lib/payout";
 import { ResidentId } from "./_resident-id";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { processPayoutAction, releaseWalletTxAction } from "@/lib/actions/admin-actions";
@@ -48,11 +49,15 @@ export default async function AdminPayoutsPage() {
         {payouts.length === 0 ? (
           <EmptyState title="출금 신청이 없습니다" />
         ) : (
-          <Table columns={["회원", "금액", "계좌", "상태", "처리"]}>
+          <Table columns={["회원", "신청 금액", "실제 이체액", "계좌", "상태", "처리"]}>
             {payouts.map((p) => (
               <tr key={p.id}>
                 <Td>{nameOf(db, p.user_id)}</Td>
                 <Td>{formatKRW(p.amount)}</Td>
+                <Td>{(() => {
+                  const t = payoutTax(p);
+                  return t ? <><b>{formatKRW(t.net)}</b><span className="block text-xs text-gray-500">원천징수 {formatKRW(t.tax)}</span></> : formatKRW(p.amount);
+                })()}</Td>
                 <Td className="text-xs text-gray-500">{p.bank_name} {p.bank_account_number} ({p.account_holder})
                   {p.resident_id_number && <ResidentId payoutId={p.id} />}
                 </Td>

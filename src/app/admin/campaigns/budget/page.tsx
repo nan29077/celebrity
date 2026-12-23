@@ -1,3 +1,4 @@
+import { formatStamp } from "@/lib/date";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, LinkButton, PageHeader, StatCard, Table, Td, EmptyState, Badge, Input } from "@/components/ui";
@@ -70,7 +71,7 @@ export default async function CampaignBudgetPage(
                 </Td>
                 <Td>{formatPoint(t.balance_after)}</Td>
                 <Td className="text-gray-500">{t.memo ?? "-"}</Td>
-                <Td className="text-xs text-gray-500">{t.created_at.slice(0, 16).replace("T", " ")}</Td>
+                <Td className="text-xs text-gray-500">{formatStamp(t.created_at)}</Td>
               </tr>
             ))}
           </Table>

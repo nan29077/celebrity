@@ -105,7 +105,7 @@ function ChatModal({ broadcastId, broadcastTitle, onClose }: { broadcastId: stri
           <div key={m.id} className="text-xs">
             <div className="flex items-baseline gap-2">
               <span className={`font-semibold ${m.host ? "text-accent-700" : "text-gray-700"}`}>{m.name}{m.host && " (방송자)"}</span>
-              <span className="text-gray-500">{new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="text-gray-500">{new Date(m.at).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" })}</span>
               <button type="button" onClick={() => room.remove(m.id)} className="ml-auto min-h-10 shrink-0 px-2 text-gray-500 hover:text-red-700">삭제</button>
             </div>
             <p className="mt-0.5 break-words text-sm text-gray-800">{m.text}</p>

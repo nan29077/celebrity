@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useActionState } from "react";
-import { Card, Field, Input, Select, Textarea, Badge, Button, EmptyState } from "@/components/ui";
+import { Card, Field, Input, Select, Textarea, Badge, Button, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
 import { saveShortsLinkAction, deleteShortsLinkAction } from "@/lib/actions/commerce-actions";
 import { recommendProducts } from "@/lib/recommend";
@@ -16,6 +16,19 @@ export interface SourceVideo {
   title: string;
   url: string;
   thumbnail: string | null;
+}
+
+function CopyShopLink({ id }: { id: string }) {
+  const [status, setStatus] = useState("");
+  return (
+    <>
+      <LinkButton href={`/shop/${id}`} size="sm" variant="secondary">상품 페이지</LinkButton>
+      <Button type="button" size="sm" variant="outline" onClick={() => {
+        navigator.clipboard.writeText(`${window.location.origin}/shop/${id}`)
+          .then(() => setStatus("복사됨"), () => setStatus("복사 실패"));
+      }}><span role="status">{status || "주소 복사"}</span></Button>
+    </>
+  );
 }
 
 export function ShortsCommercePanel({
@@ -291,7 +304,8 @@ export function ShortsCommercePanel({
                         {link.shorts_url}
                       </a>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {linkedProducts.length > 0 && <CopyShopLink id={link.id} />}
                       <Button type="button" size="sm" variant="outline" onClick={() => startEdit(link)}>수정</Button>
                       <form action={deleteShortsLinkAction}>
                         <input type="hidden" name="id" value={link.id} />

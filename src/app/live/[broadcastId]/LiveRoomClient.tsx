@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateKo } from "@/lib/date";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowLeft, Clock, Eye, Maximize, MessageCircle, Minimize, MonitorOff, Pause, Play, ShoppingBag, UserRound, Volume2, VolumeX } from "lucide-react";
@@ -87,7 +88,7 @@ export default function LiveRoomClient({
     id: m.id,
     user: m.mine ? "나" : m.host ? `${m.name} (방송자)` : m.name,
     msg: m.text,
-    time: new Date(m.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
+    time: new Date(m.at).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit" }),
   }));
   const viewerCount = room.watching;
   const [chatInput, setChatInput] = useState("");
@@ -222,7 +223,9 @@ export default function LiveRoomClient({
           </Dialog>
         )}
         {purchaseTarget && (
-          <LivePurchase key={purchaseTarget.id} broadcast={broadcast} product={purchaseTarget}
+          <LivePurchase key={purchaseTarget.id}
+            source={{ field: "broadcastId", id: broadcast.id, closed: live ? undefined : broadcast.status === "ended" ? "방송이 끝나 구매할 수 없습니다." : "방송이 시작되면 구매할 수 있습니다." }}
+            product={purchaseTarget}
             isLoggedIn={isLoggedIn} buyer={buyer} onClose={() => setPurchaseTarget(null)} />
         )}
       </div>
@@ -251,7 +254,7 @@ export default function LiveRoomClient({
           {broadcast.media_note && <p className="mt-2 break-keep text-sm text-gray-500">{broadcast.media_note}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-gray-500">
             <UserRound size={15} />{broadcast.creator_name}<span>·</span>
-            <time dateTime={broadcast.created_at}>{new Date(broadcast.created_at).toLocaleDateString("ko-KR")}</time>
+            <time dateTime={broadcast.created_at}>{formatDateKo(broadcast.created_at)}</time>
           </div>
         </section>
 

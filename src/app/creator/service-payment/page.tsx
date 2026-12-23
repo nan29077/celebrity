@@ -72,6 +72,8 @@ export default async function CreatorServicePaymentPage() {
       // 관리자 메모는 견적 안내 용도로만 노출
       admin_notice: o.status === "quote_requested" || o.items.some((i) => i.is_quote) ? o.admin_memo : null,
       cancel_reason: o.cancel_reason,
+      progress: o.status === "paid" ? o.progress ?? "received" : null,
+      progress_note: o.status === "paid" ? o.progress_note ?? null : null,
     }));
 
   const giftCards = db.gift_cards

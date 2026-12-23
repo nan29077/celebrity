@@ -1,6 +1,6 @@
 import { genId } from "./crypto";
 import { addBuyerPointTx, addWalletTx, audit } from "./services";
-import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, Platform, Profile } from "./schema";
+import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, Profile, SocialPlatform } from "./schema";
 
 // ===========================================================================
 // 구매자 맞춤 의뢰(custom_requests)와 크리에이터 제작 의뢰(custom_video_requests)를
@@ -10,8 +10,8 @@ import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, 
 // ===========================================================================
 
 const now = () => new Date().toISOString();
-const PLATFORMS: Record<string, Platform> = { YouTube: "youtube", Instagram: "instagram", TikTok: "tiktok" };
-const SECONDS: Record<string, number> = { "15초 이하": 15, "15~30초": 30, "30~60초": 60 };
+const PLATFORMS: Record<string, SocialPlatform> = { YouTube: "youtube", Instagram: "instagram", TikTok: "tiktok", Facebook: "facebook" };
+const SECONDS: Record<string, number> = { "15초 이하": 15, "30초": 30, "60초": 60, "90초 이상": 90, "15~30초": 30, "30~60초": 60 };
 
 export function linkedRequest(db: Database, customRequestId: string): CustomVideoRequest | undefined {
   return db.custom_video_requests.find((r) => r.custom_request_id === customRequestId);
@@ -24,11 +24,25 @@ function setOriginStatus(db: Database, req: CustomVideoRequest, status: CustomRe
   origin.updatedAt = now();
 }
 
-/** 승인한 의뢰를 크리에이터에게 공개한다. 담당자 연락처는 넘기지 않는다. */
+/**
+ * 크리에이터 화면에 넘길 의뢰. 상세 가이드와 첨부는 선정된 작업자에게만 담는다.
+ * 예전에 공개한 의뢰는 설명에 상세 가이드가 합쳐져 있어 다른 크리에이터에게는 지우고 보낸다.
+ */
+export function requestForCreator(db: Database, req: CustomVideoRequest, creatorId: string): CustomVideoRequest {
+  const origin = db.custom_requests?.find((r) => r.id === req.custom_request_id);
+  if (!origin) return req;
+  const detail = origin.detailDescription?.trim() ?? "";
+  if (req.assigned_creator_id === creatorId) {
+    return { ...req, private_brief: detail || origin.attachments?.length ? { detail, attachments: origin.attachments ?? [] } : undefined };
+  }
+  if (!detail || !req.description || detail === origin.publicDescription.trim()) return req;
+  return { ...req, description: req.description.replace(`${origin.publicDescription}\n${origin.detailDescription}`, origin.publicDescription) };
+}
+
+/** 승인한 의뢰를 크리에이터에게 공개한다. 담당자 연락처와 비공개 가이드는 넘기지 않는다. */
 export function publishCustomRequest(db: Database, origin: CustomRequest): void {
   const lines = [
     origin.publicDescription,
-    origin.detailDescription,
     `플랫폼: ${origin.platforms.join(", ")}`,
     `영상 길이와 비율: ${origin.videoLength} / ${origin.videoRatio}`,
     `납품 수량: ${origin.deliveryCount}`,
@@ -117,6 +131,13 @@ export function reviewDelivery(db: Database, actor: Profile, deliveryId: string,
       relatedId: req.id,
       memo: `제작 의뢰 완료 정산: ${req.title}${fee ? ` (수수료 ${req.fee_rate}% ${fee.toLocaleString("ko-KR")}원 제외)` : ""}`,
     });
+    // 예전 방식은 예산 전액을 먼저 결제했다. 더 낮은 금액으로 끝나면 차액을 돌려준다.
+    const prepaid = !req.custom_request_id && db.payments.some((p) => p.id === req.payment_id && p.status === "paid") ? req.budget - price : 0;
+    if (prepaid > 0) {
+      const memo = `제작 의뢰 차액 환불: ${req.title}`;
+      if (db.profiles.some((p) => p.id === req.buyer_id && p.role === "buyer")) addBuyerPointTx(db, { buyerId: req.buyer_id, type: "refund", amount: prepaid, memo });
+      else addWalletTx(db, { userId: req.buyer_id, type: "adjustment", amount: prepaid, status: "available", relatedTable: "custom_video_requests", relatedId: req.id, memo });
+    }
     setOriginStatus(db, req, "completed");
   } else return false;
   delivery.updated_at = req.updated_at = now();

@@ -13,7 +13,10 @@ import { addGiftCardTx } from "./service-payment/core";
 const now = () => new Date().toISOString();
 
 export interface OrderInput {
+  /** 라이브 방송 구매. 쇼츠에서 샀으면 빈 문자열 */
   broadcastId: string;
+  /** 쇼츠 커머스 구매 */
+  shortsLinkId?: string;
   productId: string;
   quantity: number;
   options: string[];
@@ -34,11 +37,22 @@ function nextOrderNo(db: Database): string {
   return `${day}-${String(count + 1).padStart(7, "0")}`;
 }
 
+/** 쇼츠 상품 페이지를 운영할 수 있는 크리에이터인지 */
+export function activeSeller(db: Database, creatorId: string): boolean {
+  const creator = db.profiles.find((p) => p.id === creatorId);
+  return creator?.role === "creator" && creator.status === "active" && creator.is_partner === true;
+}
+
 export function validateLiveOrder(db: Database, input: OrderInput) {
-  const broadcast = db.live_broadcasts?.find((b) => b.id === input.broadcastId);
-  if (broadcast?.status !== "live") return "방송 중에만 구매할 수 있습니다.";
+  const broadcast = input.shortsLinkId ? null : db.live_broadcasts?.find((b) => b.id === input.broadcastId) ?? null;
+  const link = input.shortsLinkId ? db.creator_shorts_links.find((l) => l.id === input.shortsLinkId) ?? null : null;
+  if (!link && broadcast?.status !== "live") return "방송 중에만 구매할 수 있습니다.";
+  if (link && !activeSeller(db, link.creator_id)) return "지금은 구매할 수 없는 상품입니다.";
+  const source = link
+    ? { creatorId: link.creator_id, productIds: link.linked_product_ids, name: "쇼츠" }
+    : { creatorId: broadcast!.creator_id, productIds: broadcast!.products, name: "라이브" };
   const product = db.products.find((p) => p.id === input.productId);
-  if (!product || !broadcast.products.includes(product.id) || !isSellable(product)) return "지금은 구매할 수 없는 상품입니다.";
+  if (!product || !source.productIds.includes(product.id) || !isSellable(product)) return "지금은 구매할 수 없는 상품입니다.";
   if (product.stock < input.quantity) return product.stock > 0 ? `재고가 ${product.stock}개 남았습니다.` : "품절된 상품입니다.";
   if (product.options.length !== input.options.length || product.options.some((option, i) => !option.values.includes(input.options[i]))) return "옵션을 선택해 주세요.";
 
@@ -46,7 +60,7 @@ export function validateLiveOrder(db: Database, input: OrderInput) {
   const shipping = shippingFee(product, amount);
   const total = amount + shipping;
   if (total !== input.total) return "상품 금액이 바뀌었습니다. 창을 닫고 다시 확인해 주세요.";
-  return { broadcast, product, amount, shipping, total };
+  return { broadcast, link, source, product, amount, shipping, total };
 }
 
 /** 주문에 성공하면 null, 실패하면 이유. 직접 결제라면 결제 승인도 같은 트랜잭션에서 처리한다. */
@@ -54,7 +68,7 @@ export function placeOrder(db: Database, buyer: Profile, input: OrderInput, paym
   if (db.product_orders.some((o) => o.buyer_id === buyer.id && o.request_id === input.requestId)) return "이미 처리한 주문입니다.";
   const checked = validateLiveOrder(db, input);
   if (typeof checked === "string") return checked;
-  const { broadcast, product, amount, shipping, total } = checked;
+  const { broadcast, link, source, product, amount, shipping, total } = checked;
   const id = genId();
   const commission = creatorCommission({ ...product, price: amount });
   if (payment) {
@@ -74,20 +88,20 @@ export function placeOrder(db: Database, buyer: Profile, input: OrderInput, paym
   }
   product.stock -= input.quantity;
   const reward = commission > 0 ? addWalletTx(db, {
-    userId: broadcast.creator_id, type: "product_commission", amount: commission, status: "pending",
-    relatedTable: "product_orders", relatedId: id, memo: `라이브 상품 판매 수수료: ${product.name}`,
+    userId: source.creatorId, type: "product_commission", amount: commission, status: "pending",
+    relatedTable: "product_orders", relatedId: id, memo: `${source.name} 상품 판매 수수료: ${product.name}`,
   }) : null;
   const order: ProductOrder = {
     id,
     order_no: nextOrderNo(db),
     product_id: product.id,
     product_name: product.name,
-    product_image: broadcast.id.startsWith("live-demo-") && !broadcast.youtube_url && broadcast.thumbnail_url
+    product_image: broadcast?.id.startsWith("live-demo-") && !broadcast.youtube_url && broadcast.thumbnail_url
       ? broadcast.thumbnail_url : product.main_image_url,
-    creator_id: broadcast.creator_id,
-    creator_name: displayName(db.profiles.find((p) => p.id === broadcast.creator_id)) || broadcast.creator_name,
-    shorts_link_id: null,
-    broadcast_id: broadcast.id,
+    creator_id: source.creatorId,
+    creator_name: displayName(db.profiles.find((p) => p.id === source.creatorId)) || broadcast?.creator_name || "크리에이터",
+    shorts_link_id: link?.id ?? null,
+    broadcast_id: broadcast?.id,
     buyer_id: buyer.id,
     request_id: input.requestId,
     payment_id: payment?.id,

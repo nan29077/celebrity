@@ -1,7 +1,7 @@
 import { MediaImage } from "@/components/media-image";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, StatCard, Table, Td, Badge, EmptyState, LinkButton, Input, Select } from "@/components/ui";
+import { PageHeader, StatCard, Table, Td, Badge, EmptyState, LinkButton, Input, Select } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/schema";
@@ -26,7 +26,7 @@ export default async function AdminOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="쇼츠 판매 / 발주 / 배송"
+        title="상품 주문·발주·배송"
         description="크리에이터가 쇼츠 커머스로 판매한 내역을 확인하고, 발주서를 확인해 배송 처리합니다. (카페24 주문 방식)"
         action={<LinkButton href="/admin/products" variant="outline" size="sm">상품 목록</LinkButton>}
       />

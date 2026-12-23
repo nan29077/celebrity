@@ -1,12 +1,15 @@
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Card, PageHeader, StatusBadge, Badge, Field, Input, Textarea } from "@/components/ui";
+import { Card, PageHeader, StatusBadge, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatKRW } from "@/lib/money";
 import { canSubmitWork } from "@/lib/participation-rules";
+import { isDistributionUnlocked } from "@/lib/distribution";
+import { formatStamp } from "@/lib/date";
 import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
 import {
   joinParticipationAction as _joinParticipationAction,
@@ -39,6 +42,7 @@ const PARTICIPATION_STATUS_MESSAGES: Record<string, string> = {
   deploy_submitted: "배포 인증이 검토 중입니다.",
   deploy_rejected: "배포가 반려되었습니다.",
   completed: "완료되었습니다. 수익이 정산되었습니다.",
+  cancelled: "참여가 취소되었습니다.",
 };
 
 export default async function CreatorCampaignDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -55,8 +59,10 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
   );
   // 공개 전이거나 반려된 캠페인은 참여자에게만 보인다.
   if (!allMyPts.length && !["recruiting", "published", "in_progress", "submitted", "completed"].includes(campaign.status)) notFound();
-  const myDeployPt = allMyPts.find((x) => x.participation_type === "deploy" || x.participation_type == null);
-  const myVideoPt = allMyPts.find((x) => x.participation_type === "video_production");
+  const activePts = allMyPts.filter((x) => x.status !== "cancelled");
+  const myDeployPt = activePts.find((x) => x.participation_type === "deploy" || x.participation_type == null);
+  const deployOpen = isDistributionUnlocked(db, campaign);
+  const myVideoPt = activePts.find((x) => x.participation_type === "video_production");
 
   const followerLabels: Record<string, string> = {
     none: "상관없음", "10k": "1만+", "50k": "5만+", "100k": "10만+", "500k": "50만+", "1m": "100만+",
@@ -87,13 +93,12 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
           </div>
           <div className="text-right">
             <div className="text-xs text-gray-500">예상 보상</div>
-            <div className="text-lg font-bold text-accent-600">
-              {formatKRW(
-                (campaign.video_production_count ?? 0) > 0 && campaign.distribution_count === 0
-                  ? creatorVideoPayout(db, campaign.video_duration_tier)
-                  : creatorDeployPayout(db, campaign.platforms)
-              )}
-            </div>
+            {(campaign.video_production_count ?? 0) > 0 && (
+              <div className="text-sm text-gray-600">영상제작 <span className="text-lg font-bold text-accent-600">{formatKRW(creatorVideoPayout(db, campaign.video_duration_tier))}</span></div>
+            )}
+            {campaign.distribution_count > 0 && (
+              <div className="text-sm text-gray-600">배포 <span className="text-lg font-bold text-accent-600">{formatKRW(creatorDeployPayout(db, campaign.platforms))}</span></div>
+            )}
             <div className="text-xs text-gray-500">/ 건</div>
           </div>
         </div>
@@ -101,8 +106,8 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
           <div><span className="text-gray-500">캠페인 유형</span><div className="font-medium">{CAMPAIGN_TYPE_LABELS[campaign.campaign_type]}</div></div>
           <div><span className="text-gray-500">플랫폼</span><div className="font-medium">{campaign.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")}</div></div>
           <div><span className="text-gray-500">배포 건수</span><div className="font-medium">{campaign.distribution_count}건</div></div>
-          {campaign.start_date && <div><span className="text-gray-500">시작 희망일</span><div className="font-medium">{campaign.start_date}</div></div>}
-          {campaign.end_date && <div><span className="text-gray-500">종료 희망일</span><div className="font-medium">{campaign.end_date}</div></div>}
+          {campaign.start_date && <div><span className="text-gray-500">시작 희망일</span><div className="font-medium">{campaign.start_date.slice(0, 10)}</div></div>}
+          {campaign.end_date && <div><span className="text-gray-500">종료 희망일</span><div className="font-medium">{campaign.end_date.slice(0, 10)}</div></div>}
           {campaign.target_keywords && <div><span className="text-gray-500">타겟 키워드</span><div className="font-medium">{campaign.target_keywords}</div></div>}
         </div>
       </Card>
@@ -167,8 +172,11 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
                     {PARTICIPATION_STATUS_MESSAGES[pt.status] ?? ""}
                   </span>
                 </div>
+                {pt.due_at && canSubmitWork(pt) && (
+                  <p className="mt-1 text-xs font-semibold text-gray-700">제출 기한 {formatStamp(pt.due_at)}. 지나면 참여가 자동으로 취소됩니다.</p>
+                )}
                 {pt.rejection_reason && (
-                  <p className="mt-1 text-xs text-red-600">반려 사유: {pt.rejection_reason}</p>
+                  <p className="mt-1 text-xs text-red-600">{pt.status === "cancelled" ? "취소 사유" : "반려 사유"}: {pt.rejection_reason}</p>
                 )}
                 {pt.deploy_link && (
                   <a href={pt.deploy_link} target="_blank" rel="noreferrer" className="mt-1 block text-xs text-accent-600 underline">
@@ -184,7 +192,7 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
             ))}
           </div>
           <p className="mt-3 text-xs text-gray-500">
-            영상 제출·배포 링크 등록은 <b>캠페인 목록</b>에서 진행할 수 있습니다.
+            결과물 제출과 참여 취소는 <Link href="/creator/campaigns" className="font-semibold text-accent-700 underline">캠페인 목록</Link>의 내 참여에서도 할 수 있습니다.
           </p>
         </Card>
       )}
@@ -201,7 +209,8 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
                     <div className="text-sm font-semibold text-blue-800">배포 참여</div>
                     <div className="text-xs text-blue-600 mt-0.5">배포 건수: {campaign.distribution_count}건</div>
                   </div>
-                  {!myDeployPt && (
+                  {!myDeployPt && !deployOpen && <span className="max-w-48 text-right text-xs text-blue-700">영상 제작과 승인이 모두 끝나면 신청할 수 있습니다.</span>}
+                  {!myDeployPt && deployOpen && (
                     <form action={joinParticipationAction}>
                       <input type="hidden" name="campaign_id" value={campaign.id} />
                       <input type="hidden" name="participation_type" value="deploy" />

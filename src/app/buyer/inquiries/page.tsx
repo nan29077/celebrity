@@ -1,3 +1,4 @@
+import { formatDateKo } from "@/lib/date";
 import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Badge, LinkButton, PageHeader } from "@/components/ui";
@@ -27,7 +28,7 @@ export default async function BuyerInquiriesPage() {
                 <h2 className="min-w-0 break-words text-sm font-bold text-gray-900">{inquiry.title}</h2>
                 <Badge tone={inquiry.answer ? "green" : "yellow"}>{inquiry.answer ? "답변 완료" : "답변 대기"}</Badge>
               </div>
-              <p className="mt-1 text-xs text-gray-600">{new Date(inquiry.created_at).toLocaleDateString("ko-KR")}</p>
+              <p className="mt-1 text-xs text-gray-600">{formatDateKo(inquiry.created_at)}</p>
               <p className="mt-3 whitespace-pre-wrap break-words text-sm text-gray-700">{inquiry.content}</p>
               {inquiry.answer && (
                 <div className="mt-4 rounded-xl bg-accent-50 p-4 text-sm">

@@ -11,10 +11,10 @@ const roles = [
   ["buyer", "영상 구매자", "숏폼 구매와 맞춤 제작 의뢰"],
 ];
 
-export function SignupForm({ role: initialRole, referral }: { role?: string; referral?: string }) {
+export function SignupForm({ role: initialRole, referral, codeRequired }: { role?: string; referral?: string; codeRequired: boolean }) {
   const [state, action] = useActionState(signupAction, initialActionState);
   const [role, setRole] = useState(roles.find(([key]) => key === initialRole) ?? roles[0]);
-  const required = role[0] === "creator";
+  const required = codeRequired && role[0] === "creator";
   return (
     <>
       <h1>회원가입</h1>

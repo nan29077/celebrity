@@ -19,8 +19,6 @@ import {
   IconDownload,
   IconEye,
   IconClock,
-  IconCheckCircle,
-  IconXCircle,
   IconPlus,
   IconBarChart,
 } from "@/components/icons";
@@ -88,6 +86,7 @@ const PARTICIPATION_STATUS_LABELS: Record<string, string> = {
   deploy_approved: "배포 승인됨",
   deploy_rejected: "배포 반려",
   completed: "완료",
+  cancelled: "참여 취소",
 };
 
 function participationStatusColor(status: string) {

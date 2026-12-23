@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { createVideoAction } from "@/lib/actions/video-actions";
 import { Card, Field, Input, Textarea, Select } from "@/components/ui";
 import { SubmitButton, FormMessage, FieldError, initialActionState, keepInput } from "@/components/form";
+import { OriginalFileInput } from "@/components/shorts-market/file-input";
 import { PLATFORM_LABELS, type Platform } from "@/lib/schema";
 
 interface Cat {
@@ -15,6 +16,7 @@ interface Cat {
 
 export function NewVideoForm({ categories }: { categories: Cat[] }) {
   const [state, formAction] = useActionState(createVideoAction, initialActionState);
+  const [busy, setBusy] = useState(false);
   const [platform, setPlatform] = useState<Platform>("youtube");
   const platforms: Platform[] = ["youtube", "instagram", "tiktok"];
   const cats = categories.filter((c) => c.platform === platform);
@@ -52,23 +54,26 @@ export function NewVideoForm({ categories }: { categories: Cat[] }) {
             <FieldError state={state} name="duration_seconds" />
           </Field>
           <Field label="판매 가격(원)" required>
-            <Input type="number" name="price" min={0} required />
+            <Input type="number" name="price" min={1000} step={100} required />
             <FieldError state={state} name="price" />
           </Field>
         </div>
         <Field label="태그" hint="쉼표로 구분 (예: 유머, 강아지)">
           <Input name="tags" />
         </Field>
-        <Field label="원본 영상 URL" required hint="실제 서비스에서는 비공개 스토리지에 업로드되고 결제 후 signed URL로만 제공됩니다.">
-          <Input name="original_video_url" placeholder="https://storage/.../original.mp4" required />
+        <Field label="원본 영상 파일" hint="구매한 한 사람만 내려받을 수 있습니다. 용량이 크면 아래에 공유 주소를 입력하세요.">
+          <OriginalFileInput onBusy={setBusy} />
+        </Field>
+        <Field label="원본 영상 주소" hint="파일을 올리지 않을 때만 입력하세요. 구매한 사람에게만 공개됩니다.">
+          <Input name="original_video_url" type="url" placeholder="https://drive.google.com/..." />
           <FieldError state={state} name="original_video_url" />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="미리보기(워터마크) URL">
+          <Field label="미리보기 영상 주소" hint="YouTube 주소나 mp4 주소. 누구나 볼 수 있습니다.">
             <Input name="preview_video_url" placeholder="https://.../preview.mp4" />
             <FieldError state={state} name="preview_video_url" />
           </Field>
-          <Field label="썸네일 URL">
+          <Field label="썸네일 이미지 주소">
             <Input name="thumbnail_url" placeholder="https://.../thumb.jpg" />
             <FieldError state={state} name="thumbnail_url" />
           </Field>
@@ -79,7 +84,7 @@ export function NewVideoForm({ categories }: { categories: Cat[] }) {
         </label>
         <FieldError state={state} name="copyright_confirmed" />
         <FormMessage state={state} />
-        <SubmitButton>등록하기</SubmitButton>
+        <fieldset disabled={busy}><SubmitButton>등록하기</SubmitButton></fieldset>
       </form>
     </Card>
   );

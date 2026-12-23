@@ -1,15 +1,18 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { wonText } from "@/lib/partner";
 import { IconLink, IconCheckCircle, IconUsers, IconDollarSign } from "@/components/icons";
 
 interface ReferralCardProps {
+  /** 파트너 1명당 추천 수당 */
+  reward: number;
   referralCode: string;
   referredCount: number;
   referralEarnings: number;
 }
 
-export function ReferralCard({ referralCode, referredCount, referralEarnings }: ReferralCardProps) {
+export function ReferralCard({ reward, referralCode, referredCount, referralEarnings }: ReferralCardProps) {
   const [copied, setCopied] = useState(false);
   const [referralUrl, setReferralUrl] = useState(`/signup?ref=${referralCode}`);
 
@@ -44,7 +47,7 @@ export function ReferralCard({ referralCode, referredCount, referralEarnings }: 
         </div>
         <div>
           <div className="font-black text-gray-900">추천인 제도</div>
-          <div className="text-xs" style={{ color: "#6c6574" }}>크레비오 파트너 신규 가입 시 200만원 수당 지급</div>
+          <div className="text-xs" style={{ color: "#6c6574" }}>크레비오 파트너 신규 가입 시 {wonText(reward)} 수당 적립</div>
         </div>
       </div>
 
@@ -52,7 +55,7 @@ export function ReferralCard({ referralCode, referredCount, referralEarnings }: 
       <div className="mb-4 rounded-xl px-4 py-3" style={{ background: "rgba(255,99,142,0.10)", border: "1px solid rgba(255,99,142,0.25)" }}>
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-widest" style={{ color: "#6c6574" }}>1인 추천 수당</span>
-          <span className="text-lg font-black" style={{ color: "#dc265c" }}>₩2,000,000</span>
+          <span className="text-lg font-black" style={{ color: "#dc265c" }}>{reward.toLocaleString("ko-KR")}원</span>
         </div>
       </div>
 

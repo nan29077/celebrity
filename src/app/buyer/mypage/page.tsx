@@ -34,13 +34,12 @@ export default async function BuyerMypagePage() {
         [Wallet, "보유 포인트", formatPoint(points), "/buyer/points"],
         [TicketPercent, "할인 잔액", formatKRW(discount), "/buyer/points#discount"],
         [ShoppingBag, "누적 결제금액", formatKRW(totalSpent), "/buyer/purchases"],
-        [Download, "영상 열람", totalDownloads + "회", "/buyer/downloads"],
+        [Download, "영상 열람", totalDownloads + "회", "/buyer/purchases"],
       ]} />
       <div className="dash-charts">
         <Trend title="영상 구매 금액" unit="원" rows={purchases} />
         <Shortcuts title="내 활동" items={[
-          ["구매 내역", purchases.length + "건", "/buyer/purchases"],
-          ["구매 영상 열기", "", "/buyer/downloads"],
+          ["구매한 영상", purchases.length + "건", "/buyer/purchases"],
           ["영상 제작 의뢰", customRequests.length + "건", "/buyer/custom-requests"],
           ["찜한 영상", "", "/buyer/wishlist"],
           ["문의하기", "", "/buyer/inquiries"],

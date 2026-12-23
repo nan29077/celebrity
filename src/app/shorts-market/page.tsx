@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import type { ShortsMarketCategory, ShortsMarketItem } from "@/lib/schema";
 import { ShortsMarketFooter } from "@/components/shorts-market/ShortsMarketFooter";
+import { MarketTabs } from "@/components/shorts-market/market-tabs";
 import { ThumbImage } from "@/components/shorts-market/ThumbImage";
 import { marketFooter } from "@/lib/seed";
 
@@ -210,6 +211,7 @@ export default async function ShortsMarketPage({
     <MarketShell theme={db.settings.tower?.theme} role={currentUser?.role}>
       <main className="market-wrap market-main">
         <MarketHero market="shorts">
+          <div className="mb-3"><MarketTabs current="shorts" /></div>
           <form className="market-search" role="search" action="/shorts-market#videos">
             <Search size={19} />
             <input key={query} name="q" type="search" defaultValue={query} placeholder="제목, 태그, 크리에이터" aria-label="숏폼 검색" />

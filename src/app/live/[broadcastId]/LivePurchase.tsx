@@ -12,7 +12,7 @@ import { shippingFee } from "@/lib/commerce";
 import { formatDateTime } from "@/lib/date";
 import { formatKRW as won, formatPoint } from "@/lib/money";
 import type { GiftCardBrand } from "@/lib/service-payment/catalog";
-import type { LiveBroadcast, Product } from "@/lib/schema";
+import type { Product } from "@/lib/schema";
 
 export interface LiveBuyer {
   name: string;
@@ -86,9 +86,17 @@ function PaymentOptions({ options, method, onSelect, total }: {
   );
 }
 
-/** 방송 상품 구매. 포인트 또는 현재 사용 가능한 모의 결제 수단을 사용한다. */
-export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }: {
-  broadcast: LiveBroadcast;
+/** 어디에서 사는 주문인지 */
+export interface PurchaseSource {
+  field: "broadcastId" | "shortsLinkId";
+  id: string;
+  /** 지금 살 수 없으면 그 이유 */
+  closed?: string;
+}
+
+/** 방송과 쇼츠의 상품 구매. 포인트 또는 현재 사용 가능한 모의 결제 수단을 사용한다. */
+export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
+  source: PurchaseSource;
   product: Product;
   isLoggedIn: boolean;
   buyer: LiveBuyer | null;
@@ -125,9 +133,7 @@ export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }:
       </div>
     );
     if (product.stock <= 0) return <p className="py-4 text-center text-sm text-gray-600">품절된 상품입니다.</p>;
-    if (broadcast.status !== "live") return (
-      <p className="py-4 text-center text-sm text-gray-600">{broadcast.status === "ended" ? "방송이 끝나 구매할 수 없습니다." : "방송이 시작되면 구매할 수 있습니다."}</p>
-    );
+    if (source.closed) return <p className="py-4 text-center text-sm text-gray-600">{source.closed}</p>;
     if (!isLoggedIn) return (
       <>
         <p className="text-sm text-gray-500">구매하려면 구매자 계정으로 로그인하세요.</p>
@@ -139,7 +145,7 @@ export function LivePurchase({ broadcast, product, isLoggedIn, buyer, onClose }:
     return (
       <form action={action} ref={keepInput} aria-busy={busy} onChange={() => setEdited(true)} onSubmit={() => setEdited(false)}>
         <fieldset disabled={busy || !!pending} className="min-w-0 space-y-3">
-          <input type="hidden" name="broadcastId" value={broadcast.id} />
+          <input type="hidden" name={source.field} value={source.id} />
           <input type="hidden" name="productId" value={product.id} />
           <input type="hidden" name="requestId" value={requestId} />
           <input type="hidden" name="total" value={total} />

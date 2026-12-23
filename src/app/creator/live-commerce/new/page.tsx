@@ -154,8 +154,8 @@ export default function NewLiveBroadcastPage() {
           <h2 className="text-lg font-bold text-gray-900">방송 정보</h2>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
-            <input
+            <label htmlFor="live-title" className="block text-sm font-semibold text-gray-700 mb-1.5">방송 제목 *</label>
+            <input id="live-title"
               name="title"
               required
               placeholder="오늘의 라이브 방송 제목을 입력하세요"
@@ -164,8 +164,8 @@ export default function NewLiveBroadcastPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
-            <textarea
+            <label htmlFor="live-description" className="block text-sm font-semibold text-gray-700 mb-1.5">방송 설명</label>
+            <textarea id="live-description"
               name="description"
               rows={3}
               placeholder="방송 내용을 간략히 설명해주세요"
@@ -174,8 +174,8 @@ export default function NewLiveBroadcastPage() {
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL *</label>
-            <input
+            <label htmlFor="live-url" className="block text-sm font-semibold text-gray-700 mb-1.5">YouTube 라이브 URL *</label>
+            <input id="live-url"
               name="youtube_url"
               required
               type="url"

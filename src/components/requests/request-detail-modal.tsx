@@ -13,6 +13,7 @@ const PLATFORM_LABELS: Record<string, string> = {
   youtube: "YouTube",
   instagram: "Instagram",
   tiktok: "TikTok",
+  facebook: "Facebook",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -165,7 +166,7 @@ export function RequestDetailModal({
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">영상 길이</span>
-            <span className="font-medium text-gray-800">{request.duration_seconds}초 이내</span>
+            <span className="font-medium text-gray-800">{request.duration_seconds > 60 ? `${request.duration_seconds}초 이상` : `${request.duration_seconds}초 이내`}</span>
           </div>
           {deadline && (
             <div className="flex justify-between items-center">
@@ -219,6 +220,18 @@ export function RequestDetailModal({
             {request.description ?? request.requirements}
           </div>
         </div>
+
+        {request.private_brief && (
+          <div>
+            <div className="mb-2 text-xs font-semibold text-gray-500">작업자 전용 가이드</div>
+            <div className="space-y-3 rounded-xl border border-accent-200 bg-accent-50 p-4 text-sm text-gray-800">
+              {request.private_brief.detail && <p className="whitespace-pre-line break-words">{request.private_brief.detail}</p>}
+              {request.private_brief.attachments.map((file) => (
+                <a key={file.url} href={file.url} target="_blank" rel="noreferrer" className="block break-all font-semibold text-accent-700 underline">{file.name}</a>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 참고 자료 */}
         {(request.reference_url || request.reference_links) && (

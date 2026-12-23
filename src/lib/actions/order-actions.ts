@@ -21,7 +21,8 @@ const methods = z.enum(["points", "bank", "buy", "pin"]);
 type Method = z.infer<typeof methods>;
 
 const schema = z.object({
-  broadcastId: z.string(),
+  broadcastId: z.string().default(""),
+  shortsLinkId: z.string().optional(),
   productId: z.string(),
   requestId: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
   options: z.array(z.string()),
@@ -45,7 +46,8 @@ function checkRequest(db: Database, user: Profile, input: OrderInput, method: Me
   if (buyer?.role !== "buyer" || buyer.status !== "active") return error("구매자 계정으로 로그인해 주세요.");
   const order = db.product_orders.find(o => o.buyer_id === user.id && o.request_id === input.requestId);
   if (order) {
-    return order.status !== "cancelled" && order.product_id === input.productId && order.broadcast_id === input.broadcastId &&
+    return order.status !== "cancelled" && order.product_id === input.productId && (order.broadcast_id ?? "") === input.broadcastId &&
+      (order.shorts_link_id ?? undefined) === input.shortsLinkId &&
       order.quantity === input.quantity && order.amount + (order.shipping_fee ?? 0) === input.total
       ? done() : error("이미 처리된 주문입니다. 다시 주문해 주세요.");
   }
@@ -175,6 +177,7 @@ function refreshOrders() {
   revalidatePath("/admin/service-payments");
   revalidatePath("/creator/live-commerce");
   revalidatePath("/live/[broadcastId]", "page");
+  revalidatePath("/shop/[linkId]", "page");
 }
 
 export async function buyLiveProductAction(_prev: ActionState, fd: FormData): Promise<LiveOrderState> {

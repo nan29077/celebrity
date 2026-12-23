@@ -50,8 +50,8 @@ export async function signupAction(
   const data = parsed.data;
   const role = data.role;
 
-  // 크리에이터 회원가입 시 추천인 코드 필수
-  if (role === "creator" && !data.referral_code) {
+  // 추천인 제도를 쓰는 동안 크리에이터 가입에는 추천인 코드가 필요하다
+  if (role === "creator" && !data.referral_code && getDb().settings.referral_system_enabled) {
     return {
       ok: false,
       message: "크리에이터 가입 시 추천인 코드를 입력해야 합니다.",

@@ -1,3 +1,4 @@
+import { formatStamp } from "@/lib/date";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Table, Td, EmptyState } from "@/components/ui";
@@ -16,7 +17,7 @@ export default async function AdminLogsPage() {
         <Table columns={["일시", "행위자", "액션", "대상"]}>
           {logs.map((l) => (
             <tr key={l.id}>
-              <Td className="text-xs text-gray-500">{l.created_at.slice(0, 19).replace("T", " ")}</Td>
+              <Td className="text-xs text-gray-500">{formatStamp(l.created_at)}</Td>
               <Td>{l.actor_id ? nameOf(db, l.actor_id) : "시스템"}</Td>
               <Td className="font-mono text-xs">{l.action}</Td>
               <Td className="text-gray-500">{l.target_table ?? "-"}</Td>

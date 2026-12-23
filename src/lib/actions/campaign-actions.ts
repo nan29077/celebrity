@@ -14,8 +14,9 @@ import {
 } from "../services";
 import { computeCampaignCost } from "../queries";
 import { reviewParticipation } from "../review-participation";
-import { joinCampaign, submitWork } from "../participation";
-import type { AdCampaign, CampaignType, Platform, SocialPlatform } from "../schema";
+import { cancelParticipation, completeCampaign, joinCampaign, submitWork } from "../participation";
+import { formatDate } from "../date";
+import type { AdCampaign, CampaignType, SocialPlatform } from "../schema";
 import type { ActionState } from "@/components/form";
 
 const now = () => new Date().toISOString();
@@ -148,6 +149,9 @@ export async function createCampaignAction(
   }
   const d = parsed.data;
   const ctype = d.campaign_type as CampaignType;
+  const today = formatDate(Date.now());
+  if (d.start_date && d.start_date < today) return { ok: false, message: "시작 희망일은 오늘 이후로 선택하세요." };
+  if (d.end_date && d.end_date < (d.start_date || today)) return { ok: false, message: "종료 희망일은 시작 희망일 이후로 선택하세요." };
   // 건수가 0이면 비용 0원으로 등록되고 아무도 참여할 수 없다.
   if (ctype !== "create_only" && d.distribution_count < 1) return { ok: false, message: "배포 건수를 1건 이상 입력하세요." };
   if ((ctype === "create_only" || ctype === "create_and_distribute") && d.video_production_count < 1) {
@@ -182,13 +186,14 @@ export async function createCampaignAction(
   let needCharge = false;
   tx((db) => {
     // 비용은 서버에서 계산 (클라이언트 금액 신뢰 금지)
-    const cost = computeCampaignCost(db, {
+    const estimate = computeCampaignCost(db, {
       campaign_type: ctype,
       platforms,
       distribution_count: d.distribution_count,
       video_production_count: d.video_production_count,
       video_duration_tier: d.video_duration_tier ?? null,
-    }).total;
+    });
+    const cost = estimate.total;
 
     const pw = ensurePointWallet(db, user.id);
     if (pw.point_balance < cost) {
@@ -213,6 +218,7 @@ export async function createCampaignAction(
       start_date: d.start_date ?? null,
       end_date: d.end_date ?? null,
       total_cost: cost,
+      unit_costs: { deploy: estimate.perDist, video: estimate.perCreation },
       point_spent: cost,
       status: "admin_review", // 포인트 차감 후 관리자 승인 대기
       admin_memo: null,
@@ -308,7 +314,7 @@ export async function createCampaignAction(
 // === ADMIN: 캠페인 승인(노출)/반려 ====================================
 export async function reviewCampaignAction(fd: FormData): Promise<void> {
   const user = await requireRole("admin");
-  const id = String(fd.get("id") || "");
+  const id = String(fd.get("campaign_id") || "");
   const decision = String(fd.get("decision") || ""); // publish | reject
   const memo = String(fd.get("admin_memo") || "");
   tx((db) => {
@@ -350,39 +356,36 @@ export async function reviewCampaignAction(fd: FormData): Promise<void> {
 //   심사  : reviewParticipationAction
 // ---------------------------------------------------------------------------
 
-// === ADMIN: 캠페인 완료 처리 (campaign_completed 기준 수수료 생성) =====
+// === ADMIN: 캠페인 완료 처리 (잔여 예산 환불) ============================
 export async function completeCampaignAction(fd: FormData): Promise<void> {
   const user = await requireRole("admin");
-  const id = String(fd.get("id") || "");
-  tx((db) => {
-    const c = db.ad_campaigns.find((x) => x.id === id);
-    if (!c || !["recruiting", "published", "in_progress", "submitted"].includes(c.status)) return;
-    c.status = "completed";
-    c.updated_at = now();
+  const id = String(fd.get("campaign_id") || "");
+  const error = tx((db) => {
+    const reason = completeCampaign(db, user, id);
+    if (reason) return reason;
+    const c = db.ad_campaigns.find((x) => x.id === id)!;
     // 이전 대행사의 미정산 캠페인에만 기존 약정을 적용한다.
     if (db.profiles.some(p => p.id === c.advertiser_id && p.role === "advertiser") && db.settings.advertiser_commission_basis === "campaign_completed") {
       createAdvertiserCommission(db, {
         agencyId: c.advertiser_id,
-        baseAmount: c.total_cost,
+        baseAmount: c.total_cost - (c.point_refunded ?? 0),
         campaignId: c.id,
         memo: `캠페인 완료 금액 기준 수수료: ${c.title}`,
       });
     }
-    audit(db, { actorId: user.id, action: "complete_campaign", targetTable: "ad_campaigns", targetId: id });
+    return null;
   });
   revalidatePath("/admin/campaigns", "layout");
+  revalidatePath("/creator/campaigns", "layout");
+  if (error) redirect("/admin/campaigns?error=" + encodeURIComponent(error));
 }
 
-// === ADMIN: 캠페인 승인 (단독 액션) ====================================
-export async function approveCampaignAction(fd: FormData): Promise<void> {
-  fd.set("decision", "publish");
-  await reviewCampaignAction(fd);
-}
-
-// === ADMIN: 캠페인 반려 (단독 액션) ====================================
-export async function rejectCampaignAction(fd: FormData): Promise<void> {
-  fd.set("decision", "reject");
-  await reviewCampaignAction(fd);
+// === 참여 취소 (크리에이터 본인 / 최고관리자) ============================
+export async function cancelParticipationAction(fd: FormData): Promise<void> {
+  const user = await requireRole("creator", "admin");
+  tx((db) => cancelParticipation(db, user, String(fd.get("participation_id") || "")));
+  revalidatePath("/admin/campaigns", "layout");
+  revalidatePath("/creator/campaigns", "layout");
 }
 
 // === CREATOR: 참여 신청 (participation_type 포함) =======================

@@ -696,6 +696,26 @@ export async function adminRefundServiceOrderAction(orderId: string, reason: str
   return r;
 }
 
+/** 결제한 서비스의 진행 단계와 안내를 저장한다. 회원의 결제 내역에 그대로 보인다. */
+export async function adminSetServiceProgressAction(orderId: string, progress: string, note: string): Promise<ServicePaymentResult> {
+  const admin = await currentAdmin();
+  if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
+  if (progress !== "received" && progress !== "working" && progress !== "done") return { ok: false, message: "진행 단계를 선택해 주세요." };
+  const saved = tx((db) => {
+    ensureServicePaymentCollections(db);
+    const o = db.service_orders.find((x) => x.id === orderId && x.status === "paid");
+    if (!o) return false;
+    o.progress = progress;
+    o.progress_note = String(note ?? "").trim().slice(0, 1000) || null;
+    o.progress_at = now();
+    o.updated_at = now();
+    audit(db, { actorId: admin.id, action: "service_order_progress", targetTable: "service_orders", targetId: o.id, after: { progress } });
+    return true;
+  });
+  revalidateAll();
+  return saved ? { ok: true, message: "진행 단계를 저장했습니다." } : { ok: false, message: "결제가 완료된 주문만 진행 단계를 바꿀 수 있습니다." };
+}
+
 /** 견적 확정 → 계좌이체 입금대기 주문으로 전환 */
 export async function adminQuoteServiceOrderAction(orderId: string, amount: number, memo: string): Promise<ServicePaymentResult> {
   const admin = await currentAdmin();

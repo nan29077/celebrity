@@ -160,7 +160,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
           <p className="line-clamp-2 text-sm text-gray-500">{item.description}</p>
           <p className="text-xs">{item.original_file
             ? <a href={item.original_file} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center font-semibold text-accent-700">원본 파일 확인하기</a>
-            : <span className="text-gray-500">원본 파일 없음 (YouTube 주소 제공)</span>}</p>
+            : <span className="text-gray-500">원본 파일 없음 (올린 뒤 승인 가능)</span>}</p>
 
           {item.reject_reason && localStatus === "rejected" && (
             <p className="rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">
@@ -169,6 +169,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
           )}
 
         </div>
+        {approveState.message && !approveState.ok && <p role="alert" className="col-span-2 text-sm text-red-700">{approveState.message}</p>}
         {localStatus === "pending" && (
           <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-start-2 sm:col-span-1 sm:flex">
             <form action={approveAction}>

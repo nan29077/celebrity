@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { MediaImage } from "@/components/media-image";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { PageHeader, Card, Badge, EmptyState, LinkButton } from "@/components/ui";
+import { PageHeader, Card, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
 import { categoryName } from "@/lib/queries";
@@ -44,8 +45,8 @@ export default async function CreatorVideosPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="영상 판매"
-        description="등록한 판매용 영상 목록 · 영상을 등록하면 셀러 스튜디오를 통해 판매 등록됩니다."
+        title="독점 영상 판매"
+        description="한 명에게만 파는 영상입니다. 승인되면 마켓의 독점 영상에 공개되고, 팔리면 수익이 지갑에 들어옵니다."
         action={<LinkButton href="/creator/videos/new">영상 등록</LinkButton>}
       />
       {videos.length === 0 ? (
@@ -93,6 +94,10 @@ export default async function CreatorVideosPage() {
                   </span>
                 </div>
 
+                {v.status === "available" && (
+                  <Link href={`/shorts-market/videos/${v.id}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-accent-700">마켓에서 보기</Link>
+                )}
+
                 {/* 저작권 */}
                 <div className="flex items-center gap-1 text-xs">
                   <IconCheckCircle size={12} className={v.copyright_confirmed ? "text-green-500" : "text-red-700"} />
@@ -107,7 +112,7 @@ export default async function CreatorVideosPage() {
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-700">
                         <IconLink size={11} />
-                        셀러 스튜디오 판매중
+                        셀러 스튜디오 승인됨 · 연동 대기
                       </span>
                       <span className="text-xs text-gray-500">판매가 {formatKRW(getTierPrice(v.duration_seconds, tiers))}</span>
                     </div>

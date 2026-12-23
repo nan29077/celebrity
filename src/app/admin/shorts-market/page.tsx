@@ -20,7 +20,7 @@ export default async function AdminShortsMarketPage() {
   return (
     <div>
       <PageHeader
-        title="숏폼 마켓 심사"
+        title="숏폼 심사"
         description="크리에이터가 등록 신청한 숏폼을 승인하거나 거절하세요."
         action={pendingCount > 0 && <Badge tone="yellow">심사 대기 {pendingCount}건</Badge>}
       />

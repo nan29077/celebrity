@@ -10,7 +10,7 @@ const STEPS = [
   { n: "01", title: "운영 채널 등록", desc: "광고용 계정과 별개로, 내가 직접 운영할 '채널 운영용 유튜브 계정'을 등록합니다." },
   { n: "02", title: "쇼츠 제작 & 업로드", desc: "상품을 소개하는 숏폼(쇼츠) 영상을 제작해 내 유튜브 채널에 올립니다." },
   { n: "03", title: "링크 입력 → 상품 추천", desc: "업로드한 쇼츠 링크를 입력하면 영상 내용과 어울리는 상품을 자동으로 추천해 드립니다." },
-  { n: "04", title: "상품 연결과 예상 수익 확인", desc: "추천 상품을 쇼츠에 연결하고 판매가에 수수료율을 곱한 건당 예상 수익을 확인하세요." },
+  { n: "04", title: "상품 페이지 공유", desc: "상품을 연결하면 판매 페이지가 만들어집니다. 주소를 쇼츠 설명에 넣고, 주문될 때마다 판매가에 수수료율을 곱한 수익을 받으세요." },
 ];
 
 const INCOME_TABLE = [
@@ -45,7 +45,7 @@ export default function RevenuePage() {
         </article>)}</div>
       </Section>
       <NextGuide title="내 채널을 키워 보세요">
-        <Link className="guide-btn" href="/creator/shorts-commerce">쇼츠 커머스</Link><Link href="/creator/community">SNS 커뮤니티</Link>
+        <Link className="guide-btn" href="/creator/shorts-commerce">쇼츠 커머스</Link><Link href="/creator/community">크리에이터 채널 소개</Link>
       </NextGuide>
     </Guide>
   );

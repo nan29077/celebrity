@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { hashPassword } from "../src/lib/crypto.ts";
+import { prepareState, readState, writeState } from "../src/lib/state-store.ts";
 
 // 빌드해서 실행하는 앱(app.sqlite)의 최고관리자 이메일과 비밀번호를 정한다. 미리보기 DB는 건드리지 않는다.
 const file = join(process.cwd(), "data", "celebrity", "app.sqlite");
@@ -24,9 +25,11 @@ if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("이메일 형식을 확인�
 if (password.length < 10 || password.length > 100) throw new Error("비밀번호는 10자 이상 100자 이하로 입력하세요.");
 
 const sql = new DatabaseSync(file);
-sql.exec("PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE");
+sql.exec("PRAGMA busy_timeout = 5000");
+prepareState(sql);
+sql.exec("BEGIN IMMEDIATE");
 try {
-  const db = JSON.parse(sql.prepare("SELECT payload FROM app_state WHERE id = 1").get().payload);
+  const db = readState(sql);
   const admins = db.profiles.filter((p) => p.role === "admin");
   const admin = admins.find((p) => p.email.toLowerCase() === email) ?? admins[0];
   if (!admin) throw new Error("최고관리자 계정을 찾을 수 없습니다.");
@@ -34,7 +37,7 @@ try {
   admin.email = email;
   admin.password_hash = hashPassword(password);
   admin.updated_at = new Date().toISOString();
-  sql.prepare("UPDATE app_state SET payload = ?, revision = revision + 1 WHERE id = 1").run(JSON.stringify(db));
+  if (!writeState(sql, db)) throw new Error("다른 변경 사항이 있습니다. 다시 실행하세요.");
   sql.exec("COMMIT");
   console.log(`${email} 계정으로 로그인할 수 있습니다.`);
 } catch (error) {
