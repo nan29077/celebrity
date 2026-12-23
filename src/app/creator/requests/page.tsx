@@ -6,7 +6,8 @@ import { CreatorRequestsUI } from "@/components/requests/creator-requests-ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function CreatorRequestsPage() {
+export default async function CreatorRequestsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await props.searchParams;
   const user = await requirePartner();
   const db = getDb();
 
@@ -39,6 +40,7 @@ export default async function CreatorRequestsPage() {
         applied={applied.map(visible)}
         myApplied={myApplied}
         userId={user.id}
+        initialTab={tab}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb, tx } from "@/lib/db";
+import { shortsOnSale } from "@/lib/market-purchase";
 
 const DAY = 86_400;
 const MINUTE = 60_000;
@@ -23,8 +24,9 @@ function tooMany(id: string): boolean {
 /** 숏폼 조회수. 같은 브라우저는 하루에 한 번만 세고 판매자 본인의 조회는 세지 않는다. */
 export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
-  const item = getDb().shorts_market_items?.find((i) => i.id === id && i.status === "approved");
-  if (!item) return new NextResponse(null, { status: 404 });
+  const db = getDb();
+  const item = db.shorts_market_items?.find((i) => i.id === id);
+  if (!shortsOnSale(db, item)) return new NextResponse(null, { status: 404 });
   const res = new NextResponse(null, { status: 204 });
   if (req.cookies.has("crevio_viewed") || (await getCurrentUser())?.id === item.creator_id || tooMany(id)) return res;
   tx((db) => {

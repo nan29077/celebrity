@@ -373,6 +373,10 @@ export interface Video {
   preview_video_url: string | null;
   thumbnail_url: string | null;
   status: VideoStatus;
+  /** 최고관리자가 반려하거나 판매를 중지한 이유 */
+  reject_reason?: string | null;
+  /** 크리에이터가 스스로 판매를 멈춘 상태 */
+  paused?: boolean;
   copyright_confirmed: boolean;
   sold_to_user_id: string | null;
   sold_at: string | null;
@@ -465,6 +469,8 @@ export interface CustomVideoRequest {
   custom_request_id?: string;           // 구매자 맞춤 의뢰(custom_requests)에서 넘어온 경우 원본 id
   submitted_video_url?: string | null;  // 크리에이터가 제출한 영상 파일 경로
   /** 선정된 작업자 화면에서만 채우는 값. 저장하지 않는다. */
+  /** 마지막 수정 요청 내용. 저장하지 않고 작업자 화면에 넘길 때만 채운다. */
+  review_note?: string | null;
   private_brief?: { detail: string; attachments: RequestAttachment[] };
   created_at: string;
   updated_at: string;
@@ -491,6 +497,8 @@ export interface CustomVideoDelivery {
   video_url: string;
   message: string | null;
   status: DeliveryStatus;
+  /** 의뢰자가 수정 요청할 때 적은 내용 */
+  review_note?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -1027,6 +1035,7 @@ export interface ShortsMarketItem {
   price: number;                  // 원 단위
   views: number;                  // 조회수
   status: ShortsMarketStatus;
+  paused?: boolean;               // 크리에이터가 스스로 판매를 멈춘 상태
   reject_reason: string | null;   // 거절 시 이유
   admin_memo: string | null;      // 관리자 메모
   approved_at: string | null;
@@ -1155,6 +1164,8 @@ export interface CustomRequest {
   updatedAt: string;
   campaignId?: string; // 승인 후 생성된 캠페인 ID
   applicantCount?: number; // 신청한 크리에이터 수
+  /** 최고관리자가 반려한 이유 */
+  rejectReason?: string | null;
 }
 
 // 회원이 올린 파일. 총용량 제한과 정리에 쓴다.
@@ -1189,10 +1200,28 @@ export interface BuyerPointTransaction {
 }
 
 // 구매자 찜 목록
+/** 크리에이터가 찜한 광고 캠페인 */
+export interface CampaignWish {
+  id: string;
+  creator_id: string;
+  campaign_id: string;
+  created_at: string;
+}
+
+/** 다른 계정이 처리한 결과를 알려 주는 알림. 최고관리자는 처리 대기 목록을 대신 본다. */
+export interface Notification {
+  id: string;
+  user_id: string;
+  text: string;
+  href: string;
+  read: boolean;
+  created_at: string;
+}
+
 export interface BuyerWishlist {
   id: string;
   buyer_id: string;
-  video_id: string; // 숏폼 마켓 상품(shorts_market_items) 또는 이전 영상(videos) id
+  video_id: string; // 숏폼(shorts_market_items) 또는 독점 영상(videos) id
   created_at: string;
 }
 
@@ -1404,6 +1433,8 @@ export interface Database {
   buyer_wallets: BuyerWallet[];
   buyer_point_transactions: BuyerPointTransaction[];
   buyer_wishlists: BuyerWishlist[];
+  campaign_wishes?: CampaignWish[]; // 이전에 만든 DB에는 없을 수 있다
+  notifications?: Notification[]; // 이전에 만든 DB에는 없을 수 있다
   inquiries?: Inquiry[]; // 이전에 만든 DB에는 없을 수 있다
   // 서비스 이용대금 결제
   service_orders: ServiceOrder[];

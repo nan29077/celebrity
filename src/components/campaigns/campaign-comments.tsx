@@ -7,14 +7,15 @@ import { formatShortDateTime } from "@/lib/date";
 interface Props {
   campaignId: string;
   initialComments: CampaignComment[];
-  authorId: string;
-  authorName: string;
+  /** 크리에이터 화면에서는 운영팀에게 묻는 문구로 보여 준다. */
+  creator?: boolean;
 }
 
-export function AdminCampaignComments({ campaignId, initialComments, authorId, authorName }: Props) {
+export function CampaignComments({ campaignId, initialComments, creator }: Props) {
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState<CampaignComment[]>(initialComments);
   const [text, setText] = useState("");
+  const [failed, setFailed] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const roleLabel: Record<string, string> = {
@@ -35,18 +36,14 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
       const res = await fetch(`/api/campaigns/${campaignId}/comments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          author_id: authorId,
-          author_name: authorName,
-          author_role: "admin",
-          content: text,
-        }),
+        body: JSON.stringify({ content: text }),
       });
       if (res.ok) {
         const newComment = await res.json();
         setComments((prev) => [...prev, newComment]);
         setText("");
-      }
+        setFailed(false);
+      } else setFailed(true);
     });
   }
 
@@ -68,6 +65,7 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
 
       {open && (
         <div className="mt-3 space-y-3">
+          <p className="text-xs text-gray-500">운영팀과 이 캠페인을 보는 모든 크리에이터가 함께 봅니다.</p>
           {comments.length > 0 ? (
             <div className="space-y-2 max-h-48 overflow-y-auto rounded-xl bg-gray-50 p-3">
               {comments.map((cm) => (
@@ -98,15 +96,17 @@ export function AdminCampaignComments({ campaignId, initialComments, authorId, a
             </div>
           )}
 
+          {failed && <p role="alert" className="text-xs text-red-700">글을 보내지 못했습니다. 다시 시도해 주세요.</p>}
           <div className="flex gap-2">
             <input
               type="text"
               enterKeyHint="send"
-              aria-label="관리자 댓글"
+              aria-label={creator ? "캠페인 채팅" : "관리자 댓글"}
+              maxLength={2000}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); handleSend(); } }}
-              placeholder="관리자 댓글 입력..."
+              placeholder={creator ? "캠페인에 대해 물어보세요" : "관리자 댓글 입력..."}
               className="flex-1 rounded-xl border border-gray-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-accent-600/30"
             />
             <button

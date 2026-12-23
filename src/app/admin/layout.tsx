@@ -1,4 +1,5 @@
 import { BRAND_NAME } from "@/lib/brand";
+import { alertsFor } from "@/lib/alerts";
 import { getDb } from "@/lib/db";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
+  const db = getDb();
   return (
-    <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("admin")} userName={displayName(user)} roleLabel={ROLE_LABELS.admin}>
+    <AppShell theme={db.settings.tower?.theme} nav={navForRole("admin")} alerts={alertsFor(db, user)} userName={displayName(user)} roleLabel={ROLE_LABELS.admin}>
       {children}
     </AppShell>
   );

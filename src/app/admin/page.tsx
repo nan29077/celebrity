@@ -1,13 +1,19 @@
 import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
-import { Users, Video, ShoppingBag, Clapperboard, Megaphone, Wallet, Landmark, FileText, ChevronRight } from "lucide-react";
+import { Users, Video, ShoppingBag, Clapperboard, Megaphone, Wallet, Landmark, FileText, ChevronRight, Film, MessageCircle, Package, UserCheck, CreditCard, type LucideIcon } from "lucide-react";
 import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
 import { StatCard, Card, LinkButton } from "@/components/ui";
+import { adminTasks } from "@/lib/alerts";
 import { adminStats } from "@/lib/queries";
 import { formatKRW } from "@/lib/money";
 import { getDb } from "@/lib/db";
 import { statusLabel, statusTone, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { IconUsers, IconFilm, IconMegaphone, IconBarChart, IconShield, IconDollarSign, IconCreditCard, IconClipboard, IconBuilding, IconZap } from "@/components/icons";
+
+const QUEUE_ICONS: Record<string, LucideIcon> = {
+  "/admin/shorts-market": Film, "/admin/videos": Clapperboard, "/admin/campaigns": Megaphone, "/admin/campaigns/manage": UserCheck,
+  "/admin/products/orders": Package, "/admin/inquiries": MessageCircle, "/admin/payments": CreditCard, "/admin/service-payments": Landmark, "/admin/payouts": Wallet,
+};
 
 const toneClass: Record<string, string> = {
   gray:   "bg-gray-100 text-gray-600",
@@ -32,21 +38,13 @@ export default async function AdminDashboard() {
   // 처리 대기 항목
   const pendingVideos    = db.videos.filter((v) => v.status === "pending_review");
   const pendingCampaigns = db.ad_campaigns.filter((c) => c.status === "admin_review");
-  const pendingPayouts   = db.payout_requests.filter((r) => ["requested","approved"].includes(r.status));
-  const pendingPayoutAmt = pendingPayouts.filter((r) => r.status === "requested").reduce((sum, r) => sum + r.amount, 0);
-  // 서비스 이용대금: 입금 대기 / 견적 대기
-  const serviceOrders    = db.service_orders ?? [];
-  const pendingDeposits  = serviceOrders.filter((o) => o.status === "awaiting_deposit");
-  const pendingDepositAmt = pendingDeposits.reduce((sum, o) => sum + o.total_amount, 0);
-  const pendingQuotes    = serviceOrders.filter((o) => o.status === "quote_requested");
-
   // 최근 캠페인 5건
   const recentCampaigns = [...db.ad_campaigns]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .slice(0, 5);
 
   // 플랫폼별 캠페인 수
-  const platformCount: Record<string, number> = { youtube: 0, instagram: 0, tiktok: 0 };
+  const platformCount: Record<string, number> = { youtube: 0, instagram: 0, tiktok: 0, facebook: 0 };
   db.ad_campaigns.forEach((c) => c.platforms.forEach((p) => { platformCount[p] = (platformCount[p] ?? 0) + 1; }));
 
   // 수익 요약
@@ -71,13 +69,10 @@ export default async function AdminDashboard() {
     return `${days}일 전`;
   }
 
-  const queue = [
-    { label: "영상 승인", count: pendingVideos.length, href: "/admin/videos", icon: Clapperboard },
-    { label: "광고 검수", count: pendingCampaigns.length, href: "/admin/campaigns?status=review", icon: Megaphone },
-    { label: "출금 신청", count: pendingPayouts.length, href: "/admin/payouts", icon: Wallet, amount: pendingPayoutAmt },
-    { label: "입금 확인", count: pendingDeposits.length, href: "/admin/service-payments", icon: Landmark, amount: pendingDepositAmt },
-    { label: "견적 요청", count: pendingQuotes.length, href: "/admin/service-payments", icon: FileText },
-  ];
+  // 비어 있는 항목은 접어 두고, 처리할 일이 있는 항목만 보여 준다.
+  const tasks = adminTasks(db);
+  const queue = tasks.filter((t) => t.count > 0);
+  const badgeOf = (menu: string) => tasks.reduce((n, t) => t.menu === menu ? n + t.count : n, 0);
   const pending = queue.reduce((sum, item) => sum + item.count, 0);
   return (
     <div className="dash">
@@ -87,13 +82,16 @@ export default async function AdminDashboard() {
           primary={["광고 등록", "/admin/campaigns/new"]} secondary={["사이트 관리", "/admin/site"]} />
         <section className="ops-queue dash-panel">
           <h2>처리 대기<span>{pending}건</span></h2>
-          {queue.map(({label, count, href, icon: Icon, amount}) => (
+          {queue.length === 0 && <p className="py-4 text-sm text-gray-500">모두 처리했습니다.</p>}
+          {queue.map(({label, count, href, menu, amount}) => {
+            const Icon = QUEUE_ICONS[menu] ?? FileText;
+            return (
             <Link key={label} href={href}>
               <i><Icon size={16} /></i>{label}
               <small>{amount ? formatKRW(amount) : null}</small>
-              <strong data-empty={!count}>{count}건</strong><ChevronRight size={15} />
+              <strong>{count}건</strong><ChevronRight size={15} />
             </Link>
-          ))}
+          );})}
         </section>
       </div>
       <Metrics items={[
@@ -117,8 +115,8 @@ export default async function AdminDashboard() {
           콘텐츠 & 광고
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="판매중 영상" value={`${s.videosForSale}개`} accent="purple" />
-          <StatCard label="승인대기 영상" value={`${pendingVideos.length}개`} accent="yellow" />
+          <StatCard label="판매 중 독점 영상" value={`${s.videosForSale}개`} accent="purple" />
+          <StatCard label="승인 대기 독점 영상" value={`${pendingVideos.length}개`} accent="yellow" />
           <StatCard label="진행중 캠페인" value={`${s.activeCampaigns}개`} accent="pink" />
           <StatCard label="검토대기 캠페인" value={`${pendingCampaigns.length}개`} accent="gray" />
         </div>
@@ -226,6 +224,7 @@ export default async function AdminDashboard() {
               { key: "youtube", label: "YouTube Shorts", color: "bg-red-50 text-red-700 border-red-500/30" },
               { key: "instagram", label: "Instagram Reels", color: "bg-pink-50 text-pink-700 border-pink-500/30" },
               { key: "tiktok", label: "TikTok", color: "bg-gray-100 text-gray-600 border-gray-200" },
+              { key: "facebook", label: "Facebook", color: "bg-blue-50 text-blue-700 border-blue-500/30" },
             ].map(({ key, label, color }) => {
               const count = platformCount[key] ?? 0;
               const total = db.ad_campaigns.length || 1;
@@ -253,14 +252,14 @@ export default async function AdminDashboard() {
           </h3>
           <div className="space-y-2">
             {[
-              { href: "/admin/videos",   label: "영상 승인 관리",  Icon: IconFilm,      badge: pendingVideos.length },
-              { href: "/admin/campaigns",label: "광고 검수",      Icon: IconMegaphone, badge: pendingCampaigns.length },
-              { href: "/admin/payouts",  label: "출금 정산 처리",  Icon: IconCreditCard,badge: pendingPayouts.length },
-              { href: "/admin/service-payments", label: "서비스 이용대금", Icon: IconDollarSign, badge: pendingDeposits.length + pendingQuotes.length },
+              { href: "/admin/videos",   label: "영상 승인 관리",  Icon: IconFilm,      badge: badgeOf("/admin/videos") },
+              { href: "/admin/campaigns",label: "광고 검수",      Icon: IconMegaphone, badge: badgeOf("/admin/campaigns") },
+              { href: "/admin/payouts",  label: "출금 정산 처리",  Icon: IconCreditCard,badge: badgeOf("/admin/payouts") },
+              { href: "/admin/service-payments", label: "서비스 이용대금", Icon: IconDollarSign, badge: badgeOf("/admin/service-payments") },
               { href: "/admin/members",  label: "회원 관리",        Icon: IconUsers,     badge: 0 },
               { href: "/admin/settings", label: "정책 설정",        Icon: IconClipboard, badge: 0 },
             ].map(({ href, label, Icon, badge }) => (
-              <a
+              <Link
                 key={href}
                 href={href}
                 className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-accent-50"
@@ -270,7 +269,7 @@ export default async function AdminDashboard() {
                 {badge > 0 && (
                   <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{badge}</span>
                 )}
-              </a>
+              </Link>
             ))}
           </div>
         </Card>

@@ -1,6 +1,7 @@
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import Link from "next/link";
+import { Heart } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -12,6 +13,7 @@ import { isDistributionUnlocked } from "@/lib/distribution";
 import { formatStamp } from "@/lib/date";
 import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
 import {
+  toggleCampaignWishAction,
   joinParticipationAction as _joinParticipationAction,
   submitParticipationWorkAction as _submitParticipationWorkAction,
 } from "@/lib/actions/campaign-actions";
@@ -23,6 +25,10 @@ async function joinParticipationAction(fd: FormData): Promise<void> {
   "use server";
   const result = await _joinParticipationAction(fd);
   if (!result.ok) redirect("/creator/campaigns/" + encodeURIComponent(String(fd.get("campaign_id"))) + "?error=" + encodeURIComponent(result.message ?? ""));
+}
+async function toggleWish(fd: FormData): Promise<void> {
+  "use server";
+  await toggleCampaignWishAction(String(fd.get("campaign_id") || ""));
 }
 async function submitParticipationWorkAction(fd: FormData): Promise<void> {
   "use server";
@@ -70,6 +76,9 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
   const genderLabels: Record<string, string> = { all: "전체", female: "여성", male: "남성" };
   const ageLabels: Record<string, string> = { all: "전체", teens: "10대", "20s": "20대", "30s": "30대", "40plus": "40대+" };
 
+  const wished = (db.campaign_wishes ?? []).some((w) => w.creator_id === user.id && w.campaign_id === campaign.id);
+  const recruiting = ["recruiting", "published", "in_progress"].includes(campaign.status);
+
   let kpiGoals: string[] = [];
   try { if (campaign.kpi_goals) kpiGoals = JSON.parse(campaign.kpi_goals); } catch { /* ignore */ }
 
@@ -79,6 +88,14 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
       <PageHeader
         title={campaign.title}
         description={`${CAMPAIGN_TYPE_LABELS[campaign.campaign_type]} · ${campaign.platforms.map((pl) => PLATFORM_LABELS[pl]).join(", ")}`}
+        action={(wished || recruiting) && (
+          <form action={toggleWish}>
+            <input type="hidden" name="campaign_id" value={campaign.id} />
+            <button aria-pressed={wished} className="flex min-h-11 items-center gap-2 rounded-full border border-accent-200 bg-white px-4 text-sm font-semibold text-accent-700">
+              <Heart size={16} fill={wished ? "currentColor" : "none"} />{wished ? "찜 해제" : "찜하기"}
+            </button>
+          </form>
+        )}
       />
 
       <Card>
@@ -192,7 +209,7 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
             ))}
           </div>
           <p className="mt-3 text-xs text-gray-500">
-            결과물 제출과 참여 취소는 <Link href="/creator/campaigns" className="font-semibold text-accent-700 underline">캠페인 목록</Link>의 내 참여에서도 할 수 있습니다.
+            결과물 제출과 참여 취소는 <Link href="/creator/campaigns?tab=my" className="font-semibold text-accent-700 underline">캠페인 목록</Link>의 내 참여에서도 할 수 있습니다.
           </p>
         </Card>
       )}

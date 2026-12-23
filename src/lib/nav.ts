@@ -35,7 +35,7 @@ export function navForRole(role: Role): NavItem[] {
         { href: "/admin/campaigns/budget", label: "광고 예산", icon: "IconGem" },
         { href: "/admin/products", label: "상품 관리", icon: "IconPackage", group: "쇼핑몰 관리" },
         { href: "/admin/products/orders", label: "상품 주문·발주", icon: "IconReceipt" },
-        { href: "/admin/inquiries", label: "구매자 문의", icon: "IconMessageSquare", group: "회원 & 재무" },
+        { href: "/admin/inquiries", label: "회원 문의", icon: "IconMessageSquare", group: "회원 & 재무" },
         { href: "/admin/members", label: "회원 관리", icon: "IconUsers" },
         { href: "/admin/points", label: "전체 포인트 내역", icon: "IconGem" },
         { href: "/admin/payments", label: "결제 내역", icon: "IconCreditCard" },
@@ -65,6 +65,7 @@ export function navForRole(role: Role): NavItem[] {
         { href: "/creator/referrals", label: "내 추천 현황", icon: "IconUsers" },
         { href: "/creator/settings", label: "설정", icon: "IconSettings" },
         { href: "/creator/service-payment", label: "서비스 이용대금 결제", icon: "IconCreditCard" },
+        { href: "/creator/inquiries", label: "문의하기", icon: "IconMessageSquare" },
       ];
     case "advertiser":
       return [];

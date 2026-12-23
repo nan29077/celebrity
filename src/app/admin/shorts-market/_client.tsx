@@ -1,5 +1,6 @@
 "use client";
 
+import { MediaImage } from "@/components/media-image";
 import { useActionState, useEffect, useState } from "react";
 import { AdminFilters } from "../filters";
 import { Dialog } from "@/components/ui/dialog";
@@ -46,7 +47,7 @@ const STATUS_COLORS: Record<ShortsMarketStatus, string> = {
 
 function formatPrice(n: number) { return n.toLocaleString("ko-KR") + "원"; }
 
-function RejectSubmitBtn() {
+function RejectSubmitBtn({ stop }: { stop: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -54,7 +55,7 @@ function RejectSubmitBtn() {
       disabled={pending}
       className="min-h-11 flex-1 rounded-full bg-red-500 py-2.5 text-sm font-semibold text-white disabled:opacity-60 hover:bg-red-600"
     >
-      {pending ? "처리 중..." : "거절하기"}
+      {pending ? "처리 중..." : stop ? "판매 중지하기" : "거절하기"}
     </button>
   );
 }
@@ -89,7 +90,7 @@ function RejectModal({
   }, [state.ok, onSuccess]);
 
   return (
-    <Dialog className="sm:max-w-md" label="거절 사유 입력" onClose={onClose}>
+    <Dialog className="sm:max-w-md" label={item.status === "approved" ? "판매 중지 사유 입력" : "거절 사유 입력"} onClose={onClose}>
       <p className="mt-1 text-sm text-gray-500 line-clamp-2">{item.title}</p>
 
       <form action={action} ref={keepInput} className="mt-4 flex flex-col gap-3">
@@ -113,7 +114,7 @@ function RejectModal({
           >
             취소
           </button>
-          <RejectSubmitBtn />
+          <RejectSubmitBtn stop={item.status === "approved"} />
         </div>
       </form>
     </Dialog>
@@ -129,9 +130,11 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
   const [showReject, setShowReject] = useState(false);
   const [localStatus, setLocalStatus] = useState<ShortsMarketStatus>(item.status);
 
-  if (approveState.ok && localStatus !== "approved") {
-    setLocalStatus("approved");
-  }
+  // 승인 결과는 한 번만 반영해, 승인한 직후 판매를 중지해도 되돌아가지 않게 한다.
+  useEffect(() => {
+    if (approveState.ok) setLocalStatus("approved");
+  }, [approveState]);
+  useEffect(() => setLocalStatus(item.status), [item.status, item.updated_at]);
 
   return (
     <>
@@ -139,7 +142,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
         <a href={item.preview_url || item.youtube_url} target="_blank" rel="noopener noreferrer" className="shrink-0">
           <div className={`relative w-full overflow-hidden rounded-xl bg-black group ${item.preview_url ? "aspect-[9/16]" : "aspect-[3/4] sm:aspect-video"}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.thumbnail_url} alt={item.title} className="h-full w-full object-cover" />
+            <MediaImage src={item.thumbnail_url} alt={item.title} className="h-full w-full object-cover" />
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition group-hover:opacity-100">
               <EyeIcon />
             </div>
@@ -153,7 +156,7 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
               <p className="mt-0.5 text-xs text-gray-500">{item.creator_name} · {item.category} · {formatPrice(item.price)}</p>
             </div>
             <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[localStatus]}`}>
-              {STATUS_LABELS[localStatus]}
+              {localStatus === "approved" && item.paused ? "판매 멈춤" : STATUS_LABELS[localStatus]}
             </span>
           </div>
 
@@ -170,6 +173,11 @@ function ItemRow({ item }: { item: ShortsMarketItem }) {
 
         </div>
         {approveState.message && !approveState.ok && <p role="alert" className="col-span-2 text-sm text-red-700">{approveState.message}</p>}
+        {localStatus === "approved" && (
+          <div className="col-span-2 sm:col-start-2 sm:col-span-1">
+            <button onClick={() => setShowReject(true)} className="min-h-11 rounded-full border border-red-200 px-4 text-sm font-semibold text-red-700 hover:bg-red-50">판매 중지</button>
+          </div>
+        )}
         {localStatus === "pending" && (
           <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-start-2 sm:col-span-1 sm:flex">
             <form action={approveAction}>

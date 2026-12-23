@@ -4,6 +4,7 @@ import { MediaImage } from "@/components/media-image";
 import { EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { SaleToggle } from "@/components/shorts-market/sale-toggle";
 import { ShortsFileForm } from "@/components/shorts-market/file-form";
 import type { ShortsMarketStatus } from "@/lib/schema";
 
@@ -26,6 +27,9 @@ export default async function CreatorShortsMarketPage() {
   const myItems = (db.shorts_market_items ?? [])
     .filter((i) => i.creator_id === user.id)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+
+  const sold = (id: string) => (db.shorts_market_purchases ?? []).filter((p) => p.item_id === id && p.status === "completed").length;
+  const wished = (id: string) => (db.buyer_wishlists ?? []).filter((w) => w.video_id === id).length;
 
   return (
     <div className="space-y-6">
@@ -61,7 +65,7 @@ export default async function CreatorShortsMarketPage() {
                   <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between">
                     <p className="line-clamp-2 text-sm font-semibold text-gray-900">{item.title}</p>
                     <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[item.status]}`}>
-                      {STATUS_LABELS[item.status]}
+                      {item.status === "approved" && item.paused ? "판매 멈춤" : STATUS_LABELS[item.status]}
                     </span>
                   </div>
 
@@ -82,6 +86,12 @@ export default async function CreatorShortsMarketPage() {
                       거절 사유: {item.reject_reason}
                     </p>
                   )}
+                </div>
+                <div className="col-span-full flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3 text-sm">
+                  <span className="mr-auto text-xs text-gray-500 max-sm:w-full">판매 {sold(item.id)}건 · 찜 {wished(item.id)}명 · 조회 {item.views.toLocaleString("ko-KR")}회</span>
+                  {item.status === "approved" && !item.paused && <LinkButton href={`/shorts-market/${item.id}`} size="sm" variant="ghost">마켓에서 보기</LinkButton>}
+                  <LinkButton href={`/creator/shorts-market/${item.id}/edit`} size="sm" variant="outline">{item.status === "rejected" ? "고쳐서 다시 신청" : "수정"}</LinkButton>
+                  {item.status === "approved" && <SaleToggle id={item.id} paused={!!item.paused} />}
                 </div>
                 <details className="col-span-full border-t border-gray-100 text-sm">
                     <summary className="cursor-pointer py-3 font-semibold text-accent-700">{item.original_file ? "원본 파일 등록됨 · 바꾸기" : "원본 파일 올리기"}</summary>

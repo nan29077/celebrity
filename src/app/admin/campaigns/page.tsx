@@ -14,13 +14,14 @@ import {
   reviewParticipationAction,
 } from "@/lib/actions/campaign-actions";
 import { unspentBudget } from "@/lib/participation";
-import { AdminCampaignComments } from "@/components/campaigns/admin-campaign-comments";
+import { CampaignComments } from "@/components/campaigns/campaign-comments";
+import { ReasonDialog } from "@/components/reason-dialog";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCampaignsPage(props: { searchParams: Promise<{ status?: string; error?: string }> }) {
   const searchParams = await props.searchParams;
-  const user = await requireRole("admin");
+  await requireRole("admin");
   const db = getDb();
   const all = db.ad_campaigns;
   const tabs = [
@@ -34,6 +35,7 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
     Number(b.status === "admin_review") - Number(a.status === "admin_review") || b.created_at.localeCompare(a.created_at)
   );
 
+  const wishes = (id: string) => (db.campaign_wishes ?? []).filter((w) => w.campaign_id === id).length;
   const commentsBycampaign: Record<string, import("@/lib/schema").CampaignComment[]> = {};
   for (const c of campaigns) {
     commentsBycampaign[c.id] = (db.campaign_comments ?? []).filter((cm) => cm.campaign_id === c.id);
@@ -68,7 +70,8 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                     {c.brand_name || "크레비오"} · {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
                     {[c.platforms.map(pl => PLATFORM_LABELS[pl]).join(", "),
                       c.video_production_count ? "제작 " + c.video_production_count + "건" : "",
-                      c.distribution_count ? "배포 " + c.distribution_count + "건" : ""].filter(Boolean).join(" · ")}
+                      c.distribution_count ? "배포 " + c.distribution_count + "건" : "",
+                      wishes(c.id) ? "찜 " + wishes(c.id) + "명" : ""].filter(Boolean).join(" · ")}
                     {c.platform_distributions && Object.keys(c.platform_distributions).length > 0 && (
                       <span className="ml-1 text-gray-500">
                         ({Object.entries(c.platform_distributions)
@@ -121,12 +124,8 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                                 <input type="hidden" name="decision" value="approve" />
                                 <SubmitButton size="sm">선발 승인</SubmitButton>
                               </form>
-                              <form action={reviewParticipationAction}>
-                                <input type="hidden" name="participation_id" value={pt.id} />
-                                <input type="hidden" name="expected_status" value={pt.status} />
-                                <input type="hidden" name="decision" value="reject" />
-                                <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                              </form>
+                              <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                                label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                             </div>
                           )}
                         </div>
@@ -148,12 +147,8 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                               <input type="hidden" name="decision" value="approve" />
                               <SubmitButton size="sm">승인</SubmitButton>
                             </form>
-                            <form action={reviewParticipationAction}>
-                              <input type="hidden" name="participation_id" value={pt.id} />
-                              <input type="hidden" name="expected_status" value={pt.status} />
-                              <input type="hidden" name="decision" value="reject" />
-                              <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                            </form>
+                            <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                                label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                           </div>
                         )}
                         {pt.status === "video_approved" && (
@@ -184,12 +179,7 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
               )}
 
               <div className="mt-4 border-t border-gray-100 pt-4">
-                <AdminCampaignComments
-                  campaignId={c.id}
-                  initialComments={initialComments}
-                  authorId={user.id}
-                  authorName={user.name}
-                />
+                <CampaignComments campaignId={c.id} initialComments={initialComments} />
               </div>
             </Card>
           );

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import type { AdCampaign, CampaignParticipation, CampaignDirectMessage } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
+import { refreshAlerts } from "@/lib/alert-event";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { DirectMessageThread } from "@/components/campaigns/direct-message-thread";
@@ -133,7 +134,8 @@ function ParticipantRow({
   }
   const [isPending, startTransition] = useTransition();
   const [toast, setToast] = useState<string | null>(null);
-  const unread = directMessages.filter((m) => !m.read && m.from_role === "creator").length;
+  const [read, setRead] = useState(false);
+  const unread = read ? 0 : directMessages.filter((m) => !m.read && m.from_role === "creator").length;
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -150,6 +152,7 @@ function ParticipantRow({
       if (res.ok) {
         const updated = await res.json();
         onUpdate(updated);
+        refreshAlerts();
         showToast(action === "approve" ? "승인했습니다" : "반려했습니다");
       } else {
         const { error } = await res.json().catch(() => ({ error: null }));
@@ -403,7 +406,7 @@ function ParticipantRow({
             >취소</button>
             <button
               onClick={() => { review("reject", rejectReason); dismissReview(); }}
-              disabled={isPending}
+              disabled={isPending || !rejectReason.trim()}
               className="min-h-11 flex-1 rounded-full bg-red-500 py-2 text-sm font-semibold text-white hover:bg-red-600 disabled:opacity-50"
             >반려하기</button>
           </div>
@@ -422,6 +425,7 @@ function ParticipantRow({
             currentUserName={adminName}
             currentUserRole="admin"
             initialMessages={directMessages}
+            onRead={() => setRead(true)}
           />
         </div>
       )}
@@ -441,7 +445,10 @@ function CampaignCard({
   adminName: string;
 }) {
   const { campaign: c } = row;
-  const [expanded, setExpanded] = useState(false);
+  const pending = ({ participation: p, directMessages }: ManagedCampaignRow["participations"][number]) =>
+    ["applied", "video_submitted", "deploy_submitted", "video_approved"].includes(p.status) || directMessages.some((m) => !m.read && m.from_role === "creator");
+  // 처리할 참여자나 새 메시지가 있는 캠페인은 바로 펼쳐 보여 준다.
+  const [expanded, setExpanded] = useState(() => row.participations.some(pending));
   const [participations, setParticipations] = useState(row.participations);
 
   const videoProducers = participations.filter(

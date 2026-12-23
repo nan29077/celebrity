@@ -8,7 +8,7 @@ import { genId } from "../crypto";
 import { isUploadPath } from "../uploads";
 import { youtubeId } from "../youtube";
 import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
-import { audit } from "../services";
+import { audit, notify } from "../services";
 import { buyShorts, buyVideo, type MarketKind } from "../market-purchase";
 import { displayName } from "../schema";
 import type {
@@ -25,14 +25,14 @@ const submitSchema = z.object({
   title: z.string().min(2, "제목은 2자 이상이어야 합니다.").max(100),
   description: z.string().min(5, "설명을 입력하세요.").max(200),
   detail_description: z.string().max(2000).optional(),
-  youtube_url: z.string().url("올바른 YouTube URL을 입력하세요."),
+  youtube_url: z.string(),
   category: z.enum([
     "스포츠", "오락", "유머", "음악", "게임",
     "뷰티/패션", "푸드", "여행", "교육", "테크/IT",
     "반려동물", "자연/아웃도어",
   ] as [ShortsMarketCategory, ...ShortsMarketCategory[]]),
   tags: z.string().optional(), // "#태그1 #태그2" 형식
-  original_file: z.string().refine((v) => isUploadPath(v), "구매자가 내려받을 원본 영상 파일을 올려 주세요."),
+  original_file: z.string(),
   price: z.coerce.number().int("가격은 원 단위로 입력하세요.").min(1000, "최소 1,000원 이상이어야 합니다.").max(500000),
 });
 
@@ -58,50 +58,57 @@ export async function submitShortsMarketAction(
   }
 
   const d = parsed.data;
+  const editId = String(formData.get("edit_id") ?? "");
   const videoId = youtubeId(d.youtube_url);
-  if (!videoId) {
-    return { ok: false, message: "YouTube URL에서 영상 ID를 추출할 수 없습니다. YouTube Shorts 또는 일반 YouTube URL을 입력해주세요." };
-  }
 
-  const rawTags = d.tags ?? "";
-  const tags = rawTags
+  const tags = (d.tags ?? "")
     .split(/[\s,]+/)
     .map((t) => t.trim())
     .filter((t) => t.length > 0)
     .map((t) => (t.startsWith("#") ? t : `#${t}`));
 
-  const item: ShortsMarketItem = {
-    id: genId(),
-    creator_id: user.id,
-    creator_name: displayName(user),
-    title: d.title,
-    description: d.description,
-    detail_description: d.detail_description ?? "",
-    youtube_url: d.youtube_url,
-    embed_url: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
-    thumbnail_url: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-    original_file: d.original_file,
-    category: d.category,
-    tags,
-    price: d.price,
-    views: 0,
-    status: "pending",
-    reject_reason: null,
-    admin_memo: null,
-    approved_at: null,
-    rejected_at: null,
-    created_at: now(),
-    updated_at: now(),
-  };
-
-  const added = tx((db) => {
-    if (!db.shorts_market_items) db.shorts_market_items = [];
-    if (fileInUse(db, item.original_file)) return false;
-    db.shorts_market_items.push(item);
-    return true;
+  const error = tx((db) => {
+    db.shorts_market_items ??= [];
+    const old = editId ? db.shorts_market_items.find((i) => i.id === editId && i.creator_id === user.id) : undefined;
+    if (editId && !old) return "수정할 숏폼을 찾을 수 없습니다.";
+    // 미리보기 영상이 따로 있는 숏폼은 YouTube 주소 없이도 팔 수 있다.
+    if (!videoId && (d.youtube_url.trim() || !old?.preview_url)) return "YouTube 주소를 확인해 주세요. Shorts 또는 일반 동영상 주소를 입력할 수 있습니다.";
+    const file = d.original_file || old?.original_file;
+    if (!isUploadPath(file)) return "구매자가 내려받을 원본 영상 파일을 올려 주세요.";
+    if (file !== old?.original_file && fileInUse(db, file)) return "이미 다른 숏폼에 쓴 파일입니다. 다시 올려 주세요.";
+    const fields = {
+      title: d.title,
+      description: d.description,
+      detail_description: d.detail_description ?? "",
+      original_file: file,
+      category: d.category,
+      tags,
+      price: d.price,
+      // 내용이 달라지면 다시 심사한다.
+      status: "pending" as const,
+      reject_reason: null,
+      updated_at: now(),
+      ...(videoId && {
+        youtube_url: d.youtube_url.trim(),
+        embed_url: `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`,
+        ...(!old?.preview_url && { thumbnail_url: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` }),
+      }),
+    };
+    if (old) Object.assign(old, fields);
+    else {
+      const item: ShortsMarketItem = {
+        id: genId(), creator_id: user.id, creator_name: displayName(user), views: 0, admin_memo: null,
+        approved_at: null, rejected_at: null, created_at: now(), youtube_url: "", embed_url: "", thumbnail_url: "", ...fields,
+      };
+      db.shorts_market_items.push(item);
+    }
+    audit(db, { actorId: user.id, action: old ? "update_shorts_market" : "submit_shorts_market", targetTable: "shorts_market_items", targetId: old?.id });
+    return null;
   });
-  if (!added) return { ok: false, message: "이미 다른 숏폼에 쓴 파일입니다. 다시 올려 주세요." };
+  if (error) return { ok: false, message: error };
 
+  revalidatePath("/creator/shorts-market");
+  revalidatePath("/shorts-market", "layout");
   redirect("/creator/shorts-market");
 }
 
@@ -130,6 +137,23 @@ export async function setShortsFileAction(_prev: ActionState, formData: FormData
   return { ok: true, message: "원본 파일을 저장하고 심사를 요청했습니다." };
 }
 
+/** 크리에이터: 자기 숏폼이나 독점 영상의 판매를 잠시 멈추거나 다시 시작한다. */
+export async function toggleSaleAction(formData: FormData): Promise<void> {
+  const user = await requirePartner();
+  const id = String(formData.get("item_id") || "");
+  const paused = formData.get("paused") === "1";
+  tx((db) => {
+    const shorts = db.shorts_market_items?.find((i) => i.id === id && i.creator_id === user.id && i.status === "approved");
+    const item = shorts ?? db.videos.find((v) => v.id === id && v.creator_id === user.id && v.status === "available");
+    if (!item) return;
+    item.paused = paused;
+    item.updated_at = now();
+    audit(db, { actorId: user.id, action: paused ? "pause_sale" : "resume_sale", targetTable: shorts ? "shorts_market_items" : "videos", targetId: id });
+  });
+  revalidatePath("/creator", "layout");
+  revalidatePath("/shorts-market", "layout");
+}
+
 // 관리자 숏츠 승인
 export async function approveShortsMarketAction(
   _prev: ActionState,
@@ -144,6 +168,7 @@ export async function approveShortsMarketAction(
     if (item && !item.original_file) return false;
     if (item) {
       item.status = "approved";
+      notify(db, item.creator_id, `[${item.title}] 숏폼이 승인되어 마켓에 공개되었습니다.`, "/creator/shorts-market");
       item.approved_at = now();
       item.rejected_at = null;
       item.reject_reason = null;
@@ -154,13 +179,15 @@ export async function approveShortsMarketAction(
   });
   if (!approved) return { ok: false, message: "원본 파일이 없는 숏폼은 승인할 수 없습니다. 크리에이터가 파일을 올린 뒤 승인해 주세요." };
 
+  revalidatePath("/shorts-market", "layout");
+  revalidatePath("/admin/shorts-market");
   return { ok: true, message: "승인되었습니다." };
 }
 
 // 관리자 숏츠 거절
 const rejectSchema = z.object({
   id: z.string().min(1),
-  reject_reason: z.string().min(1, "거절 사유를 입력하세요."),
+  reject_reason: z.string().trim().min(1, "거절 사유를 입력하세요.").max(500, "거절 사유는 500자 이하로 입력하세요."),
 });
 
 export async function rejectShortsMarketAction(
@@ -181,6 +208,7 @@ export async function rejectShortsMarketAction(
   tx((db) => {
     const item = db.shorts_market_items?.find((i) => i.id === parsed.data.id);
     if (item) {
+      notify(db, item.creator_id, `[${item.title}] 숏폼 ${item.status === "approved" ? "판매가 중지되었습니다" : "등록이 거절되었습니다"}. 사유: ${parsed.data.reject_reason}`, "/creator/shorts-market");
       item.status = "rejected";
       item.reject_reason = parsed.data.reject_reason;
       item.rejected_at = now();
@@ -190,6 +218,8 @@ export async function rejectShortsMarketAction(
     }
   });
 
+  revalidatePath("/shorts-market", "layout");
+  revalidatePath("/admin/shorts-market");
   return { ok: true, message: "거절 처리되었습니다." };
 }
 

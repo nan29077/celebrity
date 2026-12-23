@@ -7,6 +7,7 @@ import { Card, PageHeader, StatusBadge, Badge, EmptyState } from "@/components/u
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { cancelParticipationAction, reviewParticipationAction } from "@/lib/actions/campaign-actions";
@@ -219,12 +220,8 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">선발 승인</SubmitButton>
                       </form>
-                      <form action={reviewParticipationAction}>
-                        <input type="hidden" name="participation_id" value={pt.id} />
-                        <input type="hidden" name="expected_status" value={pt.status} />
-                        <input type="hidden" name="decision" value="reject" />
-                        <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                      </form>
+                      <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                          label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                     </div>
                   )}
                   {canCancel(pt) && pt.status !== "applied" && (
@@ -252,12 +249,8 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">배포 승인</SubmitButton>
                       </form>
-                      <form action={reviewParticipationAction}>
-                        <input type="hidden" name="participation_id" value={pt.id} />
-                        <input type="hidden" name="expected_status" value={pt.status} />
-                        <input type="hidden" name="decision" value="reject" />
-                        <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                      </form>
+                      <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                          label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                     </div>
                   </div>
                 )}
@@ -290,12 +283,8 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">선발 승인</SubmitButton>
                       </form>
-                      <form action={reviewParticipationAction}>
-                        <input type="hidden" name="participation_id" value={pt.id} />
-                        <input type="hidden" name="expected_status" value={pt.status} />
-                        <input type="hidden" name="decision" value="reject" />
-                        <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                      </form>
+                      <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                          label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                     </div>
                   )}
                   {canCancel(pt) && pt.status !== "applied" && (
@@ -323,12 +312,8 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                         <input type="hidden" name="decision" value="approve" />
                         <SubmitButton size="sm">영상 승인</SubmitButton>
                       </form>
-                      <form action={reviewParticipationAction}>
-                        <input type="hidden" name="participation_id" value={pt.id} />
-                        <input type="hidden" name="expected_status" value={pt.status} />
-                        <input type="hidden" name="decision" value="reject" />
-                        <SubmitButton size="sm" variant="outline">반려</SubmitButton>
-                      </form>
+                      <ReasonDialog action={reviewParticipationAction} fields={{ participation_id: pt.id, expected_status: pt.status, decision: "reject" }}
+                          label="반려" title="반려 사유 입력" placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                     </div>
                   </div>
                 )}

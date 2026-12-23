@@ -1,4 +1,5 @@
 import { BRAND_NAME } from "@/lib/brand";
+import { alertsFor } from "@/lib/alerts";
 import { getDb } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { navForRole } from "@/lib/nav";
@@ -11,8 +12,9 @@ export const metadata = { title: { default: "구매자", template: `%s · ${BRAN
 
 export default async function BuyerLayout({ children }: { children: React.ReactNode }) {
   const user = await requireRole("buyer");
+  const db = getDb();
   return (
-    <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("buyer")} userName={displayName(user)} roleLabel="구매자">
+    <AppShell theme={db.settings.tower?.theme} nav={navForRole("buyer")} alerts={alertsFor(db, user)} userName={displayName(user)} roleLabel="구매자">
       {mailReady() && !user.email_verified_at && <VerifyNotice email={user.email} />}
       {children}
     </AppShell>

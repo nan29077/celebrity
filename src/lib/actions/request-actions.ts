@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { tx } from "../db";
 import { requirePartner, requireRole } from "../auth";
 import { reviewDelivery, selectCreator } from "../custom-requests";
+import { notify } from "../services";
 import { genId } from "../crypto";
 import { formatDate } from "../date";
 import type { ActionState } from "@/components/form";
@@ -37,6 +38,7 @@ export async function applyRequestAction(_prev: ActionState, fd: FormData): Prom
       status: "applied",
       created_at: now(),
     });
+    notify(db, req.buyer_id, `[${req.title}] 새로운 크리에이터가 작업을 신청했습니다.`, "/buyer/custom-requests");
     return null;
   });
   refresh();
@@ -58,6 +60,6 @@ export async function acceptApplicationAction(fd: FormData): Promise<void> {
 // === 의뢰자/관리자: 결과물 검수 (승인/수정요청) =========================
 export async function reviewDeliveryAction(fd: FormData): Promise<void> {
   const user = await requireRole("buyer", "creator", "admin");
-  tx((db) => reviewDelivery(db, user, String(fd.get("delivery_id") || ""), String(fd.get("decision") || "")));
+  tx((db) => reviewDelivery(db, user, String(fd.get("delivery_id") || ""), String(fd.get("decision") || ""), String(fd.get("reason") || "")));
   refresh();
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/api-auth";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { sellerOpen } from "@/lib/market-purchase";
 import { cleanText } from "@/lib/input";
 import { addMessage, deletedMessages, deleteMessage, liveMessages, markViewer, roomTotals, watching } from "@/lib/live-room";
 import { displayName } from "@/lib/schema";
@@ -10,7 +11,8 @@ type Props = { params: Promise<{ id: string }> };
 
 async function findBroadcast(props: Props) {
   const { id } = await props.params;
-  return getDb().live_broadcasts?.find((b) => b.id === id);
+  const db = getDb();
+  return db.live_broadcasts?.find((b) => b.id === id && sellerOpen(db, b.creator_id));
 }
 const missing = () => NextResponse.json({ error: "방송을 찾을 수 없습니다." }, { status: 404 });
 

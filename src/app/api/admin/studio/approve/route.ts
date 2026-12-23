@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb, saveDb } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { requireApiRole } from "@/lib/api-auth";
-import { audit } from "@/lib/services";
+import { audit, notify } from "@/lib/services";
 
 export async function POST(req: NextRequest) {
   const auth = await requireApiRole("admin");
@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
   }
   video.updated_at = new Date().toISOString();
 
+  notify(db, video.creator_id, `[${video.title}] 셀러 스튜디오 판매 신청이 ${action === "approve" ? "승인" : "반려"}되었습니다.`, "/creator/videos");
   audit(db, { actorId: auth.user.id, action: `studio_${action}`, targetTable: "videos", targetId: video.id });
   saveDb(db);
   revalidatePath("/admin/studio");

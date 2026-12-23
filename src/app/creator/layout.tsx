@@ -1,4 +1,5 @@
 import { BRAND_NAME } from "@/lib/brand";
+import { alertsFor } from "@/lib/alerts";
 import { getDb } from "@/lib/db";
 import type { Metadata } from "next";
 import { requirePartner } from "@/lib/auth";
@@ -15,8 +16,9 @@ export const metadata: Metadata = {
 
 export default async function CreatorLayout({ children }: { children: React.ReactNode }) {
   const user = await requirePartner();
+  const db = getDb();
   return (
-    <AppShell theme={getDb().settings.tower?.theme} nav={navForRole("creator")} userName={displayName(user)} roleLabel="크레비오 파트너">
+    <AppShell theme={db.settings.tower?.theme} nav={navForRole("creator")} alerts={alertsFor(db, user)} userName={displayName(user)} roleLabel="크레비오 파트너">
       {mailReady() && !user.email_verified_at && <VerifyNotice email={user.email} />}
       {children}
     </AppShell>

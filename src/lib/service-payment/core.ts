@@ -11,7 +11,7 @@ import type {
   UserVirtualAccount,
 } from "../schema";
 import { genId } from "../crypto";
-import { audit } from "../services";
+import { audit, notify } from "../services";
 import { DEFAULT_GIFT_CARD_AMOUNTS, GIFT_CARD_BRANDS, normalizePin } from "./catalog";
 
 // ===========================================================================
@@ -141,6 +141,7 @@ export function createMirrorPayment(
 export function applyServiceOrderEffects(db: Database, order: ServiceOrder, actorId: string | null): void {
   order.progress = "received";
   order.progress_at = now();
+  if (actorId !== order.user_id) notify(db, order.user_id, `[${order.order_no}] 이용대금 입금이 확인되어 작업을 접수했습니다.`, "/creator/service-payment");
   audit(db, {
     actorId,
     action: "service_order_paid",
@@ -197,6 +198,7 @@ export function cancelOrder(
   order.updated_at = now();
   const pay = order.payment_id ? db.payments.find((x) => x.id === order.payment_id) : undefined;
   if (pay && pay.status === "pending") pay.status = "cancelled";
+  if (p.actorId !== order.user_id) notify(db, order.user_id, `[${order.order_no}] 이용대금 주문이 취소되었습니다.${p.reason ? ` 사유: ${p.reason}` : ""}`, "/creator/service-payment");
   audit(db, { actorId: p.actorId, action: "service_order_cancelled", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
   return { ok: true, message: "주문이 취소되었습니다." };
 }
@@ -222,6 +224,7 @@ export function refundOrder(
   order.updated_at = now();
   const pay = order.payment_id ? db.payments.find((x) => x.id === order.payment_id) : undefined;
   if (pay) pay.status = "refunded";
+  notify(db, order.user_id, `[${order.order_no}] 이용대금이 환불되었습니다.`, "/creator/service-payment");
   audit(db, { actorId: p.actorId, action: "service_order_refunded", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
   return {
     ok: true,

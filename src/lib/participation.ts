@@ -1,7 +1,7 @@
 import { genId } from "./crypto";
 import { allocateVideoForParticipation, hasVideoPool, isDistributionUnlocked, releaseVideo } from "./distribution";
 import { isWebUrl } from "./input";
-import { addPointTx, audit } from "./services";
+import { addPointTx, audit, notify } from "./services";
 import { computeCampaignCost } from "./queries";
 import { WORK_DAYS, canCancel, canSubmitWork, typeOf } from "./participation-rules";
 import type { AdCampaign, CampaignParticipation, CampaignVideo, Database, ParticipationType, Profile, StoryBrief } from "./schema";
@@ -93,6 +93,11 @@ function closeParticipation(db: Database, p: CampaignParticipation, reason: stri
   p.due_at = null;
   p.updated_at = now();
   releaseVideo(db, p.id);
+  // 본인이 취소한 참여는 알리지 않는다.
+  if (actorId !== p.creator_id) {
+    const title = db.ad_campaigns.find((c) => c.id === p.campaign_id)?.title ?? "캠페인";
+    notify(db, p.creator_id, `[${title}] ${reason}`, "/creator/campaigns?tab=my");
+  }
   audit(db, { actorId, action: "cancel_participation", targetTable: "campaign_participations", targetId: p.id, after: { reason } });
 }
 

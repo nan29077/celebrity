@@ -1,6 +1,7 @@
 import { tx } from "../db";
-import { audit } from "../services";
+import { audit, notify } from "../services";
 import type { Database, Payment } from "../schema";
+import { PAYMENT_TYPE_LABELS } from "../labels";
 import { applyPaymentEffects, paymentBlocked } from "./effects";
 import { hasCheckout, pointChargePreview } from "./provider";
 
@@ -18,6 +19,10 @@ function completePayment(db: Database, payment: Payment, approval: Approval): Se
   payment.status = "paid";
   payment.paid_at = now();
   applyPaymentEffects(db, payment);
+  if (approval.actorId !== payment.user_id) {
+    const buyer = db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer");
+    notify(db, payment.user_id, `${PAYMENT_TYPE_LABELS[payment.payment_type]} 입금 ${payment.amount.toLocaleString("ko-KR")}원이 확인되었습니다.`, buyer ? "/buyer/points" : "/creator");
+  }
   audit(db, {
     actorId: approval.actorId,
     action: "payment_paid",

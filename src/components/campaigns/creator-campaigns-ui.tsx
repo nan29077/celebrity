@@ -1,15 +1,20 @@
 "use client";
 
 import { canCancel, canSubmitWork } from "@/lib/participation-rules";
-import { cancelParticipationAction } from "@/lib/actions/campaign-actions";
+import { cancelParticipationAction, toggleCampaignWishAction } from "@/lib/actions/campaign-actions";
+import { refreshAlerts } from "@/lib/alert-event";
 import { formatStamp } from "@/lib/date";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { Heart } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import type { AdCampaign, CampaignParticipation, CampaignComment, CampaignDirectMessage } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { PLATFORM_LABELS } from "@/lib/schema";
+import { CampaignComments } from "@/components/campaigns/campaign-comments";
 import { DirectMessageThread } from "@/components/campaigns/direct-message-thread";
+import { ParticipationCommentThread } from "@/components/campaigns/participation-comment-thread";
 import {
   IconMessageSquare as MessageSquare,
   IconCheck as Check,
@@ -25,6 +30,9 @@ interface Props {
   initialComments: Record<string, CampaignComment[]>;
   initialDirectMessages: Record<string, CampaignDirectMessage[]>;
   participationCounts: Record<string, number>;
+  /** 찜한 캠페인 id */
+  wishes: string[];
+  initialTab?: string;
   userId: string;
   userName: string;
   /** 캠페인별 건당 예상 수익 (정책설정의 크리에이터 지급액 기준) */
@@ -35,7 +43,8 @@ interface Props {
   myAssignedVideos?: Record<string, { id: string; url: string | null; file_data: string | null; file_name: string | null; status: string }>;
 }
 
-type Tab = "available" | "my";
+type Tab = "available" | "wish" | "my";
+const OPEN = ["recruiting", "published", "in_progress", "active"];
 type ParticipationType = "deploy" | "video_production";
 
 /** available 탭에서 사용하는 가상 엔트리 */
@@ -250,6 +259,8 @@ export function CreatorCampaignsUI({
   initialComments,
   initialDirectMessages,
   participationCounts,
+  wishes,
+  initialTab,
   userId,
   userName,
   expectedRewards = {},
@@ -262,7 +273,11 @@ export function CreatorCampaignsUI({
     if (!r) return 0;
     return ptype === "video_production" ? r.video : r.deploy;
   };
-  const [tab, setTab] = useState<Tab>("available");
+  const startTab: Tab = initialTab === "my" || initialTab === "wish" ? initialTab : "available";
+  const [tab, setTab] = useState<Tab>(startTab);
+  useEffect(() => setTab(startTab), [startTab]);
+  const [wished, setWished] = useState(() => new Set(wishes));
+  const [readChats, setReadChats] = useState<string[]>([]);
   const [selectedEntry, setSelectedEntry] = useState<{ campaignId: string; participationType: ParticipationType } | null>(null);
   const [participations, setParticipations] = useState(myParticipations);
   const directMessages = initialDirectMessages;
@@ -280,11 +295,41 @@ export function CreatorCampaignsUI({
     setTimeout(() => setToast(null), 3000);
   };
 
+  function toggleWish(id: string) {
+    const on = !wished.has(id);
+    const set = (value: boolean) => setWished((prev) => {
+      const next = new Set(prev);
+      if (value) next.add(id); else next.delete(id);
+      return next;
+    });
+    set(on);
+    startTransition(async () => {
+      const saved = await toggleCampaignWishAction(id).catch(() => null);
+      if (saved === null || saved !== on) {
+        set(saved ?? !on);
+        showToast(saved === null ? "찜하지 못했습니다. 다시 시도해 주세요." : "모집 중인 캠페인만 찜할 수 있습니다.");
+      } else showToast(on ? "캠페인을 찜했습니다." : "찜을 해제했습니다.");
+    });
+  }
+
+  function wishButton(id: string) {
+    const on = wished.has(id);
+    return (
+      <button type="button" aria-pressed={on} aria-label={on ? "찜 해제" : "찜하기"} title={on ? "찜 해제" : "찜하기"} onClick={() => toggleWish(id)}
+        className="relative z-20 grid h-11 w-11 shrink-0 place-items-center rounded-full border border-gray-200 bg-white text-accent-600 hover:bg-accent-50">
+        <Heart size={19} fill={on ? "currentColor" : "none"} />
+      </button>
+    );
+  }
+
+  const unreadOf = (id: string) => readChats.includes(id) ? 0
+    : (directMessages[id] ?? []).filter((m) => !m.read && m.from_role !== "creator").length;
+
   // ─── 가상 available 엔트리 계산 ─────────────────────────────────────────
 
   const availableEntries: AvailableEntry[] = [];
   for (const c of campaigns) {
-    if (!["recruiting", "published", "in_progress", "active"].includes(c.status)) continue;
+    if (!OPEN.includes(c.status)) continue;
 
     // 배포 참여 슬롯
     if ((c.distribution_count ?? 0) > 0) {
@@ -313,7 +358,15 @@ export function CreatorCampaignsUI({
 
   const myParticipationItems = participations
     .map((p) => ({ participation: p, campaign: campaigns.find((c) => c.id === p.campaign_id) }))
-    .filter((item): item is { participation: CampaignParticipation; campaign: AdCampaign } => item.campaign != null);
+    .filter((item): item is { participation: CampaignParticipation; campaign: AdCampaign } => item.campaign != null)
+    // 지금 할 일이 있는 참여를 먼저, 그다음 최근에 신청한 순서로 보여 준다.
+    .sort((a, b) => Number(canSubmitWork(b.participation)) - Number(canSubmitWork(a.participation))
+      || b.participation.applied_at.localeCompare(a.participation.applied_at));
+
+  // 찜했지만 지금은 신청할 수 없는 캠페인도 이유와 함께 남겨 둔다.
+  const wishEntries = availableEntries.filter((e) => wished.has(e.campaign.id));
+  const wishClosed = campaigns.filter((c) => wished.has(c.id) && !wishEntries.some((e) => e.campaign.id === c.id));
+  const wishCount = campaigns.filter((c) => wished.has(c.id)).length;
 
   // ─── 현재 선택된 캠페인 / 참여 ──────────────────────────────────────────
 
@@ -340,6 +393,7 @@ export function CreatorCampaignsUI({
       if (res.ok) {
         const p = await res.json();
         setParticipations((prev) => [...prev, p]);
+        refreshAlerts();
         // 배포(풀): 분배받은 영상을 즉시 클라이언트 상태에 반영
         if (p.assigned_video) {
           const v = p.assigned_video;
@@ -376,6 +430,7 @@ export function CreatorCampaignsUI({
         const p = await res.json();
         setParticipations((prev) => prev.map((x) => x.id === p.id ? p : x));
         setVideoUrl(""); setVideoNote(""); setVideoFile(null);
+        refreshAlerts();
         showToast("영상을 제출했습니다!");
       } else {
         const err = await res.json();
@@ -395,6 +450,7 @@ export function CreatorCampaignsUI({
         const p = await res.json();
         setParticipations((prev) => prev.map((x) => x.id === p.id ? p : x));
         setDeployLink(""); setDeployNote("");
+        refreshAlerts();
         showToast("배포 승인을 요청했습니다!");
       } else {
         const err = await res.json();
@@ -403,13 +459,15 @@ export function CreatorCampaignsUI({
     });
   }
 
+  const isFull = (c: AdCampaign) => !!c.participation_limit && (participationCounts[c.id] ?? 0) >= c.participation_limit;
+
   // ─── 캠페인 카드 (available 탭) ──────────────────────────────────────────
 
   function AvailableCampaignCard({ entry }: { entry: AvailableEntry }) {
     const { campaign: c, participationType } = entry;
     const currentCount = participationCounts[c.id] ?? 0;
     const limit = c.participation_limit;
-    const isFull = limit != null && currentCount >= limit;
+    const full = isFull(c);
 
     return (
       <div
@@ -420,7 +478,7 @@ export function CreatorCampaignsUI({
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <SourceBadge sourceType={c.source_type} />
               {slotBadge(c.campaign_type === "story_creation", participationType)}
-              {isFull && (
+              {full && (
                 <span className="inline-flex items-center rounded-full bg-gray-700 px-2.5 py-0.5 text-xs font-bold text-white">
                   참여마감
                 </span>
@@ -449,13 +507,13 @@ export function CreatorCampaignsUI({
                   <div
                     className={[
                       "h-2.5 rounded-full transition-all",
-                      isFull ? "bg-gray-500" : "bg-gradient-to-r from-rose-500 to-accent-600",
+                      full ? "bg-gray-500" : "bg-gradient-to-r from-rose-500 to-accent-600",
                     ].join(" ")}
                     style={{ width: `${Math.min(100, Math.round((currentCount / limit) * 100))}%` }}
                   />
                 </div>
                 <div className="mt-0.5 text-right text-xs text-gray-500">
-                  {isFull ? "마감" : `${limit - currentCount}명 남음`}
+                  {full ? "마감" : `${limit - currentCount}명 남음`}
                 </div>
               </div>
             )}
@@ -468,6 +526,7 @@ export function CreatorCampaignsUI({
           </div>
         </div>
         <div className="mt-4 flex gap-2 sm:justify-end">
+          {wishButton(c.id)}
           <button
             type="button"
             aria-haspopup="dialog"
@@ -476,7 +535,7 @@ export function CreatorCampaignsUI({
           >
             상세 보기
           </button>
-          {isFull ? (
+          {full ? (
             <span className="rounded-xl bg-gray-200 px-4 py-1.5 text-sm font-semibold text-gray-500 cursor-not-allowed">
               참여마감
             </span>
@@ -501,9 +560,7 @@ export function CreatorCampaignsUI({
     const step = participationStep(participation.status);
     const isRejected = participation.status === "video_rejected" || participation.status === "deploy_rejected";
 
-    const pId = participation.id;
-    const myDMs = directMessages[pId] ?? [];
-    const unreadDMs = myDMs.filter((m) => !m.read && m.from_role !== "creator").length;
+    const unreadDMs = unreadOf(participation.id);
 
     return (
       <div
@@ -518,6 +575,9 @@ export function CreatorCampaignsUI({
                 <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                   <XCircle size={11} strokeWidth={2} /> 반려됨
                 </span>
+              )}
+              {canSubmitWork(participation) && (
+                <span className="inline-flex rounded-full bg-yellow-50 px-2.5 py-0.5 text-xs font-bold text-yellow-800">제출 필요</span>
               )}
               {unreadDMs > 0 && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-accent-600 px-2.5 py-0.5 text-xs font-bold text-white">
@@ -554,6 +614,7 @@ export function CreatorCampaignsUI({
             isRejected ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
           ].join(" ")}>
             {statusGuidance(participation)}
+            {isRejected && participation.rejection_reason && <span className="mt-0.5 block font-semibold">사유: {participation.rejection_reason}</span>}
             {dueText(participation) && <span className="mt-0.5 block font-semibold">{dueText(participation)}</span>}
           </div>
         )}
@@ -833,6 +894,9 @@ export function CreatorCampaignsUI({
                 <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3">
                   <div className="text-xs font-semibold text-red-700 mb-1">{participation.status === "cancelled" ? "취소 사유" : "반려 사유"}</div>
                   <p className="text-sm text-red-700">{participation.rejection_reason}</p>
+                  {isRejected && (
+                    <ParticipationCommentThread participationId={participation.id} currentUserId={userId} currentUserName={userName} currentUserRole="creator" />
+                  )}
                 </div>
               )}
             </div>
@@ -1021,25 +1085,25 @@ export function CreatorCampaignsUI({
             </div>
           )}
 
-          {!participation && ["recruiting", "published", "in_progress", "active"].includes(c.status) && (
-            <button
-              onClick={() => handleJoin(c.id, ptype)}
-              disabled={isPending}
-              className="brand-primary min-h-11 w-full py-3 text-sm font-bold disabled:opacity-50"
-            >
-              {slotLabel(c.campaign_type === "story_creation", ptype)} 신청하기
-            </button>
+          {!participation && OPEN.includes(c.status) && (
+            <div className="flex items-center gap-2">
+              {wishButton(c.id)}
+              <button
+                onClick={() => handleJoin(c.id, ptype)}
+                disabled={isPending || isFull(c)}
+                className="brand-primary min-h-11 flex-1 py-3 text-sm font-bold disabled:opacity-50"
+              >
+                {isFull(c) ? "참여마감" : `${slotLabel(c.campaign_type === "story_creation", ptype)} 신청하기`}
+              </button>
+            </div>
           )}
+
+          <CampaignComments key={c.id} creator campaignId={c.id} initialComments={initialComments[c.id] ?? []} />
 
           {participation && (
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <div className="text-sm font-semibold text-gray-700">운영팀과 채팅</div>
-                {myDMs.filter((m) => !m.read && m.from_role !== "creator").length > 0 && (
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
-                    {myDMs.filter((m) => !m.read && m.from_role !== "creator").length}
-                  </span>
-                )}
               </div>
               <DirectMessageThread
                 participationId={participation.id}
@@ -1049,6 +1113,7 @@ export function CreatorCampaignsUI({
                 currentUserName={userName}
                 currentUserRole="creator"
                 initialMessages={myDMs}
+                onRead={() => setReadChats((prev) => [...prev, participation.id])}
               />
             </div>
           )}
@@ -1064,7 +1129,7 @@ export function CreatorCampaignsUI({
       {!selectedCampaign && notification}
 
       <div className="mb-5 flex gap-1 rounded-full border border-gray-200 bg-white p-1 sm:max-w-md">
-        {(["available", "my"] as Tab[]).map((t) => (
+        {(["available", "wish", "my"] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -1076,7 +1141,7 @@ export function CreatorCampaignsUI({
                 : "text-gray-500 hover:text-gray-800",
             ].join(" ")}
           >
-            {t === "available" ? "참여 가능한 캠페인" : "내 참여 캠페인"}
+            {t === "available" ? "참여 가능" : t === "wish" ? "찜" : "내 참여"} ({t === "available" ? availableEntries.length : t === "wish" ? wishCount : myParticipationItems.length})
           </button>
         ))}
       </div>
@@ -1099,6 +1164,30 @@ export function CreatorCampaignsUI({
                 key={`${entry.campaign.id}-${entry.participationType}`}
                 entry={entry}
               />
+            ))}
+          </div>
+        )
+      ) : tab === "wish" ? (
+        wishCount === 0 ? (
+          <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-14 text-center">
+            <p className="font-semibold text-gray-500">찜한 캠페인이 없습니다</p>
+            <p className="mt-1 text-sm text-gray-500">참여 가능한 캠페인에서 하트를 누르면 여기에 모입니다.</p>
+          </div>
+        ) : (
+          <div className="grid items-start gap-4 xl:grid-cols-2">
+            {wishEntries.map((entry) => <AvailableCampaignCard key={`${entry.campaign.id}-${entry.participationType}`} entry={entry} />)}
+            {wishClosed.map((c) => (
+              <div key={c.id} className="ws-card flex items-center gap-3 border border-gray-200 bg-white p-5">
+                <div className="min-w-0 flex-1">
+                  <h3 className="line-clamp-2 text-base font-bold text-gray-900">{c.title}</h3>
+                  <p className="mt-1 text-sm text-gray-500">
+                    {participations.some((p) => p.campaign_id === c.id && p.status !== "cancelled") ? "이미 참여한 캠페인입니다."
+                      : !OPEN.includes(c.status) ? "모집이 끝난 캠페인입니다." : "아직 신청을 받지 않습니다. 영상 제작이 끝나면 배포를 신청할 수 있습니다."}
+                  </p>
+                  <Link href={`/creator/campaigns/${c.id}`} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-accent-700">상세 보기</Link>
+                </div>
+                {wishButton(c.id)}
+              </div>
             ))}
           </div>
         )

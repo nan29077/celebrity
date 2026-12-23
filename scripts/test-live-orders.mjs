@@ -481,6 +481,45 @@ test("an invalid option or a disabled virtual account cannot make an order", asy
   assert.equal(getDb().payments[0].metadata_json.order_input, undefined);
   unchanged();
 });
+test("an undelivered order's commission cannot be released by hand", async () => {
+  paid(await bankStep(await pending()));
+  const commission = getDb().wallet_transactions.find((t) => t.type === "product_commission" && t.status === "pending");
+  assert.ok(commission);
+  current = getDb().profiles.find((p) => p.role === "admin");
+  const form = new FormData();
+  form.set("id", commission.id);
+  await load("lib/actions/admin-actions").releaseWalletTxAction(form);
+  assert.equal(getDb().wallet_transactions.find((t) => t.id === commission.id).status, "pending");
+});
+test("paused items, taken down items and suspended sellers cannot sell", async () => {
+  const { buyShorts, shortsOnSale } = load("lib/market-purchase");
+  const id = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file).id;
+  const item = (d) => d.shorts_market_items.find((i) => i.id === id);
+  const seller = (d) => d.profiles.find((p) => p.id === item(d).creator_id);
+  const blocked = () => {
+    assert.equal(shortsOnSale(getDb(), item(getDb())), false);
+    assert.equal(tx((d) => buyShorts(d, d.profiles.find((p) => p.id === buyer.id), id)).ok, false);
+  };
+  assert.ok(shortsOnSale(getDb(), item(getDb())));
+  tx((d) => void (item(d).paused = true));
+  blocked();
+  tx((d) => void Object.assign(item(d), { paused: false, status: "rejected" }));
+  blocked();
+  tx((d) => { item(d).status = "approved"; seller(d).status = "suspended"; });
+  blocked();
+  assert.equal(getDb().shorts_market_purchases.length, 0);
+});
+test("the menu counts and notices follow the work of the other account", async () => {
+  const { alertsFor } = load("lib/alerts");
+  const admin = getDb().profiles.find((p) => p.role === "admin");
+  const orders = () => alertsFor(getDb(), admin).counts["/admin/products/orders"] ?? 0;
+  const before = orders();
+  paid(await bankStep(await pending()));
+  assert.equal(orders(), before + 1);
+  const order = getDb().product_orders.at(-1);
+  assert.ok(alertsFor(getDb(), getDb().profiles.find((p) => p.id === order.creator_id)).unread > 0);
+  assert.equal(alertsFor(getDb(), buyer).items.some((n) => n.href.startsWith("/admin")), false);
+});
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };

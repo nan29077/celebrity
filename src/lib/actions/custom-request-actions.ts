@@ -5,6 +5,7 @@ import { getDb, tx } from "@/lib/db";
 import { genId } from "@/lib/crypto";
 import { cancelCustomRequest, linkedRequest, publishCustomRequest } from "@/lib/custom-requests";
 import { formatDate } from "@/lib/date";
+import { audit, notify } from "@/lib/services";
 import { isWebUrl } from "@/lib/input";
 import { MAX_ATTACHMENTS, isAttachmentPath } from "@/lib/uploads";
 import type { CustomRequest } from "@/lib/schema";
@@ -86,22 +87,30 @@ export async function cancelCustomRequestAction(id: string) {
 
 // 관리자: 승인하면 크리에이터에게 공개된다.
 export async function approveCustomRequestAction(id: string) {
-  await requireRole("admin");
+  const admin = await requireRole("admin");
   tx((db) => {
     const req = db.custom_requests?.find((r) => r.id === id);
     // 예전에 승인만 되고 공개되지 않은 의뢰도 다시 공개할 수 있다.
-    if (req && (req.status === "pending" || req.status === "approved") && !linkedRequest(db, id)) publishCustomRequest(db, req);
+    if (req && (req.status === "pending" || req.status === "approved") && !linkedRequest(db, id)) {
+      publishCustomRequest(db, req);
+      audit(db, { actorId: admin.id, action: "approve_custom_request", targetTable: "custom_requests", targetId: id });
+    }
   });
   refresh();
 }
 
 // 관리자: 반려
-export async function rejectCustomRequestAction(id: string) {
-  await requireRole("admin");
+export async function rejectCustomRequestAction(fd: FormData): Promise<void> {
+  const admin = await requireRole("admin");
+  const id = String(fd.get("request_id") || "");
+  const reason = String(fd.get("reason") || "").trim().slice(0, 500);
   tx((db) => {
     const req = db.custom_requests?.find((r) => r.id === id);
     if (req?.status !== "pending") return;
     req.status = "rejected";
+    req.rejectReason = reason || "의뢰 내용을 다시 확인해 주세요.";
+    notify(db, req.buyerId, `[${req.title}] 제작 의뢰가 반려되었습니다. 사유: ${req.rejectReason}`, "/buyer/custom-requests");
+    audit(db, { actorId: admin.id, action: "reject_custom_request", targetTable: "custom_requests", targetId: id, after: { reason: req.rejectReason } });
     req.updatedAt = new Date().toISOString();
   });
   refresh();

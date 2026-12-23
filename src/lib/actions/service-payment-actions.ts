@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getDb, tx } from "../db";
 import { getCurrentUser } from "../auth";
 import { genId } from "../crypto";
-import { audit } from "../services";
+import { audit, notify } from "../services";
 import { displayName, type Database, type GiftCard, type Profile, type ServiceOrder, type ServicePaymentSettings, type UserVirtualAccount } from "../schema";
 import { mockAllowed } from "../payment/provider";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
@@ -706,6 +706,7 @@ export async function adminSetServiceProgressAction(orderId: string, progress: s
     const o = db.service_orders.find((x) => x.id === orderId && x.status === "paid");
     if (!o) return false;
     o.progress = progress;
+    if (progress !== "received") notify(db, o.user_id, `[${o.order_no}] 주문한 서비스 작업을 ${progress === "working" ? "시작했습니다" : "마쳤습니다"}.`, "/creator/service-payment");
     o.progress_note = String(note ?? "").trim().slice(0, 1000) || null;
     o.progress_at = now();
     o.updated_at = now();
@@ -757,6 +758,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
     o.cash_receipt = { type: "none", identifier: null };
     o.admin_memo = memo?.trim() || o.admin_memo;
     o.updated_at = now();
+    notify(db, o.user_id, `[${o.order_no}] 견적 ${amt.toLocaleString("ko-KR")}원이 확정되었습니다. 기한 안에 입금해 주세요.`, "/creator/service-payment");
     audit(db, { actorId: admin.id, action: "service_quote_confirmed", targetTable: "service_orders", targetId: o.id, after: { amount: amt } });
     return { ok: true, message: "견적이 확정되어 입금 대기 주문으로 전환되었습니다." };
   });

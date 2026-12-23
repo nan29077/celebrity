@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb, saveDb } from "@/lib/db";
 import { requireApiRole, canAccessParticipation, forbidden } from "@/lib/api-auth";
 import { cleanText } from "@/lib/input";
+import { notify } from "@/lib/services";
 import { displayName, type ParticipationComment } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,10 @@ export async function POST(req: NextRequest) {
 
   if (!db.participation_comments) db.participation_comments = [];
   db.participation_comments.push(comment);
+  if (user.role === "admin") {
+    const title = db.ad_campaigns.find((c) => c.id === participation.campaign_id)?.title ?? "캠페인";
+    notify(db, participation.creator_id, `[${title}] 운영팀이 반려 사유에 댓글을 남겼습니다.`, "/creator/campaigns?tab=my");
+  }
   saveDb(db);
 
   return NextResponse.json(comment);

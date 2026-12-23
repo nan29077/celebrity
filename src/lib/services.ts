@@ -240,6 +240,21 @@ export function createPayment(
   return payment;
 }
 
+// --- 알림 ----------------------------------------------------------------
+const KEEP_NOTICES = 100;
+
+/** 회원에게 처리 결과를 알린다. 읽지 않은 같은 알림은 시각만 새로 고친다. */
+export function notify(db: Database, userId: string | null | undefined, text: string, href: string): void {
+  const role = db.profiles.find((p) => p.id === userId)?.role;
+  if (!userId || (role !== "creator" && role !== "buyer")) return;
+  const list = (db.notifications ??= []);
+  const same = list.findIndex((n) => !n.read && n.user_id === userId && n.text === text && n.href === href);
+  if (same >= 0) list.splice(same, 1);
+  list.push({ id: genId(), user_id: userId, text, href, read: false, created_at: now() });
+  const mine = list.filter((n) => n.user_id === userId);
+  if (mine.length > KEEP_NOTICES) list.splice(list.indexOf(mine[0]), 1);
+}
+
 // --- 감사 로그 -----------------------------------------------------------
 export function audit(
   db: Database,

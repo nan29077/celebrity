@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Heart } from "lucide-react";
 import { MediaImage } from "@/components/media-image";
 import { MarketShell } from "@/components/shorts-market/Market";
 import { PurchaseButton } from "@/components/shorts-market/purchase-dialog";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { marketVideo } from "@/lib/market-purchase";
+import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
+import { marketVideo, videoOnSale } from "@/lib/market-purchase";
 import { formatKRW } from "@/lib/money";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { isUploadPath } from "@/lib/uploads";
@@ -20,9 +21,10 @@ export default async function ExclusiveVideoPage(props: { params: Promise<{ id: 
   const db = getDb();
   const video = db.videos.find((v) => v.id === id);
   const purchase = user && db.video_purchases.find((p) => p.video_id === id && p.buyer_id === user.id && p.status === "completed");
-  // 팔린 영상은 구매한 사람에게만 계속 보인다.
-  if (!video || (video.status !== "available" && !purchase)) notFound();
+  // 팔렸거나 판매가 멈춘 영상은 구매한 사람에게만 계속 보인다.
+  if (!video || (!videoOnSale(db, video) && !purchase)) notFound();
   const v = marketVideo(db, video);
+  const wished = !!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id);
   const youtube = youtubeId(v.preview ?? "");
   const discount = user ? db.buyer_wallets.find((w) => w.buyer_id === user.id)?.discount_balance ?? 0 : 0;
 
@@ -51,6 +53,14 @@ export default async function ExclusiveVideoPage(props: { params: Promise<{ id: 
             <p className="text-sm font-medium text-gray-600">판매자　<b>{v.creator}</b></p>
             {v.description && <p className="whitespace-pre-wrap break-keep leading-relaxed text-gray-700">{v.description}</p>}
             {v.tags.length > 0 && <p className="text-sm text-gray-500">{v.tags.map((t) => `#${t.replace(/^#/, "")}`).join(" ")}</p>}
+            {user?.role === "buyer" && (!purchase || wished) && (
+              <form action={toggleWishlistAction}>
+                <input type="hidden" name="id" value={v.id} />
+                <button aria-pressed={wished} className="flex min-h-11 items-center gap-2 rounded-full border border-accent-200 px-4 text-sm font-semibold text-accent-700">
+                  <Heart size={16} fill={wished ? "currentColor" : "none"} />{wished ? "찜 해제" : "찜하기"}
+                </button>
+              </form>
+            )}
             <div className="market-buy">
               <div><span className="text-sm text-gray-600">판매가</span><strong>{formatKRW(v.price)}</strong></div>
               <PurchaseButton

@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/form";
 import { linkedRequest } from "@/lib/custom-requests";
 import { approveCustomRequestAction, cancelCustomRequestAction, rejectCustomRequestAction } from "@/lib/actions/custom-request-actions";
 import { PageHeader, Card, StatCard } from "@/components/ui";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { AdminFilters } from "../filters";
 
 const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }> = {
@@ -24,6 +25,7 @@ const FILTER_OPTIONS = [
   { value: "rejected",label: "반려됨" },
   { value: "in_progress", label: "진행 중" },
   { value: "completed",   label: "완료" },
+  { value: "cancelled",   label: "취소됨" },
 ];
 
 export default async function AdminCustomRequestsPage(
@@ -141,17 +143,13 @@ export default async function AdminCustomRequestsPage(
                   </details>
                 )}
 
+                {req.status === "rejected" && req.rejectReason && <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">반려 사유: {req.rejectReason}</p>}
+
                 {/* 액션 버튼 (검토 중인 경우만) */}
                 {req.status === "pending" && (
                   <div className="mt-4 flex flex-wrap gap-2 pt-3 border-t border-gray-200">
-                    <form action={async () => {
-                      "use server";
-                      await rejectCustomRequestAction(req.id);
-                    }}>
-                      <button type="submit" className="min-h-11 rounded-full border border-red-400/30 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 transition">
-                        반려
-                      </button>
-                    </form>
+                    <ReasonDialog action={rejectCustomRequestAction} fields={{ request_id: req.id }} label="반려" title="의뢰 반려 사유"
+                      description="구매자에게 그대로 보입니다. 고쳐서 다시 의뢰할 수 있게 적어 주세요." placeholder="예: 납기일이 촉박합니다. 일주일 이상으로 다시 신청해 주세요." confirm="반려하기" />
                     <form action={async () => {
                       "use server";
                       await approveCustomRequestAction(req.id);

@@ -1,9 +1,11 @@
+import { MediaImage } from "@/components/media-image";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { formatDate } from "@/lib/date";
 import { PageHeader, Card, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { PLATFORM_LABELS } from "@/lib/schema";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { formatKRW } from "@/lib/money";
 import { nameOf, categoryName } from "@/lib/queries";
 import { statusLabel, statusTone } from "@/lib/labels";
@@ -58,7 +60,7 @@ export default async function AdminVideosPage() {
                   {/* 썸네일 / 플레이스홀더 */}
                   <div className="mb-4 aspect-video w-full overflow-hidden rounded-xl bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
                     {v.thumbnail_url ? (
-                      <img src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      <MediaImage src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
                       <div className="flex flex-col items-center gap-2 text-gray-500">
                         <IconFilm size={32} />
@@ -141,11 +143,8 @@ export default async function AdminVideosPage() {
                       <input type="hidden" name="approve" value="1" />
                       <SubmitButton className="w-full" size="sm">✓ 승인</SubmitButton>
                     </form>
-                    <form action={approveVideoAction} className="flex-1">
-                      <input type="hidden" name="id" value={v.id} />
-                      <input type="hidden" name="approve" value="0" />
-                      <SubmitButton variant="danger" className="w-full" size="sm">✕ 반려</SubmitButton>
-                    </form>
+                    <ReasonDialog action={approveVideoAction} fields={{ id: v.id, approve: "0" }} label="반려" title="반려 사유 입력"
+                      placeholder="크리에이터에게 그대로 보입니다" confirm="반려하기" className="flex-1 min-h-10 py-1" />
                   </div>
                 </Card>
               );
@@ -175,6 +174,7 @@ export default async function AdminVideosPage() {
                     <th className="px-4 py-3">상태</th>
                     <th className="px-4 py-3">구매자</th>
                     <th className="px-4 py-3">등록일</th>
+                    <th className="px-4 py-3">처리</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -186,11 +186,17 @@ export default async function AdminVideosPage() {
                       <td data-label="가격" className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.price)}</td>
                       <td data-label="상태" className="px-4 py-3">
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(v.status)]}`}>
-                          {statusLabel(v.status)}
+                          {v.paused && v.status === "available" ? "판매 멈춤" : statusLabel(v.status)}
                         </span>
                       </td>
                       <td data-label="구매자" className="px-4 py-3 text-gray-500">{nameOf(db, v.sold_to_user_id) || "-"}</td>
                       <td data-label="등록일" className="px-4 py-3 text-xs text-gray-500">{formatDate(v.created_at)}</td>
+                      <td data-label="처리" className="px-4 py-3">
+                        {v.status === "available" ? (
+                          <ReasonDialog action={approveVideoAction} fields={{ id: v.id, approve: "0" }} label="판매 중지" title="판매 중지 사유"
+                            description="마켓에서 바로 내려가고, 크리에이터가 고쳐서 다시 심사를 받을 수 있습니다." placeholder="크리에이터에게 그대로 보입니다" confirm="판매 중지하기" className="min-h-10 px-3 py-1" />
+                        ) : <span className="whitespace-normal text-xs text-gray-600">{v.reject_reason || "-"}</span>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

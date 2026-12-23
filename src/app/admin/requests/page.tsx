@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { PLATFORM_LABELS } from "@/lib/schema";
@@ -159,6 +160,7 @@ export default async function AdminRequestsPage() {
                             </a>
                           )}
                           {d.message && <p className="text-xs text-gray-500 mt-0.5">{d.message}</p>}
+                          {d.review_note && <p className="mt-0.5 text-xs text-gray-600">수정 요청 내용: {d.review_note}</p>}
                         </div>
                         {d.status === "submitted" && r.status === "submitted" && (
                           <div className="flex gap-1 shrink-0">
@@ -167,11 +169,8 @@ export default async function AdminRequestsPage() {
                               <input type="hidden" name="decision" value="approve" />
                               <SubmitButton size="sm">승인</SubmitButton>
                             </form>
-                            <form action={reviewDeliveryAction}>
-                              <input type="hidden" name="delivery_id" value={d.id} />
-                              <input type="hidden" name="decision" value="revision" />
-                              <SubmitButton size="sm" variant="outline">수정요청</SubmitButton>
-                            </form>
+                            <ReasonDialog action={reviewDeliveryAction} fields={{ delivery_id: d.id, decision: "revision" }} label="수정요청" title="수정할 내용"
+                              placeholder="크리에이터에게 전할 내용을 적어 주세요" confirm="수정 요청 보내기" className="min-h-10 px-3 py-1" />
                           </div>
                         )}
                       </div>

@@ -4,6 +4,7 @@ import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { SaleToggle } from "@/components/shorts-market/sale-toggle";
 import { formatKRW } from "@/lib/money";
 import { categoryName } from "@/lib/queries";
 import { PLATFORM_LABELS, type MemberVideoSalePriceTier } from "@/lib/schema";
@@ -90,11 +91,21 @@ export default async function CreatorVideosPage() {
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-accent-600">{formatKRW(v.price)}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneCls[tone] ?? toneCls.gray}`}>
-                    {statusLabel(v.status)}
+                    {v.paused && v.status === "available" ? "판매 멈춤" : statusLabel(v.status)}
                   </span>
                 </div>
 
-                {v.status === "available" && (
+                {v.status === "rejected" && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">반려 사유: {v.reject_reason ?? "사유가 남아 있지 않습니다. 문의하기로 물어봐 주세요."}</p>
+                )}
+                {["available", "pending_review", "rejected"].includes(v.status) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="mr-auto text-xs text-gray-500">찜 {(db.buyer_wishlists ?? []).filter((w) => w.video_id === v.id).length}명</span>
+                    <LinkButton href={`/creator/videos/${v.id}/edit`} size="sm" variant="outline">{v.status === "rejected" ? "고쳐서 다시 신청" : "수정"}</LinkButton>
+                    {v.status === "available" && <SaleToggle id={v.id} paused={!!v.paused} />}
+                  </div>
+                )}
+                {v.status === "available" && !v.paused && (
                   <Link href={`/shorts-market/videos/${v.id}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-accent-700">마켓에서 보기</Link>
                 )}
 

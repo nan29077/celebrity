@@ -6,7 +6,7 @@ import { MarketTabs } from "@/components/shorts-market/market-tabs";
 import { ShortsMarketFooter } from "@/components/shorts-market/ShortsMarketFooter";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { marketVideo } from "@/lib/market-purchase";
+import { marketVideo, videoOnSale } from "@/lib/market-purchase";
 import { formatKRW } from "@/lib/money";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { marketFooter } from "@/lib/seed";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function ExclusiveVideosPage() {
   const user = await getCurrentUser();
   const db = getDb();
-  const videos = db.videos.filter((v) => v.status === "available")
+  const videos = db.videos.filter((v) => videoOnSale(db, v))
     .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((v) => marketVideo(db, v));
   return (
     <MarketShell theme={db.settings.tower?.theme} role={user?.role}>

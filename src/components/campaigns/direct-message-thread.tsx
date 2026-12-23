@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useRef, useEffect } from "react";
 import type { CampaignDirectMessage } from "@/lib/schema";
+import { refreshAlerts } from "@/lib/alert-event";
 
 interface Props {
   participationId: string;
@@ -11,6 +12,7 @@ interface Props {
   currentUserName: string;
   currentUserRole: "advertiser" | "admin" | "creator";
   initialMessages: CampaignDirectMessage[];
+  onRead?: () => void;
 }
 
 function formatTime(isoString: string) {
@@ -31,6 +33,7 @@ export function DirectMessageThread({
   currentUserName,
   currentUserRole,
   initialMessages,
+  onRead,
 }: Props) {
   const [messages, setMessages] = useState<CampaignDirectMessage[]>(initialMessages);
   const [text, setText] = useState("");
@@ -41,6 +44,17 @@ export function DirectMessageThread({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // 대화를 열면 받은 메시지를 읽음으로 바꾼다.
+  useEffect(() => {
+    if (!initialMessages.some((m) => !m.read && m.from_role !== currentUserRole)) return;
+    void fetch("/api/campaigns/direct-messages", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ participation_id: participationId }),
+    }).then((res) => { if (res.ok) { onRead?.(); refreshAlerts(); } }).catch(() => undefined);
+    // 대화를 처음 열 때 한 번만 보낸다.
+  }, [participationId]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -73,6 +87,7 @@ export function DirectMessageThread({
     });
   }
 
+  // 이번에 열면서 새로 확인한 메시지 수
   const unreadCount = messages.filter(
     (m) => !m.read && m.from_role !== currentUserRole
   ).length;
@@ -90,7 +105,7 @@ export function DirectMessageThread({
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent-600 text-white text-[10px] font-bold">
             {unreadCount}
           </span>
-          읽지 않은 메시지가 있습니다
+          새로 받은 메시지가 있습니다
         </div>
       )}
 
@@ -136,11 +151,15 @@ export function DirectMessageThread({
       <div className="mt-2 flex gap-2">
         <input
           type="text"
+          enterKeyHint="send"
+          aria-label="메시지"
+          maxLength={2000}
           placeholder="메시지를 입력하세요..."
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            // 한글을 조합하는 중의 Enter는 보내지 않는다.
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               handleSend();
             }

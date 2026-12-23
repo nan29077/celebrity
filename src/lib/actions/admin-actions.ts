@@ -6,7 +6,7 @@ import { requireAdmin } from "../auth";
 import { genId } from "../crypto";
 import { wholeNumber } from "../input";
 import { openPrivate } from "../private-data";
-import { addBuyerPointTx, audit, ensureBuyerWallet, makeWalletTxAvailable } from "../services";
+import { addBuyerPointTx, audit, ensureBuyerWallet, makeWalletTxAvailable, notify } from "../services";
 import type { ActionState } from "@/components/form";
 import type { Platform, Role, UserStatus } from "../schema";
 
@@ -143,19 +143,29 @@ export async function approveVideoAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   const approve = fd.get("approve") === "1";
+  const reason = String(fd.get("reason") || "").trim().slice(0, 500);
   tx((db) => {
     const v = db.videos.find((x) => x.id === id);
-    if (!v || v.status !== "pending_review") return;
+    // 판매 중인 영상도 사유를 적어 내릴 수 있다.
+    if (!v || !(v.status === "pending_review" || (!approve && v.status === "available"))) return;
+    const stopped = v.status === "available";
     v.status = approve ? "available" : "rejected";
+    v.reject_reason = approve ? null : reason || "등록 기준에 맞지 않습니다.";
+    if (!approve) v.studio_enabled = v.studio_approved = false;
+    notify(db, v.creator_id, approve ? `[${v.title}] 독점 영상이 승인되어 마켓에 공개되었습니다.`
+      : `[${v.title}] 독점 영상 ${stopped ? "판매가 중지되었습니다" : "등록이 반려되었습니다"}. 사유: ${v.reject_reason}`, "/creator/videos");
     v.updated_at = now();
     audit(db, {
       actorId: admin.id,
       action: approve ? "approve_video" : "reject_video",
       targetTable: "videos",
       targetId: id,
+      after: approve ? undefined : { reason: v.reject_reason },
     });
   });
   revalidatePath("/admin/videos");
+  revalidatePath("/creator/videos");
+  revalidatePath("/shorts-market", "layout");
 }
 
 // === 추천 수당 지급가능 처리 (pending -> available) ===================
@@ -163,7 +173,10 @@ export async function releaseWalletTxAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   tx((db) => {
-    if (!makeWalletTxAvailable(db, id)) return;
+    const pending = db.wallet_transactions.find((t) => t.id === id);
+    // 상품 수수료는 배송이 끝나야 확정된다. 먼저 풀면 주문을 취소해도 회수할 수 없다.
+    if (!pending || pending.type === "product_commission" || !makeWalletTxAvailable(db, id)) return;
+    notify(db, pending.user_id, `수익 ${pending.amount.toLocaleString("ko-KR")}원을 출금할 수 있습니다.`, "/creator/wallet");
     // 추천인 관리 화면에도 같은 수당이 있으면 지급 완료로 맞춘다.
     const reward = db.referral_rewards.find((r) => r.wallet_tx_id === id && r.status === "PENDING");
     if (reward) {
@@ -180,6 +193,7 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   const id = String(fd.get("id") || "");
   const decision = String(fd.get("decision") || ""); // approve | reject | paid
+  const reason = String(fd.get("reason") || "").trim().slice(0, 300);
   tx((db) => {
     const pr = db.payout_requests.find((x) => x.id === id);
     if (!pr) return;
@@ -187,6 +201,7 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
       pr.status = "approved";
     } else if (decision === "reject" && (pr.status === "requested" || pr.status === "approved")) {
       pr.status = "rejected";
+      pr.admin_memo = reason || "출금 정보를 확인해 주세요.";
       // 반려 시 묶었던 금액을 available 로 환원
       const w = db.wallets.find((x) => x.user_id === pr.user_id);
       if (w) {
@@ -211,6 +226,10 @@ export async function processPayoutAction(fd: FormData): Promise<void> {
         .filter((t) => t.related_id === pr.id && t.type === "payout")
         .forEach((t) => (t.status = "paid"));
     } else return; // 이미 처리된 신청
+    const amount = pr.amount.toLocaleString("ko-KR");
+    notify(db, pr.user_id, decision === "approve" ? `출금 신청 ${amount}원이 승인되었습니다. 곧 이체됩니다.`
+      : decision === "paid" ? `출금 신청 ${amount}원의 이체를 마쳤습니다.`
+      : `출금 신청 ${amount}원이 반려되어 지급 가능 수익으로 돌아갔습니다. 사유: ${pr.admin_memo}`, "/creator/wallet");
     audit(db, {
       actorId: admin.id,
       action: `payout_${decision}`,
@@ -281,6 +300,7 @@ export async function grantDiscountAction(_prev: ActionState, fd: FormData): Pro
   const saved = tx((db) => {
     if (!db.profiles.some((p) => p.id === id && p.role === "buyer")) return false;
     ensureBuyerWallet(db, id).discount_balance += amount;
+    notify(db, id, `할인 잔액 ${amount.toLocaleString("ko-KR")}원을 받았습니다. (${memo})`, "/buyer/points#discount");
     addBuyerPointTx(db, { buyerId: id, type: "earn", amount: 0, memo: `할인 잔액 ${amount.toLocaleString("ko-KR")}원 지급: ${memo}` });
     audit(db, { actorId: admin.id, action: "grant_discount", targetTable: "buyer_wallets", targetId: id, after: { amount, memo } });
     return true;
@@ -297,6 +317,7 @@ export async function payReferralRewardAction(fd: FormData): Promise<void> {
     const reward = db.referral_rewards.find((r) => r.id === id);
     if (!reward || reward.status !== "PENDING") return;
     reward.status = "PAID";
+    notify(db, reward.referrer_id, `추천 수당 ${reward.amount.toLocaleString("ko-KR")}원을 출금할 수 있습니다.`, "/creator/wallet");
     reward.paid_at = now();
     // 연관 wallet_tx를 available로 전환
     if (reward.wallet_tx_id) {
@@ -320,6 +341,7 @@ export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
     const reward = db.referral_rewards.find((r) => r.id === id);
     if (!reward || reward.status !== "PENDING") return;
     reward.status = "CANCELLED";
+    notify(db, reward.referrer_id, `추천 수당 ${reward.amount.toLocaleString("ko-KR")}원이 취소되었습니다.`, "/creator/referrals");
     // 연관 wallet_tx 취소
     if (reward.wallet_tx_id) {
       const wtx = db.wallet_transactions.find((t) => t.id === reward.wallet_tx_id);

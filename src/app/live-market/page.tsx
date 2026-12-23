@@ -6,6 +6,7 @@ import { ThumbImage } from "@/components/shorts-market/ThumbImage";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { isSellable } from "@/lib/commerce";
+import { sellerOpen } from "@/lib/market-purchase";
 import { openShops } from "@/lib/live-buyer";
 import { youtubeId } from "@/lib/youtube";
 import type { LiveBroadcast, Product } from "@/lib/schema";
@@ -87,7 +88,7 @@ function BroadcastCard({
 export default async function LiveMarketPage() {
   const user = await getCurrentUser();
   const db = getDb();
-  const broadcasts = db.live_broadcasts.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const broadcasts = db.live_broadcasts.filter((b) => sellerOpen(db, b.creator_id)).sort((a, b) => b.created_at.localeCompare(a.created_at));
   const sections = [
     { status: "live", title: "방송 중", Icon: Radio },
     { status: "scheduled", title: "예정 방송", Icon: Clock },

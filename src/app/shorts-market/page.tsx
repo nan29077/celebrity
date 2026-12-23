@@ -7,6 +7,7 @@ import type { ShortsMarketCategory, ShortsMarketItem } from "@/lib/schema";
 import { ShortsMarketFooter } from "@/components/shorts-market/ShortsMarketFooter";
 import { MarketTabs } from "@/components/shorts-market/market-tabs";
 import { ThumbImage } from "@/components/shorts-market/ThumbImage";
+import { shortsOnSale } from "@/lib/market-purchase";
 import { marketFooter } from "@/lib/seed";
 
 export const metadata = { title: "숏폼 마켓" };
@@ -122,7 +123,7 @@ export default async function ShortsMarketPage({
 }) {
   const params = await searchParams;
   const db = getDb();
-  const allItems = (db.shorts_market_items ?? []).filter((i) => i.status === "approved");
+  const allItems = (db.shorts_market_items ?? []).filter((i) => shortsOnSale(db, i));
 
   const activeCategory = params.category;
   const activeTag = params.tag;

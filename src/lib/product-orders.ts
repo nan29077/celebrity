@@ -1,7 +1,8 @@
 import { creatorCommission, isSellable, shippingFee } from "./commerce";
 import { genId } from "./crypto";
-import { addBuyerPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, makeWalletTxAvailable } from "./services";
+import { addBuyerPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, makeWalletTxAvailable, notify } from "./services";
 import { displayName, type Database, type OrderStatus, type Payment, type ProductOrder, type Profile } from "./schema";
+import { sellerOpen } from "./market-purchase";
 import { addGiftCardTx } from "./service-payment/core";
 
 // ===========================================================================
@@ -46,7 +47,7 @@ export function activeSeller(db: Database, creatorId: string): boolean {
 export function validateLiveOrder(db: Database, input: OrderInput) {
   const broadcast = input.shortsLinkId ? null : db.live_broadcasts?.find((b) => b.id === input.broadcastId) ?? null;
   const link = input.shortsLinkId ? db.creator_shorts_links.find((l) => l.id === input.shortsLinkId) ?? null : null;
-  if (!link && broadcast?.status !== "live") return "방송 중에만 구매할 수 있습니다.";
+  if (!link && (broadcast?.status !== "live" || !sellerOpen(db, broadcast.creator_id))) return "방송 중에만 구매할 수 있습니다.";
   if (link && !activeSeller(db, link.creator_id)) return "지금은 구매할 수 없는 상품입니다.";
   const source = link
     ? { creatorId: link.creator_id, productIds: link.linked_product_ids, name: "쇼츠" }
@@ -127,6 +128,7 @@ export function placeOrder(db: Database, buyer: Profile, input: OrderInput, paym
     updated_at: now(),
   };
   db.product_orders.push(order);
+  if (commission > 0) notify(db, source.creatorId, `[${product.name}] 상품이 팔렸습니다. 배송이 끝나면 수수료 ${commission.toLocaleString("ko-KR")}원을 출금할 수 있습니다.`, "/creator/wallet");
   audit(db, { actorId: buyer.id, action: "order_create", targetTable: "product_orders", targetId: id, after: { total } });
   return null;
 }
@@ -172,6 +174,11 @@ export function changeOrderStatus(db: Database, order: ProductOrder, status: Ord
   audit(db, { actorId, action: "order_status", targetTable: "product_orders", targetId: order.id, before: { status: order.status }, after: { status } });
   order.status = status;
   order.updated_at = now();
+  const result = { shipped: "발송되었습니다", delivered: "배송이 완료되었습니다", cancelled: "주문이 취소되고 환불되었습니다" }[status as string];
+  if (result && actorId !== order.buyer_id) notify(db, order.buyer_id, `[${order.product_name}] ${result}.`, "/buyer/orders");
+  if (order.creator_commission > 0 && (status === "delivered" || status === "cancelled")) {
+    notify(db, order.creator_id, `[${order.product_name}] ${status === "delivered" ? "배송이 끝나 판매 수수료를 출금할 수 있습니다" : "주문이 취소되어 판매 수수료도 취소되었습니다"}.`, "/creator/wallet");
+  }
   if (status === "delivered") {
     order.shipped_at ??= now();
     if (order.wallet_tx_id) makeWalletTxAvailable(db, order.wallet_tx_id);

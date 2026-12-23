@@ -3,6 +3,7 @@ import { getDb, saveDb } from "@/lib/db";
 import { nanoid } from "nanoid";
 import { requireApiRole } from "@/lib/api-auth";
 import { cleanText } from "@/lib/input";
+import { notify } from "@/lib/services";
 import { displayName, type AdCampaign, type Profile } from "@/lib/schema";
 
 // 게시 전이거나 취소된 캠페인은 크리에이터에게 없는 것으로 보인다.
@@ -55,6 +56,14 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 
   if (!db.campaign_comments) db.campaign_comments = [];
   db.campaign_comments.push(comment);
+  // 운영팀 공지는 참여 중인 크리에이터에게 알린다.
+  if (user.role === "admin") {
+    for (const p of db.campaign_participations ?? []) {
+      if (p.campaign_id === campaign.id && !["cancelled", "completed"].includes(p.status)) {
+        notify(db, p.creator_id, `[${campaign.title}] 캠페인 채팅에 운영팀 글이 올라왔습니다.`, "/creator/campaigns?tab=my");
+      }
+    }
+  }
   saveDb(db);
 
   return NextResponse.json(comment);

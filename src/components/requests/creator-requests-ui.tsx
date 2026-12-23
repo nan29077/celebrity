@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { CustomVideoRequest, CustomVideoApplication } from "@/lib/schema";
 import { formatKRW } from "@/lib/money";
@@ -69,12 +69,15 @@ interface Props {
   applied: CustomVideoRequest[];
   myApplied: CustomVideoApplication[];
   userId: string;
+  initialTab?: string;
 }
 
-export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, userId }: Props) {
+export function CreatorRequestsUI({ openRequests, myWork, applied, myApplied, userId, initialTab }: Props) {
   const router = useRouter();
   const [selectedRequest, setSelectedRequest] = useState<CustomVideoRequest | null>(null);
-  const [tab, setTab] = useState<"available" | "my">("available");
+  const startTab = initialTab === "my" ? "my" : "available";
+  const [tab, setTab] = useState<"available" | "my">(startTab);
+  useEffect(() => setTab(startTab), [startTab]);
 
   return (
     <div>
@@ -207,6 +210,7 @@ function RequestCard({
       )}
 
       <p className="text-sm text-gray-500 line-clamp-2 mb-3">{r.requirements}</p>
+      {isMyWork && r.review_note && <p className="mb-3 line-clamp-3 rounded-xl bg-orange-50 px-3 py-2 text-sm text-orange-900">수정 요청: {r.review_note}</p>}
 
       {/* Progress bar */}
       {maxC != null && (

@@ -1,5 +1,5 @@
 import { genId } from "./crypto";
-import { addBuyerPointTx, addWalletTx, audit } from "./services";
+import { addBuyerPointTx, addWalletTx, audit, notify } from "./services";
 import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, Profile, SocialPlatform } from "./schema";
 
 // ===========================================================================
@@ -29,6 +29,10 @@ function setOriginStatus(db: Database, req: CustomVideoRequest, status: CustomRe
  * 예전에 공개한 의뢰는 설명에 상세 가이드가 합쳐져 있어 다른 크리에이터에게는 지우고 보낸다.
  */
 export function requestForCreator(db: Database, req: CustomVideoRequest, creatorId: string): CustomVideoRequest {
+  if (req.assigned_creator_id === creatorId && req.status === "revision_requested") {
+    const last = db.custom_video_deliveries.filter((d) => d.request_id === req.id).at(-1);
+    req = { ...req, review_note: last?.review_note };
+  }
   const origin = db.custom_requests?.find((r) => r.id === req.custom_request_id);
   if (!origin) return req;
   const detail = origin.detailDescription?.trim() ?? "";
@@ -71,6 +75,7 @@ export function publishCustomRequest(db: Database, origin: CustomRequest): void 
     updated_at: now(),
   });
   origin.status = "approved";
+  notify(db, origin.buyerId, `[${origin.title}] 의뢰가 승인되어 크리에이터에게 공개되었습니다.`, "/buyer/custom-requests");
   origin.applicantCount = 0;
   origin.updatedAt = now();
 }
@@ -97,7 +102,10 @@ export function selectCreator(db: Database, actor: Profile, applicationId: strin
     setOriginStatus(db, req, "in_progress");
   }
   for (const other of db.custom_video_applications) {
-    if (other.request_id === req.id) other.status = other.id === app.id ? "accepted" : "rejected";
+    if (other.request_id !== req.id || other.status !== "applied") continue;
+    const chosen = other.id === app.id;
+    other.status = chosen ? "accepted" : "rejected";
+    notify(db, other.creator_id, chosen ? `[${req.title}] 제작 의뢰의 작업자로 선정되었습니다.` : `[${req.title}] 다른 크리에이터가 선정되었습니다.`, "/creator/requests?tab=my");
   }
   req.assigned_creator_id = app.creator_id;
   req.status = "in_progress";
@@ -106,7 +114,7 @@ export function selectCreator(db: Database, actor: Profile, applicationId: strin
   return "ok";
 }
 
-export function reviewDelivery(db: Database, actor: Profile, deliveryId: string, decision: string): boolean {
+export function reviewDelivery(db: Database, actor: Profile, deliveryId: string, decision: string, note = ""): boolean {
   const delivery = db.custom_video_deliveries.find((d) => d.id === deliveryId && d.status === "submitted");
   const req = db.custom_video_requests.find((r) => r.id === delivery?.request_id);
   if (!delivery || !req || req.status !== "submitted") return false;
@@ -116,6 +124,8 @@ export function reviewDelivery(db: Database, actor: Profile, deliveryId: string,
 
   if (decision === "revision") {
     delivery.status = req.status = "revision_requested";
+    delivery.review_note = note.trim().slice(0, 1000) || null;
+    notify(db, creatorId, `[${req.title}] 수정 요청을 받았습니다.`, "/creator/requests?tab=my");
   } else if (decision === "approve") {
     delivery.status = "approved";
     req.status = "completed";
@@ -139,6 +149,7 @@ export function reviewDelivery(db: Database, actor: Profile, deliveryId: string,
       else addWalletTx(db, { userId: req.buyer_id, type: "adjustment", amount: prepaid, status: "available", relatedTable: "custom_video_requests", relatedId: req.id, memo });
     }
     setOriginStatus(db, req, "completed");
+    notify(db, creatorId, `[${req.title}] 결과물이 승인되어 ${(price - fee).toLocaleString("ko-KR")}원이 적립되었습니다.`, "/creator/wallet");
   } else return false;
   delivery.updated_at = req.updated_at = now();
   audit(db, { actorId: actor.id, action: `${decision}_delivery`, targetTable: "custom_video_requests", targetId: req.id });
@@ -152,6 +163,7 @@ export function cancelCustomRequest(db: Database, actor: Profile, id: string): b
   const cancellable: CustomRequestStatus[] = actor.role === "admin" ? ["pending", "approved", "in_progress"] : ["pending", "approved"];
   if (!cancellable.includes(origin.status)) return false;
   const req = linkedRequest(db, id);
+  const refunded = !!req?.escrow_amount;
   if (req) {
     if (req.escrow_amount) {
       addBuyerPointTx(db, { buyerId: req.buyer_id, type: "refund", amount: req.escrow_amount, memo: `맞춤 의뢰 취소 환불: ${req.title}` });
@@ -159,11 +171,15 @@ export function cancelCustomRequest(db: Database, actor: Profile, id: string): b
     }
     req.status = "cancelled";
     req.updated_at = now();
+    const involved = new Set(db.custom_video_applications
+      .filter((a) => a.request_id === req.id && ["applied", "accepted"].includes(a.status)).map((a) => a.creator_id));
+    for (const creator of involved) notify(db, creator, `[${req.title}] 제작 의뢰가 취소되었습니다.`, "/creator/requests?tab=my");
     for (const app of db.custom_video_applications) {
       if (app.request_id === req.id && app.status === "applied") app.status = "cancelled";
     }
   }
   origin.status = "cancelled";
+  if (actor.role === "admin") notify(db, origin.buyerId, `[${origin.title}] 운영팀이 의뢰를 취소했습니다.${refunded ? " 예치한 작업비는 포인트로 돌려드렸습니다." : ""}`, "/buyer/custom-requests");
   origin.updatedAt = now();
   audit(db, { actorId: actor.id, action: "cancel_custom_request", targetTable: "custom_requests", targetId: id });
   return true;
@@ -186,6 +202,7 @@ export function deliverRequest(db: Database, creator: Profile, requestId: string
     updated_at: now(),
   });
   req.submitted_video_url = videoUrl;
+  notify(db, req.buyer_id, `[${req.title}] 결과물이 도착했습니다. 확인하고 승인해 주세요.`, "/buyer/custom-requests");
   req.status = "submitted";
   req.updated_at = now();
   return "ok";

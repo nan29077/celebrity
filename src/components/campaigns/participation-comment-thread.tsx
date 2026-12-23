@@ -140,11 +140,14 @@ export function ParticipationCommentThread({
       <div className="flex gap-2">
         <input
           type="text"
+          enterKeyHint="send"
+          aria-label="댓글"
+          maxLength={2000}
           placeholder="답글을 입력하세요... (Enter: 전송)"
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               handleSend();
             }

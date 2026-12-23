@@ -388,6 +388,25 @@ export async function cancelParticipationAction(fd: FormData): Promise<void> {
   revalidatePath("/creator/campaigns", "layout");
 }
 
+// === CREATOR: 캠페인 찜하기 / 해제 ======================================
+export async function toggleCampaignWishAction(campaignId: string): Promise<boolean> {
+  const user = await requirePartner();
+  const wished = tx((db) => {
+    const list = (db.campaign_wishes ??= []);
+    const index = list.findIndex((w) => w.creator_id === user.id && w.campaign_id === campaignId);
+    if (index >= 0) {
+      list.splice(index, 1);
+      return false;
+    }
+    if (!db.ad_campaigns.some((c) => c.id === campaignId && ["recruiting", "published", "in_progress"].includes(c.status))) return false;
+    list.push({ id: genId(), creator_id: user.id, campaign_id: campaignId, created_at: now() });
+    return true;
+  });
+  revalidatePath("/creator/campaigns", "layout");
+  revalidatePath("/admin/campaigns", "layout");
+  return wished;
+}
+
 // === CREATOR: 참여 신청 (participation_type 포함) =======================
 export async function joinParticipationAction(fd: FormData): Promise<ActionState> {
   const user = await requirePartner();

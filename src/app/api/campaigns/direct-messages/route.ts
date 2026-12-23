@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, saveDb } from "@/lib/db";
 import { nanoid } from "nanoid";
+import { notify } from "@/lib/services";
 import { requireApiRole, canAccessParticipation, forbidden } from "@/lib/api-auth";
 import { cleanText } from "@/lib/input";
 import { displayName, type CampaignDirectMessage } from "@/lib/schema";
@@ -79,6 +80,11 @@ export async function POST(req: NextRequest) {
 
   if (!db.campaign_direct_messages) db.campaign_direct_messages = [];
   db.campaign_direct_messages.push(msg);
+
+  if (from_role === "admin") {
+    const title = db.ad_campaigns.find((c) => c.id === participation.campaign_id)?.title ?? "캠페인";
+    notify(db, participation.creator_id, `[${title}] 운영팀이 메시지를 보냈습니다.`, "/creator/campaigns?tab=my");
+  }
 
   // Mark messages from opposite role as read
   db.campaign_direct_messages.forEach((m) => {

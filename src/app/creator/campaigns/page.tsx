@@ -10,7 +10,8 @@ import { hasVideoPool, isDistributionUnlocked, poolStats, campaignPoolVideos } f
 
 export const dynamic = "force-dynamic";
 
-export default async function CreatorCampaignsPage() {
+export default async function CreatorCampaignsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await props.searchParams;
   const user = await requirePartner();
   const db = getDb();
 
@@ -19,7 +20,9 @@ export default async function CreatorCampaignsPage() {
     .filter((p) => p.creator_id === user.id && (["video_submitted", "video_approved", "deploy_submitted", "completed"].includes(p.status) || canSubmitWork(p)))
     .map((p) => p.campaign_id));
   const campaigns = db.ad_campaigns
-    .filter((c) => ["recruiting", "published", "in_progress", "submitted", "completed"].includes(c.status))
+    .filter((c) => ["recruiting", "published", "in_progress", "submitted", "completed"].includes(c.status)
+      // 취소되거나 반려된 캠페인도 내가 참여했다면 기록을 남긴다.
+      || (db.campaign_participations ?? []).some((p) => p.campaign_id === c.id && p.creator_id === user.id))
     .map((c) => (c.story_brief && !selected.has(c.id) ? { ...c, story_brief: hidePersonal(c.story_brief) } : c));
 
   // 내 참여 기록
@@ -112,6 +115,8 @@ export default async function CreatorCampaignsPage() {
         initialComments={initialComments}
         initialDirectMessages={initialDirectMessages}
         participationCounts={participationCounts}
+        wishes={(db.campaign_wishes ?? []).filter((w) => w.creator_id === user.id).map((w) => w.campaign_id)}
+        initialTab={tab}
         userId={user.id}
         userName={displayName(user)}
         expectedRewards={expectedRewards}

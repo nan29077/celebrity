@@ -2,6 +2,7 @@ import { MarketShell } from "@/components/shorts-market/Market";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { sellerOpen } from "@/lib/market-purchase";
 import { isSellable } from "@/lib/commerce";
 import { youtubeId } from "@/lib/youtube";
 import LiveRoomClient from "./LiveRoomClient";
@@ -22,7 +23,7 @@ export default async function LiveBroadcastPage(
   const params = await props.params;
   const db = getDb();
   const broadcast = db.live_broadcasts?.find((b) => b.id === params.broadcastId);
-  if (!broadcast) notFound();
+  if (!broadcast || !sellerOpen(db, broadcast.creator_id)) notFound();
 
   const demoImage = broadcast.id.startsWith("live-demo-") && !broadcast.youtube_url ? broadcast.thumbnail_url : null;
   // 누구나 보는 화면이므로 공급가와 수수료율은 보내지 않는다.

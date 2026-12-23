@@ -28,9 +28,10 @@ const PLATFORM_COLORS: Record<string, string> = {
 
 const FILTER_OPTIONS = [
   { value: "all",         label: "전체" },
+  { value: "pending",     label: "검토 중" },
   { value: "in_progress", label: "진행중" },
   { value: "completed",   label: "완료" },
-  { value: "cancelled",   label: "취소" },
+  { value: "cancelled",   label: "취소·반려" },
 ];
 
 export default async function BuyerCustomRequestsPage(
@@ -46,6 +47,7 @@ export default async function BuyerCustomRequestsPage(
   const requests = (db.custom_requests ?? [])
     .filter((r) => r.buyerId === user.id)
     .filter((r) => {
+      if (filter === "pending") return r.status === "pending";
       if (filter === "in_progress") return r.status === "in_progress" || r.status === "approved";
       if (filter === "completed") return r.status === "completed";
       if (filter === "cancelled") return r.status === "cancelled" || r.status === "rejected";
@@ -75,7 +77,7 @@ export default async function BuyerCustomRequestsPage(
       {searchParams.error === "invalid" && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">이미 처리되었거나 선정할 수 없는 신청입니다.</p>}
 
       {/* 필터 탭 */}
-      <div className="mb-4 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
+      <div className="mb-4 grid grid-cols-3 gap-1.5 sm:flex sm:gap-2">
         {FILTER_OPTIONS.map((opt) => (
           <Link
             key={opt.value}
@@ -150,6 +152,11 @@ export default async function BuyerCustomRequestsPage(
                   )}
                 </div>
 
+                {req.status === "rejected" && (
+                  <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                    {req.rejectReason ? `반려 사유: ${req.rejectReason}` : "운영팀이 의뢰를 반려했습니다. 자세한 이유는 문의하기로 물어봐 주세요."}
+                  </p>
+                )}
                 {linked && <RequestProgress db={db} request={linked} />}
                 {(req.status === "pending" || req.status === "approved") && (
                   <form action={cancelCustomRequestAction.bind(null, req.id)} className="mt-4 text-right">

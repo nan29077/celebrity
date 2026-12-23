@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { payoutTax } from "@/lib/payout";
@@ -33,10 +34,12 @@ export default async function AdminPayoutsPage() {
                 <Td>{formatKRW(t.amount)}</Td>
                 <Td className="text-gray-500">{t.memo ?? "-"}</Td>
                 <Td>
-                  <form action={releaseWalletTxAction}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <SubmitButton size="sm">지급가능 처리</SubmitButton>
-                  </form>
+                  {t.type === "product_commission" ? <span className="text-xs text-gray-600">배송이 끝나면 자동 전환</span> : (
+                    <form action={releaseWalletTxAction}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <SubmitButton size="sm">지급가능 처리</SubmitButton>
+                    </form>
+                  )}
                 </Td>
               </tr>
             ))}
@@ -71,11 +74,6 @@ export default async function AdminPayoutsPage() {
                           <input type="hidden" name="decision" value="approve" />
                           <SubmitButton size="sm">승인</SubmitButton>
                         </form>
-                        <form action={processPayoutAction}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <input type="hidden" name="decision" value="reject" />
-                          <SubmitButton size="sm" variant="danger">반려</SubmitButton>
-                        </form>
                       </>
                     )}
                     {p.status === "approved" && (
@@ -85,6 +83,11 @@ export default async function AdminPayoutsPage() {
                         <SubmitButton size="sm">지급완료</SubmitButton>
                       </form>
                     )}
+                    {(p.status === "requested" || p.status === "approved") && (
+                      <ReasonDialog action={processPayoutAction} fields={{ id: p.id, decision: "reject" }} label="반려" title="출금 반려 사유"
+                        description="신청 금액은 크리에이터의 지급 가능 수익으로 돌아갑니다." placeholder="예: 예금주 이름이 회원 정보와 다릅니다." confirm="반려하기" className="min-h-10 px-3 py-1" />
+                    )}
+                    {p.status === "rejected" && p.admin_memo && <span className="whitespace-normal text-xs text-gray-600">사유: {p.admin_memo}</span>}
                   </div>
                 </Td>
               </tr>

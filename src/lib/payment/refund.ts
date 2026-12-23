@@ -1,4 +1,4 @@
-import { addBuyerPointTx, addPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, ensurePointWallet } from "../services";
+import { addBuyerPointTx, addPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, ensurePointWallet, notify } from "../services";
 import type { Database, Payment } from "../schema";
 import { hasCheckout } from "./provider";
 
@@ -80,6 +80,7 @@ export function applyRefund(db: Database, payment: Payment, adminId: string, rea
   }
   user.updated_at = now();
   payment.status = "refunded";
+  notify(db, user.id, `결제한 ${payment.amount.toLocaleString("ko-KR")}원이 환불 처리되었습니다. 사유: ${reason}`, user.role === "buyer" ? "/buyer/points" : "/creator");
   payment.metadata_json = { ...payment.metadata_json, refund_reason: reason, refunded_at: now() };
   audit(db, { actorId: adminId, action: "payment_refunded", targetTable: "payments", targetId: payment.id, after: { amount: payment.amount, reason } });
 }

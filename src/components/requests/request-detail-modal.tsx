@@ -280,6 +280,13 @@ export function RequestDetailModal({
           </form>
         )}
 
+        {status === "revision_requested" && isAssignedCreator && (
+          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+            <div className="font-semibold">의뢰자가 수정을 요청했습니다</div>
+            {request.review_note && <p className="mt-1 whitespace-pre-line break-words">{request.review_note}</p>}
+          </div>
+        )}
+
         {/* 결과물 제출 폼 */}
         {canSubmit && (
           <div className="rounded-xl border border-accent-200 bg-accent-50 p-4 space-y-3">

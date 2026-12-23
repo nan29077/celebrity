@@ -130,7 +130,7 @@ export default async function CreatorWalletPage(
                 <Td>{formatKRW(p.amount)}</Td>
                 <Td className="font-semibold">{formatKRW(payoutTax(p)?.net ?? p.amount)}</Td>
                 <Td className="text-xs text-gray-600">{p.bank_name} {p.bank_account_number}</Td>
-                <Td><StatusBadge status={p.status} /></Td>
+                <Td><StatusBadge status={p.status} />{p.status === "rejected" && p.admin_memo && <span className="mt-1 block whitespace-normal text-xs text-red-700">사유: {p.admin_memo}</span>}</Td>
                 <Td className="text-xs text-gray-500">{formatDate(p.requested_at)}</Td>
               </tr>
             ))}

@@ -1,6 +1,6 @@
 import { tx } from "./db";
 import type { Profile } from "./schema";
-import { addWalletTx, audit } from "./services";
+import { addWalletTx, audit, notify } from "./services";
 import { creatorDeployPayout, creatorVideoPayout } from "./queries";
 import { markVideoDistributed, syncCampaignVideos } from "./distribution";
 import { isSlotFull, workDue } from "./participation";
@@ -26,6 +26,7 @@ export function reviewParticipation(
     if (!campaign) return stale;
 
     const ptype = p.participation_type ?? "deploy";
+    let note = "";
 
     if (p.status === "applied") {
       // 단계 1: 크리에이터 선발 승인/반려
@@ -34,7 +35,9 @@ export function reviewParticipation(
         if (isSlotFull(db, campaign, ptype)) return { ok: false as const, message: "모집 건수를 모두 선발했습니다. 추가로 선발할 수 없습니다." };
         p.status = "accepted";
         p.due_at = workDue();
+        note = "참여자로 선발되었습니다. 제출 기한 안에 결과물을 내 주세요";
       } else if (decision === "reject") {
+        note = "이번에는 선발되지 않았습니다";
         p.status = ptype === "video_production" ? "video_rejected" : "deploy_rejected";
         p.rejection_reason = reason || "선발되지 않았습니다.";
       }
@@ -44,8 +47,9 @@ export function reviewParticipation(
         p.status = "video_approved";
         // 제작·승인된 영상을 배포 풀(campaign_videos)에 추가
         syncCampaignVideos(db, campaign);
+        note = "제출한 영상이 승인되었습니다";
       }
-      else if (decision === "reject") { p.status = "video_rejected"; p.rejection_reason = reason || "반려 처리되었습니다."; p.due_at = workDue(); }
+      else if (decision === "reject") { note = "제출한 영상이 반려되었습니다. 사유를 확인하고 다시 제출해 주세요"; p.status = "video_rejected"; p.rejection_reason = reason || "반려 처리되었습니다."; p.due_at = workDue(); }
     } else if (p.status === "deploy_submitted") {
       if (decision === "approve") {
         // 정책설정의 플랫폼별 크리에이터 배포 지급액(평균) 적립
@@ -53,17 +57,20 @@ export function reviewParticipation(
         addWalletTx(db, { userId: p.creator_id, type: "campaign_reward", amount: reward, status: "available", relatedTable: "campaign_participations", relatedId: p.id, memo: `배포 완료 수익: ${campaign.title}` });
         // 분배받은 영상을 배포완료 처리
         markVideoDistributed(db, p.id);
+        note = `배포가 승인되어 수익 ${reward.toLocaleString("ko-KR")}원이 적립되었습니다`;
         p.status = "completed";
-      } else if (decision === "reject") { p.status = "deploy_rejected"; p.rejection_reason = reason || "배포가 반려되었습니다."; p.due_at = workDue(); }
+      } else if (decision === "reject") { note = "배포가 반려되었습니다. 사유를 확인하고 다시 제출해 주세요"; p.status = "deploy_rejected"; p.rejection_reason = reason || "배포가 반려되었습니다."; p.due_at = workDue(); }
     } else if (p.status === "video_approved") {
       if (decision === "approve") {
         // 정책설정의 영상 길이 구간별 크리에이터 제작 단가 적립
         const reward = creatorVideoPayout(db, campaign.video_duration_tier);
         addWalletTx(db, { userId: p.creator_id, type: "campaign_reward", amount: reward, status: "available", relatedTable: "campaign_participations", relatedId: p.id, memo: `영상제작 완료 수익: ${campaign.title}` });
+        note = `제작비 ${reward.toLocaleString("ko-KR")}원이 적립되었습니다`;
         p.status = "completed";
       }
     }
     p.updated_at = new Date().toISOString();
+    if (note) notify(db, p.creator_id, `[${campaign.title}] ${note}.`, "/creator/campaigns?tab=my");
     audit(db, { actorId: admin.id, action: `participation_${decision}_${p.status}`, targetTable: "campaign_participations", targetId: participationId });
     return { ok: true as const, participation: p };
   });
