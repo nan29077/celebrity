@@ -1,5 +1,7 @@
 import { displayName, type Database, type Payment } from "../schema";
 import { netAfterFee } from "../money";
+import { BRAND_NAME } from "../brand";
+import { giftCardBrandLabel } from "../service-payment/catalog";
 import {
   addBuyerPointTx,
   addPointTx,
@@ -73,7 +75,13 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
     case "point_charge": {
       // 포인트 충전 성공 -> 포인트 증가 (ledger). 구매자는 별도 지갑을 쓴다.
       if (db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer")) {
-        addBuyerPointTx(db, { buyerId: payment.user_id, type: "charge", amount: payment.amount, memo: "포인트 충전" });
+        const { charge_method, brand } = payment.metadata_json;
+        let memo = "포인트 충전";
+        if (charge_method === "bank") memo = "테스트 가상계좌 입금";
+        if (charge_method === "buy") memo = `테스트 ${giftCardBrandLabel(String(brand))} 구매·충전`;
+        if (charge_method === "pin") memo = `${giftCardBrandLabel(String(brand))} PIN 충전`;
+        const entry = addBuyerPointTx(db, { buyerId: payment.user_id, type: "charge", amount: payment.amount, memo });
+        payment.metadata_json.buyer_point_transaction_id = entry.id;
         break;
       }
       addPointTx(db, {
@@ -137,7 +145,7 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
     }
 
     case "partner_fee": {
-      // 셀러브리티 파트너 요금제 결제 성공 -> is_partner=true + 추천인 수당 200만원
+      // 파트너 요금제 결제 성공 -> is_partner=true + 추천인 수당 200만원
       const user = db.profiles.find((p) => p.id === payment.user_id);
       if (user) {
         user.is_partner = true;
@@ -146,7 +154,7 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
         if (user.referred_by_user_id) {
           const referrer = db.profiles.find((p) => p.id === user.referred_by_user_id);
           if (referrer) {
-            createReferralRewardRecord(db, referrer.id, user.id, 2_000_000, `${displayName(user)} 셀러브리티 파트너 가입 추천 수당 2,000,000원`);
+            createReferralRewardRecord(db, referrer.id, user.id, 2_000_000, `${displayName(user)} ${BRAND_NAME} 파트너 가입 추천 수당 2,000,000원`);
           }
         }
         audit(db, {

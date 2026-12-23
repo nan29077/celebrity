@@ -261,13 +261,15 @@ export interface GiftCardBrand {
 
 export const GIFT_CARD_BRANDS: GiftCardBrand[] = [
   { key: "lotte", label: "롯데상품권" },
+  { key: "emart", label: "이마트상품권" },
+  { key: "other", label: "기타 제휴 상품권" },
   { key: "shinsegae", label: "신세계상품권" },
   { key: "hyundai", label: "현대백화점상품권" },
   { key: "cultureland", label: "컬쳐랜드 문화상품권" },
   { key: "booknlife", label: "도서문화상품권" },
 ];
 
-export const DEFAULT_GIFT_CARD_AMOUNTS = [10000, 50000, 100000, 500000];
+export const DEFAULT_GIFT_CARD_AMOUNTS = [50000, 100000, 300000, 500000, 10000];
 
 export function giftCardBrandLabel(key: string): string {
   return GIFT_CARD_BRANDS.find((b) => b.key === key)?.label ?? key;

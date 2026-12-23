@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui";
+import { Card, LinkButton } from "@/components/ui";
 import { MockCheckout } from "@/components/mock-checkout";
 import { TossCheckout } from "@/components/toss-checkout";
 import { formatKRW } from "@/lib/money";
@@ -15,6 +15,14 @@ export function Checkout({ db, user, payment, orderName, next }: {
   next: string;
 }) {
   const mode = paymentMode();
+  if (user.role === "buyer" && payment.payment_type === "point_charge" && mode === "mock") {
+    return (
+      <Card>
+        <p className="mb-4 text-sm">포인트 충전 화면에서 충전 수단과 금액을 다시 선택해 주세요.</p>
+        <LinkButton className="w-full" href="/buyer/points">포인트 충전으로 이동</LinkButton>
+      </Card>
+    );
+  }
   // 최고관리자의 광고 예산은 회사 내부 금액이라 결제하지 않고 등록한다.
   if (user.role === "admin" && mode !== "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} internal />;
   if (mode === "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} />;

@@ -1,4 +1,5 @@
 import { localSecret } from "../db";
+import { BRAND_NAME } from "../brand";
 import { createHash, randomBytes } from "crypto";
 import type {
   Database,
@@ -21,11 +22,13 @@ import { DEFAULT_GIFT_CARD_AMOUNTS, GIFT_CARD_BRANDS, normalizePin } from "./cat
 const now = () => new Date().toISOString();
 
 export function defaultServicePaymentSettings(db?: Database): ServicePaymentSettings {
+  const footer = db?.settings.shorts_market_footer;
+  const previousDefault = footer?.company_name === "셀러브리티" && !footer.business_number;
   return {
     bank_transfer_enabled: true,
     gift_card_enabled: true,
     virtual_account_bank: "신한은행",
-    account_holder: db?.settings?.shorts_market_footer?.company_name || "셀러브리티",
+    account_holder: previousDefault ? BRAND_NAME : footer?.company_name || BRAND_NAME,
     deposit_account_no: "",
     deposit_deadline_hours: 72,
     gift_card_brands: GIFT_CARD_BRANDS.map((b) => b.key),
@@ -35,7 +38,20 @@ export function defaultServicePaymentSettings(db?: Database): ServicePaymentSett
 }
 
 export function getServicePaymentSettings(db: Database): ServicePaymentSettings {
-  return { ...defaultServicePaymentSettings(db), ...(db.settings.service_payment ?? {}) };
+  const defaults = defaultServicePaymentSettings(db);
+  const saved = db.settings.service_payment;
+  if (!saved) return defaults;
+  const settings = { ...defaults, ...saved };
+  // 이전 기본값을 그대로 저장한 경우만 보완한다. 새로 저장한 목록에서는 같은 조합도 관리자 선택으로 존중한다.
+  if (!("gift_card_catalog_version" in saved)) {
+    if (saved.gift_card_brands?.join(",") === "lotte,shinsegae,hyundai,cultureland,booknlife") {
+      settings.gift_card_brands = defaults.gift_card_brands;
+    }
+    if (saved.gift_card_purchase_amounts?.join(",") === "10000,50000,100000,500000") {
+      settings.gift_card_purchase_amounts = defaults.gift_card_purchase_amounts;
+    }
+  }
+  return settings;
 }
 
 export function ensureServicePaymentCollections(db: Database): void {
@@ -63,8 +79,15 @@ export function findGiftCardByPin(db: Database, pin: string): GiftCard | undefin
   return db.gift_cards.find((g) => g.pin_hash === h);
 }
 
-export function activeVirtualAccount(db: Database, userId: string): UserVirtualAccount | undefined {
-  return db.user_virtual_accounts.find((v) => v.user_id === userId && v.status === "active");
+export function activeVirtualAccount(db: Database, userId: string, provider?: string): UserVirtualAccount | undefined {
+  return db.user_virtual_accounts.find((v) => v.user_id === userId && v.status === "active" && (!provider || v.provider === provider));
+}
+
+// 기존 회사 계좌 주문도 provider가 mock으로 기록되어 있으므로 실제 발급 계좌와 대조한다.
+export function isTestDeposit(db: Database, order: ServiceOrder): boolean {
+  return order.method === "bank_transfer" && order.provider === "mock" && db.user_virtual_accounts.some(
+    (v) => v.user_id === order.user_id && v.provider === "mock" && v.account_no === order.virtual_account?.account_no
+  );
 }
 
 export function addGiftCardTx(
@@ -201,7 +224,7 @@ export function refundOrder(
   audit(db, { actorId: p.actorId, action: "service_order_refunded", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
   return {
     ok: true,
-    message: order.method === "gift_card" ? "환불되었습니다. 상품권 잔액이 복원되었습니다." : "환불 처리되었습니다. 계좌이체 금액은 별도 송금이 필요합니다.",
+    message: order.method === "gift_card" ? "환불되었습니다. 상품권 잔액이 복원되었습니다." : isTestDeposit(db, order) ? "테스트 입금이 환불 처리되었습니다. 실제로 송금하지 마세요." : "환불 처리되었습니다. 계좌이체 금액은 별도 송금이 필요합니다.",
   };
 }
 

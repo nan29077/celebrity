@@ -1,42 +1,61 @@
 import { tx } from "../db";
 import { audit } from "../services";
-import type { Database } from "../schema";
+import type { Database, Payment } from "../schema";
 import { applyPaymentEffects, paymentBlocked } from "./effects";
+import { hasCheckout, pointChargePreview } from "./provider";
 
 const now = () => new Date().toISOString();
 
 export type SettleResult = "paid" | "blocked" | "skipped";
+type Approval = { actorId: string; provider: string; providerPaymentId: string };
 
-/** 결제 대기 건을 완료로 바꾸고 효과를 한 번만 적용한다. 막힌 건은 취소하고 blocked를 돌려준다. */
-export function settlePayment(
-  paymentId: string,
-  approval: { actorId: string; provider: string; providerPaymentId: string }
-): SettleResult {
+function completePayment(db: Database, payment: Payment, approval: Approval): SettleResult {
+  if (payment.status !== "pending") return "skipped";
+  // 승인을 기다리는 사이 다른 사람이 먼저 결제했을 수 있다.
+  if (closeBlocked(db, payment.id, approval.actorId)) return "blocked";
+  payment.provider = approval.provider;
+  payment.provider_payment_id = approval.providerPaymentId;
+  payment.status = "paid";
+  payment.paid_at = now();
+  applyPaymentEffects(db, payment);
+  audit(db, {
+    actorId: approval.actorId,
+    action: "payment_paid",
+    targetTable: "payments",
+    targetId: payment.id,
+    after: { type: payment.payment_type, amount: payment.amount, provider: approval.provider },
+  });
+  return "paid";
+}
+
+/** 일반 결제창에서 전용 충전 건이나 예전 구매자 모의 결제를 승인하지 않는다. */
+export function settlePayment(paymentId: string, approval: Approval): SettleResult {
   return tx((db) => {
     const payment = db.payments.find((p) => p.id === paymentId);
-    if (!payment || payment.status !== "pending") return "skipped";
-    // 승인을 기다리는 사이 다른 사람이 먼저 결제했을 수 있다.
-    if (closeBlocked(db, paymentId, approval.actorId)) return "blocked";
-    payment.provider = approval.provider;
-    payment.provider_payment_id = approval.providerPaymentId;
-    payment.status = "paid";
-    payment.paid_at = now();
-    applyPaymentEffects(db, payment);
-    audit(db, {
-      actorId: approval.actorId,
-      action: "payment_paid",
-      targetTable: "payments",
-      targetId: payment.id,
-      after: { type: payment.payment_type, amount: payment.amount, provider: approval.provider },
-    });
-    return "paid";
+    if (!payment || !hasCheckout(payment)) return "skipped";
+    if (approval.provider === "mock" && payment.payment_type === "point_charge" &&
+        db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer")) return "skipped";
+    return completePayment(db, payment, approval);
   });
+}
+
+/** 계좌 확인 또는 상품권 차감과 같은 트랜잭션에서만 호출한다. 실패하면 차감도 롤백한다. */
+export function settlePointCharge(db: Database, payment: Payment, actorId: string, providerPaymentId: string): void {
+  const buyer = db.profiles.find((p) => p.id === actorId);
+  if (!pointChargePreview() || payment.user_id !== actorId || payment.payment_type !== "point_charge" ||
+      hasCheckout(payment) || buyer?.role !== "buyer" || buyer.status !== "active") {
+    throw new Error("포인트 충전 권한이 없습니다.");
+  }
+  const result = completePayment(db, payment, { actorId, provider: payment.provider, providerPaymentId });
+  if (result !== "paid") {
+    throw new Error("포인트 충전 승인에 실패했습니다.");
+  }
 }
 
 export function failPayment(paymentId: string, actorId: string, providerPaymentId: string): void {
   tx((db) => {
     const payment = db.payments.find((p) => p.id === paymentId);
-    if (!payment || payment.status !== "pending") return;
+    if (!payment || payment.status !== "pending" || !hasCheckout(payment)) return;
     payment.status = "failed";
     payment.provider_payment_id = providerPaymentId;
     audit(db, { actorId, action: "payment_failed", targetTable: "payments", targetId: payment.id });

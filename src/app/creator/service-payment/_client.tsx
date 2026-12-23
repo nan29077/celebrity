@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { GiftBrandPicker } from "@/components/service-payment/gift-brand-picker";
 import { useRouter } from "next/navigation";
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { Button, PageHeader } from "@/components/ui";
 import {
@@ -80,8 +82,9 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   const [memo, setMemo] = useState("");
 
   // 상품권
+  const [giftMode, setGiftMode] = useState<"buy" | "owned">(settings.gift_card_purchase_enabled && !data.giftCards.some((c) => c.usable) ? "buy" : "owned");
   const [brand, setBrand] = useState(settings.gift_card_brands[0]?.key ?? "");
-  const [buyAmount, setBuyAmount] = useState(settings.gift_card_purchase_amounts[1] ?? settings.gift_card_purchase_amounts[0] ?? 0);
+  const [buyAmount, setBuyAmount] = useState(0);
   const [pin, setPin] = useState("");
   const [applied, setApplied] = useState<GiftCardView[]>([]);
 
@@ -182,7 +185,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
   const applyPin = () =>
     run("pin", async () => {
-      const r = await verifyGiftCardPinAction(pin);
+      const r = await verifyGiftCardPinAction(pin, brand);
       if (!r.ok || !r.data) return notify(false, r.message);
       const card = r.data;
       setApplied((prev) => (prev.some((p) => p.id === card.id) ? prev : [...prev, card]));
@@ -197,6 +200,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       setBuyConfirm(false);
       if (!r.ok || !r.data) return notify(false, r.message);
       setPurchased(r.data);
+      setBuyAmount(0);
       router.refresh();
     });
 
@@ -213,9 +217,10 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   };
 
   const brandLabel = settings.gift_card_brands.find((b) => b.key === brand)?.label ?? "";
-  const payLabel = quoteOnly ? "견적 요청하기" : method === "bank_transfer" ? "계좌이체 결제" : "상품권으로 결제";
-  const payDisabled = pending || !calc || !calc.ok || (method === "gift_card" && !quoteOnly && (shortage > 0 || applied.length === 0));
+  const bankTitle = settings.test_deposit ? "가상계좌 입금" : "계좌이체";
+  const payLabel = quoteOnly ? "견적 요청하기" : method === "gift_card" ? "상품권으로 결제" : settings.test_deposit ? "가상계좌 발급하기" : "입금 계좌 확인하기";
   const methodDisabled = (m: Method) => (m === "bank_transfer" ? !settings.bank_transfer_enabled : !settings.gift_card_enabled);
+  const payDisabled = pending || !calc || !calc.ok || (!quoteOnly && (methodDisabled(method) || (method === "gift_card" && (shortage > 0 || applied.length === 0))));
 
   return (
     <div className="mx-auto max-w-[1200px] space-y-6 pb-10">
@@ -231,7 +236,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       />
 
       {flash && (
-        <div className={cn("flex items-start gap-2 rounded-xl border px-4 py-3 text-sm", flash.ok ? "border-green-500/30 bg-green-50 text-green-700" : "border-red-500/30 bg-red-50 text-red-700")} role="status">
+        <div className={cn("fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-md items-start gap-2 rounded-2xl border px-4 py-3 text-sm shadow-lg sm:bottom-6", flash.ok ? "border-green-500/30 bg-green-50 text-green-700" : "border-red-500/30 bg-red-50 text-red-700")} role="status">
           {flash.ok ? <Ico.CheckCircle size={18} className="mt-px shrink-0" /> : <Ico.Alert size={18} className="mt-px shrink-0" />}
           <span className="flex-1">{flash.text}</span>
           <button type="button" onClick={() => setFlash(null)} className="opacity-60 hover:opacity-100" aria-label="닫기">
@@ -241,11 +246,11 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       )}
 
       {/* 결제 방법 탭 */}
-      <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200">
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-gray-200 bg-white p-1.5" role="group" aria-label="결제 방법">
         {(
           [
-            { key: "bank_transfer", title: "계좌이체 결제", desc: "계좌로 입금하여 결제", icon: Ico.Card },
-            { key: "gift_card", title: "상품권 결제", desc: "상품권을 구매하거나 코드를 등록하여 결제", icon: Ico.Gift },
+            { key: "bank_transfer", title: bankTitle, desc: settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌에 입금 후 관리자가 확인합니다.", icon: Ico.Bank },
+            { key: "gift_card", title: "상품권 결제", desc: "상품권 구매 또는 보유 PIN 등록", icon: Ico.Gift },
           ] as const
         ).map((t) => {
           const active = method === t.key;
@@ -258,13 +263,13 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               disabled={disabled}
               onClick={() => setMethod(t.key)}
               className={cn(
-                "flex flex-col items-center gap-1 px-2 py-4 transition sm:flex-row sm:gap-4 sm:px-5 sm:text-left",
-                active ? "bg-accent-50 text-accent-700 ring-1 ring-inset ring-accent-200" : "bg-white text-gray-700 hover:bg-gray-50",
+                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-3 transition sm:flex-row sm:justify-start sm:gap-4 sm:px-5 sm:text-left",
+                active ? "bg-accent-50 text-accent-700 ring-2 ring-inset ring-accent-400" : "bg-white text-gray-600 hover:bg-gray-50",
                 disabled && "cursor-not-allowed opacity-40"
               )}
               aria-pressed={active}
             >
-              <I size={30} className={active ? "text-accent-600" : "text-gray-800"} />
+              <I size={23} className={active ? "text-accent-600" : "text-gray-500"} />
               <span>
                 <span className="block text-sm font-extrabold sm:text-lg">{t.title}</span>
                 <span className={cn(disabled ? "block text-xs" : "sr-only text-sm sm:not-sr-only", active ? "text-black/60" : "text-gray-500")}>{disabled ? "현재 이용할 수 없습니다" : t.desc}</span>
@@ -375,22 +380,22 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         </section>
 
         {/* 우측: 결제 수단별 */}
-        <section className="space-y-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <section className="min-w-0 space-y-6 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {method === "bank_transfer" ? (
             <>
               <div>
-                <StepHeader n={2} title="입금 정보" desc="회원 전용 고정식 가상계좌로 입금하면 자동으로 확인됩니다." />
-                <div className="ws-card space-y-4 border border-gray-200 bg-white p-5">
+                <StepHeader n={2} title={bankTitle} desc={settings.test_deposit ? "테스트 전용 계좌입니다. 실제로 송금하지 마세요." : "입금 신청 후 안내되는 회사 계좌로 결제해 주세요."} />
+                <div className="ws-card space-y-4 border border-gray-200 bg-white p-4 sm:p-5">
                   {data.virtualAccount ? (
-                    <div className="rounded-xl bg-gray-50 p-4">
-                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                    <div className="rounded-xl bg-accent-50 p-4">
+                      <div className="flex items-center gap-2 text-sm font-bold text-accent-700">
                         <Ico.Bank size={14} />
-                        내 전용 가상계좌
+                        {settings.test_deposit ? "테스트 가상계좌" : "내 전용 가상계좌"}
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <span className="text-sm font-bold text-gray-600">{data.virtualAccount.bank_name}</span>
-                        <span className="font-mono text-xl font-black tracking-wide text-gray-900">{data.virtualAccount.account_no}</span>
-                        <CopyButton text={data.virtualAccount.account_no.replace(/-/g, "")} label="계좌 복사" />
+                        <span className="break-all font-mono text-lg font-black text-gray-900">{data.virtualAccount.account_no}</span>
+                        {!settings.test_deposit && <CopyButton text={data.virtualAccount.account_no.replace(/-/g, "")} label="계좌 복사" />}
                       </div>
                       <div className="mt-1 text-xs text-gray-500">예금주 {data.virtualAccount.account_holder}</div>
                     </div>
@@ -398,10 +403,11 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     <div className="rounded-xl border border-dashed border-gray-200 p-4 text-sm text-gray-500">
                       <div className="flex items-center gap-2 font-semibold text-gray-800">
                         <Ico.Bank size={16} />
-                        가상계좌 미발급
+                        {settings.test_deposit ? "테스트 가상계좌 발급" : "회사 입금 계좌"}
                       </div>
                       <p className="mt-1 text-[13px]">
-                        첫 계좌이체 결제 신청 시 회원 전용 고정식 가상계좌가 발급됩니다. ({settings.virtual_account_bank} · 예금주 {settings.account_holder})
+                        {settings.test_deposit ? "처음 신청할 때 회원 전용 계좌가 발급됩니다." : "신청이 완료되면 계좌번호를 확인할 수 있습니다."}
+                        <span className="mt-1 block">{settings.virtual_account_bank} · 예금주 {settings.account_holder}</span>
                       </p>
                     </div>
                   )}
@@ -411,7 +417,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     <input
                       value={depositor}
                       onChange={(e) => setDepositor(e.target.value.slice(0, 20))}
-                      placeholder="실제 입금하실 분의 이름"
+                      placeholder="입금자 이름"
                       className="h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none"
                     />
                   </label>
@@ -431,7 +437,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                           type="button"
                           onClick={() => setReceiptType(k)}
                           className={cn(
-                            "h-10 rounded-xl border text-sm font-semibold transition",
+                            "min-h-11 rounded-xl border text-[13px] font-semibold transition",
                             receiptType === k ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-600 hover:border-gray-200"
                           )}
                         >
@@ -466,13 +472,16 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               </div>
 
               <div>
-                <StepHeader n={3} title="입금 안내" desc="결제 신청 후 아래 기준에 따라 처리됩니다." />
+                <StepHeader n={3} title="입금 안내" />
                 <InfoList
-                  items={[
-                    <>결제 신청 후 <b className="text-gray-800">{settings.deposit_deadline_hours}시간 이내</b>에 결제 금액과 동일한 금액을 입금해주세요.</>,
-                    "입금 기한이 지나면 주문은 자동으로 만료되며, 다시 신청해야 합니다.",
-                    "입금이 확인되면 결제 완료로 변경되고 서비스가 진행됩니다.",
-                    "가상계좌는 셀러브리티 서비스 이용대금 납부 전용이며, 그 외 목적의 입금은 제한됩니다.",
+                  tone={settings.test_deposit ? "amber" : "default"}
+                  items={settings.test_deposit ? [
+                    "실제 송금은 필요하지 않습니다. 관리자가 테스트 입금을 확인하면 결제가 완료됩니다.",
+                    `주문은 신청 후 ${settings.deposit_deadline_hours}시간 동안 유효합니다. 결제 내역에서 상태를 확인하세요.`,
+                  ] : [
+                    <>신청 후 <b className="text-gray-800">{settings.deposit_deadline_hours}시간 이내</b>에 결제 금액과 동일한 금액을 입금해 주세요.</>,
+                    "관리자가 입금을 확인하면 결제가 완료됩니다. 기한이 지나면 주문은 자동으로 만료됩니다.",
+                    `입금 계좌는 ${BRAND_NAME} 서비스 이용대금 납부 전용입니다.`,
                   ]}
                 />
               </div>
@@ -480,111 +489,111 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           ) : (
             <>
               <div>
-                <StepHeader n={2} title="상품권 구매" desc="구매하실 상품권 종류와 금액을 선택하세요." />
-                <div className="ws-card space-y-4 border border-gray-200 bg-white p-5">
-                  <div>
-                    <span className="mb-1.5 block text-sm font-semibold text-gray-800">상품권 종류 선택</span>
-                    <div className="relative flex h-12 items-center rounded-xl border border-gray-200 bg-gray-50">
-                      <span className="flex h-full w-12 items-center justify-center border-r border-gray-200 text-gray-600">
-                        <Ico.Gift size={20} />
-                      </span>
-                      <select
-                        value={brand}
-                        onChange={(e) => setBrand(e.target.value)}
-                        className="h-full flex-1 appearance-none bg-transparent px-3 pr-10 text-sm font-semibold text-gray-900 focus:outline-none [&>option]:bg-white"
+                <StepHeader n={2} title="상품권 결제" desc="상품권을 새로 구매하거나 보유한 PIN을 등록하세요." />
+                <div className="ws-card space-y-5 border border-gray-200 bg-white p-4 sm:p-5">
+                  <div role="group" aria-label="상품권 이용 방법" className="grid grid-cols-2 gap-2">
+                    {([
+                      { key: "buy", title: "상품권 구매", note: settings.gift_card_purchase_enabled ? "테스트 구매" : "구매 준비 중", icon: Ico.Cart },
+                      { key: "owned", title: "보유 상품권", note: "PIN 등록", icon: Ico.Gift },
+                    ] as const).map(({ key, title, note, icon: Icon }) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setGiftMode(key)}
+                        aria-pressed={giftMode === key}
+                        className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-gray-200 px-1 text-gray-700 transition hover:border-accent-200 aria-pressed:border-accent-400 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 aria-pressed:ring-1 aria-pressed:ring-accent-400"
                       >
-                        {settings.gift_card_brands.map((b) => (
-                          <option key={b.key} value={b.key}>
-                            {b.label}
-                          </option>
+                        <Icon size={20} />
+                        <span className="text-sm font-extrabold">{title}</span>
+                        <span className="text-xs">{note}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <GiftBrandPicker brands={settings.gift_card_brands} selected={brand} onChange={setBrand} />
+                  {giftMode === "buy" ? (
+                    <div className="space-y-3">
+                      <h3 className="text-sm font-bold text-gray-900">상품권 구매 금액</h3>
+                      <div className="grid grid-cols-2 gap-2">
+                        {settings.gift_card_purchase_amounts.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            aria-pressed={buyAmount === a}
+                            onClick={() => setBuyAmount(a)}
+                            className="min-h-11 rounded-full border border-gray-200 bg-white px-1 text-[13px] font-bold text-gray-700 transition hover:border-accent-300 aria-pressed:border-accent-400 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 last:odd:col-span-2"
+                          >
+                            {won(a)}
+                          </button>
                         ))}
-                      </select>
-                      <Ico.Chevron size={18} className="pointer-events-none absolute right-3 text-gray-500" />
+                      </div>
+                      <div className="rounded-xl bg-gray-50 px-4 py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-semibold text-gray-700">총 구매 금액</span>
+                          <button type="button" onClick={() => setBuyAmount(0)} disabled={!buyAmount} className="min-h-10 px-1 text-[13px] font-medium text-gray-600 hover:text-accent-700 disabled:opacity-50">초기화</button>
+                        </div>
+                        <div className="text-right text-2xl font-black text-gray-900" aria-live="polite">{won(buyAmount)}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setBuyConfirm(true)}
+                        disabled={!brandLabel || !buyAmount || pending || !settings.gift_card_purchase_enabled}
+                        className="brand-primary flex h-12 w-full items-center justify-center gap-2 text-base disabled:opacity-40"
+                      >
+                        <Ico.Cart size={18} />
+                        {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
+                      </button>
+                      <p className="text-[13px] leading-relaxed text-gray-600">
+                        {settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "보유 상품권에서 발급받은 PIN을 등록해 주세요."}
+                      </p>
                     </div>
-                  </div>
-                  <div>
-                    <span className="mb-1.5 block text-sm font-semibold text-gray-800">구매 금액 선택</span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {settings.gift_card_purchase_amounts.map((a) => (
-                        <button
-                          key={a}
-                          type="button"
-                          onClick={() => setBuyAmount(a)}
-                          className={cn(
-                            "h-11 rounded-xl border text-sm font-bold transition",
-                            buyAmount === a ? "border-accent-400 bg-accent-50 text-accent-700" : "border-gray-200 text-gray-600 hover:border-gray-200"
-                          )}
-                        >
-                          {won(a)}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setBuyConfirm(true)}
-                    disabled={!brand || !buyAmount || pending || !settings.gift_card_purchase_enabled}
-                    className="flex h-12 w-full items-center justify-center gap-2 brand-primary text-base transition disabled:opacity-40"
-                  >
-                    <Ico.Cart size={20} />
-                    {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
-                  </button>
+                  ) : (
+                    <form className="space-y-3" onSubmit={(e) => {
+                      e.preventDefault();
+                      if (brandLabel && pin.length === 19 && !pending) applyPin();
+                    }}>
+                      <label className="block text-sm font-bold text-gray-900">
+                        <span className="mb-2 block">보유 상품권 PIN 번호</span>
+                        <input
+                          value={pin}
+                          onChange={(e) => setPin(formatPinInput(e.target.value))}
+                          aria-label="상품권 PIN 번호"
+                          placeholder="XXXX-XXXX-XXXX-XXXX"
+                          className="h-12 w-full min-w-0 rounded-xl border border-gray-200 bg-gray-50 px-3 font-mono text-base font-medium text-gray-900 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </label>
+                      <p className="text-[13px] leading-relaxed text-gray-600">{BRAND_NAME}에서 발급한 영문·숫자 16자리를 입력하세요. 서비스 결제 시 결제 금액만큼 차감됩니다.</p>
+                      <button type="submit" disabled={!brandLabel || pin.length < 19 || pending} className="brand-primary h-12 w-full text-base disabled:opacity-40">
+                        {busy === "pin" ? "확인 중..." : "PIN 등록하고 적용하기"}
+                      </button>
+                    </form>
+                  )}
                 </div>
               </div>
 
               <div>
-                <StepHeader n={3} title="상품권 사용하기" desc="보유하고 있는 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요." />
-                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <input
-                    value={pin}
-                    onChange={(e) => setPin(formatPinInput(e.target.value))}
-                    onKeyDown={(e) => e.key === "Enter" && pin.length >= 19 && applyPin()}
-                    aria-label="상품권 PIN 번호"
-                    placeholder="XXXX-XXXX-XXXX-XXXX"
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 font-mono text-sm tracking-wide text-gray-900 placeholder:font-sans placeholder:tracking-normal placeholder:text-gray-500 focus:border-accent-400/60 focus:outline-none"
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                  <button
-                    type="button"
-                    onClick={applyPin}
-                    disabled={pin.length < 19 || pending}
-                    className="h-12 shrink-0 brand-primary px-5 text-sm transition disabled:opacity-40"
-                  >
-                    {busy === "pin" ? "확인 중..." : "상품권 사용하기"}
-                  </button>
-                </div>
-                <div className="mt-3">
-                  <InfoList
-                    items={[
-                      "상품권 PIN 번호는 대소문자를 구분하지 않습니다.",
-                      "사용 가능한 상품권만 결제가 이루어집니다.",
-                      "사용 완료된 상품권은 재사용이 불가능합니다.",
-                      "결제 후 남은 잔액은 상품권에 보관되어 다음 결제에 사용할 수 있습니다.",
-                    ]}
-                  />
-                </div>
+                <StepHeader n={3} title="사용할 상품권" desc="여러 장을 함께 사용할 수 있습니다. 남은 잔액은 다음 결제에 사용할 수 있어요." />
 
                 {/* 적용 현황 */}
-                <div className="mt-4 space-y-3 rounded-2xl border border-gray-200 bg-gray-100 p-4">
+                <div className="mt-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-bold text-gray-800">적용 상품권</span>
                     <span className="text-xs text-gray-500">{applied.length}장</span>
                   </div>
                   {applied.length === 0 ? (
-                    <p className="text-[13px] text-gray-500">PIN 번호를 입력하거나 아래 보유 상품권을 적용하세요.</p>
+                    <p className="text-[13px] text-gray-500">{ownedUsable.length ? "아래 보유 상품권을 눌러 적용하세요." : "상품권을 구매하거나 보유 PIN을 등록해 주세요."}</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {applied.map((c) => (
-                        <li key={c.id} className="flex items-center gap-3 rounded-lg bg-gray-50 px-3 py-2 text-sm">
-                          <Ico.Gift size={16} className="shrink-0 text-accent-700" />
-                          <span className="min-w-0 flex-1">
+                        <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-xl bg-accent-50 px-3 py-2 text-sm sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+                          <span className="min-w-0">
                             <span className="block font-semibold text-gray-900">{c.brand_label}</span>
                             <span className="block font-mono text-[11px] text-gray-500">{c.pin_masked}</span>
                           </span>
-                          <span className="text-right font-bold text-gray-900">{won(c.balance)}</span>
-                          <button type="button" onClick={() => setApplied((p) => p.filter((x) => x.id !== c.id))} className="rounded p-1 text-gray-500 hover:bg-accent-50 hover:text-accent-700" aria-label="적용 해제">
-                            <Ico.X size={14} />
+                          <span className="font-bold text-gray-900 sm:text-right">{won(c.balance)}</span>
+                          <button type="button" onClick={() => setApplied((p) => p.filter((x) => x.id !== c.id))} className="col-start-2 row-span-2 row-start-1 flex size-11 items-center justify-center rounded-full text-gray-500 hover:bg-white hover:text-accent-700 sm:col-start-3 sm:row-span-1" aria-label={`${c.brand_label} ${c.pin_masked.slice(-4)} 적용 해제`}>
+                            <Ico.X size={16} />
                           </button>
                         </li>
                       ))}
@@ -594,16 +603,17 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   {ownedUsable.length > 0 && (
                     <div>
                       <div className="mb-1.5 text-xs text-gray-500">보유 상품권</div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="grid gap-2">
                         {ownedUsable.map((g) => (
                           <button
                             key={g.id}
                             type="button"
                             onClick={() => setApplied((p) => [...p, { id: g.id, brand: g.brand, brand_label: g.brand_label, balance: g.balance, face_value: g.face_value, pin_masked: g.pin_masked }])}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs text-gray-600 hover:border-accent-400/60 hover:text-accent-700"
+                            className="flex min-h-12 flex-wrap items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-left text-[13px] font-semibold text-gray-700 hover:border-accent-400 hover:text-accent-700"
                           >
-                            <Ico.Plus size={12} />
-                            {g.brand_label} {won(g.balance)}
+                            <Ico.Plus size={16} className="text-accent-700" />
+                            <span>{g.brand_label} <span className="font-mono text-xs text-gray-500">···· {g.pin_masked.slice(-4)}</span></span>
+                            <span className="ml-auto text-gray-900">{won(g.balance)}</span>
                           </button>
                         ))}
                       </div>
@@ -632,14 +642,15 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
         {/* 합계 + 결제 버튼 */}
         <div className="ws-card flex flex-wrap items-center justify-between gap-3 self-start border border-accent-200 bg-accent-50 px-5 py-4 xl:col-start-1 xl:row-start-2">
-          <div className="text-sm text-gray-500">
+          <div className="text-sm text-gray-600" aria-live="polite">
             {calc && calc.ok ? (
               <>
                 선택 {calc.items.length}건
                 {calc.quotes.length > 0 && <span className="text-blue-700"> (견적 요청 {calc.quotes.length}건)</span>}
+                <button type="button" className="ml-3 min-h-10 text-xs font-medium underline underline-offset-2 hover:text-accent-700" disabled={pending} onClick={() => setSelected({})}>선택 초기화</button>
                 <div className="mt-0.5 text-xl font-black text-gray-900">
                   {won(total)}
-                  <span className="ml-1 text-xs font-medium text-gray-500">결제 금액</span>
+                  <span className="ml-1 text-xs font-medium text-gray-600">총 결제 금액</span>
                 </div>
               </>
             ) : calc && !calc.ok ? (
@@ -709,6 +720,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                         <td data-label="결제일시" className="whitespace-nowrap px-4 py-3 text-gray-500">{o.paid_at ?? o.created_at}</td>
                         <td data-label="결제방법" className="px-4 py-3">
                           <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
+                          {o.test_deposit && <Pill tone="yellow">테스트</Pill>}
                         </td>
                         <td data-label="서비스 항목" className="max-w-[220px] truncate px-4 py-3 text-gray-800">
                           {o.items[0]?.service_name}
@@ -785,10 +797,10 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl bg-gray-100 p-4">
               <div className="flex items-center gap-2 font-bold text-gray-900">
-                <Ico.Card size={18} /> 계좌이체 결제
+                <Ico.Bank size={18} /> {bankTitle}
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                회원별로 발급되는 고정식 가상계좌에 결제 금액을 입금하면 자동으로 확인되어 결제가 완료됩니다. 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
+                {settings.test_deposit ? "테스트 계좌에는 실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 완료됩니다." : "신청 후 안내되는 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다."} 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
               </p>
             </div>
             <div className="rounded-xl bg-gray-100 p-4">
@@ -796,7 +808,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <Ico.Gift size={18} /> 상품권 결제
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                상품권을 구매하거나 보유한 상품권의 PIN 번호를 등록해 결제합니다. 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
+                {settings.gift_card_purchase_enabled ? "테스트 상품권을 구매하거나 발급받은 PIN을 등록해 주세요." : "보유한 상품권의 PIN을 등록해 주세요."} 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
               </p>
             </div>
           </div>
@@ -858,16 +870,16 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       <Modal open={!!purchased} onClose={() => setPurchased(null)} title="상품권 구매 완료">
         {purchased && (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-gradient-to-br from-accent-400 to-orange-500 p-5 text-black">
+            <div className="rounded-2xl bg-gradient-to-br from-accent-700 to-accent-800 p-4 text-white sm:p-5">
               <div className="flex items-center justify-between text-sm font-bold">
-                <span>{purchased.brand_label}</span>
+                <span>{purchased.brand_label} · 테스트</span>
                 <Ico.Gift size={20} />
               </div>
               <div className="mt-3 text-2xl font-black">{won(purchased.face_value)}</div>
-              <div className="mt-3 font-mono text-lg font-bold tracking-wider">{purchased.pin}</div>
+              <div className="mt-3 select-all break-all font-mono text-base font-bold sm:text-lg sm:tracking-wider">{purchased.pin}</div>
               {purchased.expires_at && <div className="mt-1 text-xs font-semibold opacity-70">유효기간 {purchased.expires_at.slice(0, 10)}까지</div>}
             </div>
-            <div className="flex items-center justify-between gap-2 text-[13px] text-gray-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-gray-500">
               <span>PIN 번호는 지금만 확인할 수 있습니다. 필요하면 복사해두세요.</span>
               <CopyButton text={purchased.pin} label="PIN 복사" />
             </div>
@@ -881,6 +893,8 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   const p = purchased;
                   setApplied((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, { id: p.id, brand: p.brand, brand_label: p.brand_label, balance: p.balance, face_value: p.face_value, pin_masked: p.pin_masked }]));
                   setPurchased(null);
+                  setGiftMode("owned");
+                  notify(true, "구매한 상품권을 이번 결제에 적용했습니다.");
                 }}
                 className="h-11 brand-primary text-sm"
               >
@@ -907,7 +921,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           <div className="space-y-4">
             <p className="text-sm text-gray-600">
               주문번호 <b className="font-mono text-gray-900">{cancelTarget.order_no}</b>을(를) 취소하시겠습니까?
-              {cancelTarget.method === "bank_transfer" && " 취소 후 입금하시면 자동으로 확인되지 않습니다."}
+              {cancelTarget.method === "bank_transfer" && !cancelTarget.test_deposit && " 취소 후에는 입금하지 마세요."}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setCancelTarget(null)} className="h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-accent-50">
@@ -945,15 +959,16 @@ function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; o
         {awaiting ? <Ico.Clock size={28} /> : <Ico.CheckCircle size={28} />}
       </div>
       <div>
-        <h3 className="text-xl font-black text-gray-900">{awaiting ? "입금을 기다리고 있어요" : isQuote ? "견적 요청이 접수되었어요" : "결제가 완료되었어요"}</h3>
+        <h3 className="text-xl font-black text-gray-900">{s.test_deposit ? "테스트 가상계좌가 발급됐어요" : awaiting ? "입금을 기다리고 있어요" : isQuote ? "견적 요청이 접수되었어요" : "결제가 완료되었어요"}</h3>
         <p className="mt-1 font-mono text-xs text-gray-500">주문번호 {s.order_no}</p>
       </div>
 
       {awaiting && (
         <div className="space-y-2 rounded-xl bg-gray-100 p-4 text-left text-sm">
+          {s.test_deposit && <p className="rounded-xl bg-accent-50 p-3 font-semibold text-accent-700">실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 결제가 완료됩니다.</p>}
           <Row k="입금 금액" v={<span className="text-lg font-black text-accent-700">{won(s.total_amount)}</span>} />
           <Row k="입금 은행" v={s.bank_name} />
-          <Row k="계좌번호" v={<span className="flex items-center gap-2"><span className="font-mono font-bold text-gray-900">{s.account_no}</span>{s.account_no && <CopyButton text={s.account_no.replace(/-/g, "")} />}</span>} />
+          <Row k="계좌번호" v={<span className="flex flex-wrap items-center justify-end gap-2"><span className="break-all font-mono font-bold text-gray-900">{s.account_no}</span>{s.account_no && !s.test_deposit && <CopyButton text={s.account_no.replace(/-/g, "")} />}</span>} />
           <Row k="예금주" v={s.account_holder} />
           <Row k="입금 기한" v={<span className="text-red-700">{s.deposit_deadline ? kstLabel(s.deposit_deadline) : "-"}</span>} />
         </div>
@@ -985,7 +1000,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="shrink-0 text-gray-500">{k}</span>
-      <span className="text-right text-gray-800">{v ?? "-"}</span>
+      <span className="min-w-0 text-right text-gray-800 [overflow-wrap:anywhere]">{v ?? "-"}</span>
     </div>
   );
 }
@@ -1000,6 +1015,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         <span className="font-mono text-gray-600">{o.order_no}</span>
         <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
         <Pill tone={st.tone}>{st.label}</Pill>
+        {o.test_deposit && <Pill tone="yellow">테스트 입금</Pill>}
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -1037,7 +1053,8 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         {o.paid_at && <Row k="결제일시" v={o.paid_at} />}
         {o.virtual_account && (
           <>
-            <Row k="입금 계좌" v={<span className="flex items-center gap-2"><span>{o.virtual_account.bank_name} <span className="font-mono">{o.virtual_account.account_no}</span></span>{o.status === "awaiting_deposit" && <CopyButton text={o.virtual_account.account_no.replace(/-/g, "")} />}</span>} />
+            {o.test_deposit && <p className="font-semibold text-accent-700">테스트 가상계좌입니다. 실제로 송금하지 마세요.</p>}
+            <Row k="입금 계좌" v={<span className="flex flex-wrap items-center justify-end gap-2"><span>{o.virtual_account.bank_name} <span className="font-mono">{o.virtual_account.account_no}</span></span>{o.status === "awaiting_deposit" && !o.test_deposit && <CopyButton text={o.virtual_account.account_no.replace(/-/g, "")} />}</span>} />
             <Row k="예금주" v={o.virtual_account.account_holder} />
             <Row k="입금자명" v={o.depositor_name} />
             {o.deposit_deadline && <Row k="입금 기한" v={o.deposit_deadline} />}

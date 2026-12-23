@@ -1,4 +1,5 @@
 import { mockAllowed } from "@/lib/payment/provider";
+import { getVirtualAccountProvider } from "@/lib/payment/virtual-account-provider";
 import type { Metadata } from "next";
 import { requirePartner } from "@/lib/auth";
 import { getDb, tx } from "@/lib/db";
@@ -10,6 +11,7 @@ import {
   expireOverdueOrders,
   getServicePaymentSettings,
   isGiftCardUsable,
+  isTestDeposit,
 } from "@/lib/service-payment/core";
 import { ServicePaymentClient } from "./_client";
 import type { ServicePaymentPageData } from "./_types";
@@ -43,7 +45,10 @@ export default async function CreatorServicePaymentPage() {
   }
 
   const settings = getServicePaymentSettings(db);
-  const va = activeVirtualAccount(db, user.id);
+  const provider = getVirtualAccountProvider().name;
+  const testDeposit = provider === "mock" && mockAllowed();
+  // 회사 계좌는 신청 시점의 최신 설정을 사용하므로 이전 주문 계좌를 미리 보여주지 않는다.
+  const va = provider === "mock" && !testDeposit ? null : activeVirtualAccount(db, user.id, provider);
 
   const orders = db.service_orders
     .filter((o) => o.user_id === user.id)
@@ -58,6 +63,7 @@ export default async function CreatorServicePaymentPage() {
       created_at: kst(o.created_at)!,
       paid_at: kst(o.paid_at),
       deposit_deadline: kst(o.deposit_deadline),
+      test_deposit: isTestDeposit(db, o),
       virtual_account: o.virtual_account,
       depositor_name: o.depositor_name,
       cash_receipt: o.cash_receipt,
@@ -89,6 +95,7 @@ export default async function CreatorServicePaymentPage() {
     userName: user.name || displayName(user),
     settings: {
       bank_transfer_enabled: settings.bank_transfer_enabled,
+      test_deposit: testDeposit,
       gift_card_enabled: settings.gift_card_enabled,
       virtual_account_bank: settings.virtual_account_bank,
       account_holder: settings.account_holder,

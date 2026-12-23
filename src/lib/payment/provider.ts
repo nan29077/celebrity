@@ -20,10 +20,17 @@ export function paymentMode(): PaymentMode {
   if (process.env.CELEBRITY_PAYMENT_PROVIDER === "toss") {
     return process.env.CELEBRITY_TOSS_CLIENT_KEY && process.env.CELEBRITY_TOSS_SECRET_KEY ? "toss" : "manual";
   }
+  if (process.env.CELEBRITY_PAYMENT_PROVIDER && process.env.CELEBRITY_PAYMENT_PROVIDER !== "mock") return "manual";
   return mockAllowed() ? "mock" : "manual";
 }
 
-/** 이용대금과 상품권 결제는 전용 화면에서 처리한다. 나머지만 결제 화면과 입금 확인으로 끝낼 수 있다. */
+/** 구매자의 모의 충전은 운영 서버의 테스트 결제 허용 설정과 무관하게 개발 서버에서만 제공한다. */
+export function pointChargePreview(): boolean {
+  return process.env.NODE_ENV === "development" && paymentMode() === "mock";
+}
+
+/** 전용 결제는 일반 결제창, 토스 승인, 관리자 수동 입금 확인으로 완료할 수 없다. */
 export function hasCheckout(payment: Payment): boolean {
+  if (payment.payment_type === "point_charge" && payment.metadata_json.charge_method) return false;
   return payment.payment_type !== "service_fee" && payment.payment_type !== "gift_card_purchase";
 }

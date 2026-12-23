@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { displayName } from "@/lib/schema";
 import { giftCardBrandLabel } from "@/lib/service-payment/catalog";
-import { ensureServicePaymentCollections, getServicePaymentSettings } from "@/lib/service-payment/core";
+import { ensureServicePaymentCollections, getServicePaymentSettings, isTestDeposit } from "@/lib/service-payment/core";
 import { AdminServicePaymentsClient, type AdminCardRow, type AdminOrderRow } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +40,7 @@ export default async function AdminServicePaymentsPage(props: { searchParams?: P
       created_at: kst(o.created_at)!,
       paid_at: kst(o.paid_at),
       deposit_deadline: kst(o.deposit_deadline),
+      test_deposit: isTestDeposit(db, o),
       account: o.virtual_account ? `${o.virtual_account.bank_name} ${o.virtual_account.account_no}` : null,
       depositor_name: o.depositor_name,
       deposited_amount: o.deposited_amount,

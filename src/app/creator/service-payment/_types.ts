@@ -12,6 +12,7 @@ export interface OrderView {
   created_at: string; // "YYYY-MM-DD HH:mm" (KST)
   paid_at: string | null;
   deposit_deadline: string | null;
+  test_deposit: boolean;
   virtual_account: { bank_name: string; account_no: string; account_holder: string } | null;
   depositor_name: string | null;
   cash_receipt: { type: string; identifier: string | null } | null;
@@ -39,6 +40,7 @@ export interface ServicePaymentPageData {
   userName: string;
   settings: {
     bank_transfer_enabled: boolean;
+    test_deposit: boolean;
     gift_card_enabled: boolean;
     virtual_account_bank: string;
     account_holder: string;

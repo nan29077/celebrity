@@ -11,6 +11,7 @@ import { mockAllowed } from "../payment/provider";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
 import { getGiftCardProvider } from "../payment/gift-card-provider";
 import {
+  GIFT_CARD_BRANDS,
   computeServiceItems,
   formatPin,
   giftCardBrandLabel,
@@ -122,7 +123,8 @@ function companyAccount(user: Profile, settings: ServicePaymentSettings): UserVi
   return tx((db) => {
     ensureServicePaymentCollections(db);
     const existing = activeVirtualAccount(db, user.id);
-    if (existing) return Object.assign(existing, account, { provider: "manual", provider_ref: null });
+    if (existing?.provider === "manual") return Object.assign(existing, account);
+    if (existing) existing.status = "closed";
     const va: UserVirtualAccount = { id: genId(), user_id: user.id, ...account, provider: "manual", provider_ref: null, status: "active", created_at: now() };
     db.user_virtual_accounts.push(va);
     return va;
@@ -130,10 +132,10 @@ function companyAccount(user: Profile, settings: ServicePaymentSettings): UserVi
 }
 
 async function ensureVirtualAccount(user: Profile, settings: ServicePaymentSettings): Promise<UserVirtualAccount | null> {
-  const existing = activeVirtualAccount(snapshot(), user.id);
   const provider = getVirtualAccountProvider();
   // 모의 가상계좌는 실제로 없는 번호다. 운영에서는 관리자가 등록한 회사 계좌로 안내한다.
   if (provider.name === "mock" && !mockAllowed()) return companyAccount(user, settings);
+  const existing = activeVirtualAccount(snapshot(), user.id, provider.name);
   if (existing) return existing;
   const issued = await provider.issueFixedAccount({
     userId: user.id,
@@ -144,7 +146,8 @@ async function ensureVirtualAccount(user: Profile, settings: ServicePaymentSetti
   return tx((db) => {
     ensureServicePaymentCollections(db);
     const again = activeVirtualAccount(db, user.id);
-    if (again) return again;
+    if (again?.provider === provider.name) return again;
+    if (again) again.status = "closed";
     const va: UserVirtualAccount = {
       id: genId(),
       user_id: user.id,
@@ -169,6 +172,7 @@ export interface OrderSummary {
   bank_name?: string;
   account_no?: string;
   account_holder?: string;
+  test_deposit?: boolean;
   deposit_deadline?: string | null;
   quote_order_no?: string | null;
   gift_card_usages?: { brand: string; pin_masked: string; amount: number }[];
@@ -241,8 +245,7 @@ export async function createBankTransferOrderAction(input: {
   if (!va) return { ok: false, message: "입금 계좌를 준비하고 있습니다. 관리자에게 문의해 주세요." };
   const orderNo = genOrderNo();
   const deadline = new Date(Date.now() + settings.deposit_deadline_hours * 3600 * 1000).toISOString();
-  const vaProvider = getVirtualAccountProvider();
-  const reg = await vaProvider.registerDepositRequest({
+  const reg = va.provider === "manual" ? { providerTxId: null } : await getVirtualAccountProvider().registerDepositRequest({
     orderNo,
     amount: calc.total,
     accountNo: va.account_no,
@@ -258,7 +261,7 @@ export async function createBankTransferOrderAction(input: {
       type: "service_fee",
       amount: calc.total,
       status: "pending",
-      provider: `va:${vaProvider.name}`,
+      provider: `va:${va.provider}`,
       providerPaymentId: reg.providerTxId,
       metadata: { order_no: orderNo, method: "bank_transfer" },
     });
@@ -269,7 +272,7 @@ export async function createBankTransferOrderAction(input: {
       items: calc.payable,
       total_amount: calc.total,
       status: "awaiting_deposit",
-      provider: vaProvider.name,
+      provider: va.provider,
       provider_tx_id: reg.providerTxId,
       payment_id: pay.id,
       virtual_account: { bank_name: va.bank_name, account_no: va.account_no, account_holder: va.account_holder },
@@ -288,7 +291,7 @@ export async function createBankTransferOrderAction(input: {
   revalidateAll();
   return {
     ok: true,
-    message: "결제 신청이 완료되었습니다. 입금 기한 내에 아래 계좌로 입금해주세요.",
+    message: va.provider === "mock" ? "테스트 신청이 완료되었습니다. 실제로 송금하지 마세요." : "결제 신청이 완료되었습니다. 입금 기한 내에 아래 계좌로 입금해주세요.",
     data: {
       order_no: result.order.order_no,
       total_amount: result.order.total_amount,
@@ -296,6 +299,7 @@ export async function createBankTransferOrderAction(input: {
       bank_name: va.bank_name,
       account_no: va.account_no,
       account_holder: va.account_holder,
+      test_deposit: va.provider === "mock",
       deposit_deadline: deadline,
       quote_order_no: result.quote?.order_no ?? null,
     },
@@ -325,7 +329,7 @@ function recordPinFailure(userId: string, pin: string) {
   tx((db) => audit(db, { actorId: userId, action: "gift_card_pin_failed", after: { pin_masked: maskPin(pin) } }));
 }
 
-export async function verifyGiftCardPinAction(pin: string): Promise<ServicePaymentResult<GiftCardView>> {
+export async function verifyGiftCardPinAction(pin: string, brand?: string): Promise<ServicePaymentResult<GiftCardView>> {
   const user = await currentPayer();
   if (!user) return { ok: false, message: "결제 권한이 없습니다. 다시 로그인해주세요." };
   const db0 = snapshot();
@@ -347,6 +351,9 @@ export async function verifyGiftCardPinAction(pin: string): Promise<ServicePayme
     if (!inq.found || !inq.brand || !inq.balance) {
       recordPinFailure(user.id, pin);
       return { ok: false, message: "유효하지 않은 상품권 PIN 번호입니다." };
+    }
+    if (!settings.gift_card_brands.includes(inq.brand) || (brand && inq.brand !== brand)) {
+      return { ok: false, message: "상품권 종류와 PIN 번호를 다시 확인해 주세요." };
     }
     card = tx((db) => {
       ensureServicePaymentCollections(db);
@@ -384,6 +391,7 @@ export async function verifyGiftCardPinAction(pin: string): Promise<ServicePayme
   if (!settings.gift_card_brands.includes(card.brand)) {
     return { ok: false, message: `${giftCardBrandLabel(card.brand)}은(는) 현재 사용할 수 없는 상품권입니다.` };
   }
+  if (brand && card.brand !== brand) return { ok: false, message: "선택한 상품권 종류와 PIN 번호가 일치하지 않습니다." };
   if (!isGiftCardUsable(card)) {
     const reason = card.status === "void" ? "사용이 중지된 상품권입니다." : card.status === "expired" || (card.expires_at && new Date(card.expires_at) < new Date()) ? "유효기간이 만료된 상품권입니다." : "이미 사용 완료된 상품권입니다.";
     return { ok: false, message: reason };
@@ -625,7 +633,7 @@ export async function cancelMyServiceOrderAction(orderId: string): Promise<Servi
   if (!user) return { ok: false, message: "권한이 없습니다." };
   const order0 = snapshot().service_orders.find((o) => o.id === orderId);
   if (!order0 || order0.user_id !== user.id) return { ok: false, message: "주문을 찾을 수 없습니다." };
-  if (order0.method === "bank_transfer" && order0.status === "awaiting_deposit") {
+  if (order0.method === "bank_transfer" && order0.status === "awaiting_deposit" && order0.provider !== "manual") {
     await getVirtualAccountProvider().cancelDepositRequest({ orderNo: order0.order_no, providerTxId: order0.provider_tx_id });
   }
   const r = tx((db) => {
@@ -659,7 +667,7 @@ export async function adminCancelServiceOrderAction(orderId: string, reason: str
   const admin = await currentAdmin();
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const o0 = snapshot().service_orders.find((x) => x.id === orderId);
-  if (o0?.method === "bank_transfer" && o0.status === "awaiting_deposit") {
+  if (o0?.method === "bank_transfer" && o0.status === "awaiting_deposit" && o0.provider !== "manual") {
     await getVirtualAccountProvider().cancelDepositRequest({ orderNo: o0.order_no, providerTxId: o0.provider_tx_id });
   }
   const r = tx((db) => {
@@ -703,8 +711,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
   const va = await ensureVirtualAccount(owner, settings);
   if (!va) return { ok: false, message: "결제 설정에서 입금받을 회사 계좌번호를 먼저 등록해 주세요." };
   const deadline = new Date(Date.now() + settings.deposit_deadline_hours * 3600 * 1000).toISOString();
-  const vaProvider = getVirtualAccountProvider();
-  const reg = await vaProvider.registerDepositRequest({ orderNo: o0.order_no, amount: amt, accountNo: va.account_no, dueDate: deadline, customerName: owner.name });
+  const reg = va.provider === "manual" ? { providerTxId: null } : await getVirtualAccountProvider().registerDepositRequest({ orderNo: o0.order_no, amount: amt, accountNo: va.account_no, dueDate: deadline, customerName: owner.name });
 
   const r = tx((db) => {
     const o = db.service_orders.find((x) => x.id === orderId);
@@ -714,7 +721,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
       type: "service_fee",
       amount: amt,
       status: "pending",
-      provider: `va:${vaProvider.name}`,
+      provider: `va:${va.provider}`,
       providerPaymentId: reg.providerTxId,
       metadata: { order_no: o.order_no, order_id: o.id, method: "bank_transfer", quoted: true },
     });
@@ -722,7 +729,7 @@ export async function adminQuoteServiceOrderAction(orderId: string, amount: numb
     o.total_amount = amt;
     o.status = "awaiting_deposit";
     o.payment_id = pay.id;
-    o.provider = vaProvider.name;
+    o.provider = va.provider;
     o.provider_tx_id = reg.providerTxId;
     o.virtual_account = { bank_name: va.bank_name, account_no: va.account_no, account_holder: va.account_holder };
     o.depositor_name = displayName(owner);
@@ -742,7 +749,10 @@ export async function adminIssueGiftCardsAction(input: { brand: string; amount: 
   if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
   const amount = Math.floor(Number(input.amount));
   const count = Math.floor(Number(input.count));
-  if (!giftCardBrandLabel(input.brand) || !input.brand) return { ok: false, message: "상품권 종류를 선택하세요." };
+  const settings = getServicePaymentSettings(snapshot());
+  if (!GIFT_CARD_BRANDS.some((b) => b.key === input.brand) || !settings.gift_card_brands.includes(input.brand)) {
+    return { ok: false, message: "결제 설정에서 사용을 허용한 상품권을 선택하세요." };
+  }
   if (!Number.isFinite(amount) || amount < 1000 || amount > 1_000_000) return { ok: false, message: "금액은 1,000원 ~ 1,000,000원 사이로 입력하세요." };
   if (!Number.isFinite(count) || count < 1 || count > 50) return { ok: false, message: "발행 수량은 1~50장입니다." };
   const provider = getGiftCardProvider();
@@ -816,7 +826,8 @@ export async function adminSaveServicePaymentSettingsAction(input: ServicePaymen
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "입력값을 확인하세요." };
   tx((db) => {
     const before = db.settings.service_payment ?? null;
-    db.settings.service_payment = { ...parsed.data, gift_card_purchase_amounts: Array.from(new Set(parsed.data.gift_card_purchase_amounts)).sort((a, b) => a - b) };
+    const updated = { ...parsed.data, gift_card_catalog_version: 2, gift_card_purchase_amounts: Array.from(new Set(parsed.data.gift_card_purchase_amounts)) };
+    db.settings.service_payment = updated;
     db.settings.updated_at = now();
     db.settings.updated_by = admin.id;
     audit(db, { actorId: admin.id, action: "service_payment_settings_updated", targetTable: "settings", before, after: db.settings.service_payment });

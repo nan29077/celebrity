@@ -1,5 +1,5 @@
 // ===========================================================================
-// 셀러브리티 도메인 타입 정의 (DB 스키마와 1:1 대응)
+// 크레비오 도메인 타입 정의 (DB 스키마와 1:1 대응)
 // 모든 금액은 KRW 정수(원) 단위로 저장한다.
 // ===========================================================================
 
@@ -63,7 +63,7 @@ export interface Profile {
   status: UserStatus;
   avatar_url: string | null;
   subscription_active_until: string | null; // 구독 만료일(ISO). null이면 미구독
-  is_partner?: boolean;               // 셀러브리티 파트너 요금제 결제 완료 여부
+  is_partner?: boolean;               // 파트너 요금제 결제 완료 여부
   created_at: string;
   updated_at: string;
 }
@@ -1296,6 +1296,7 @@ export interface ServicePaymentSettings {
   deposit_account_no: string;       // 회사 입금 계좌. 가상계좌와 온라인 결제가 없을 때 안내한다
   deposit_deadline_hours: number;   // 입금 기한 (시간)
   gift_card_brands: string[];       // 사용 가능 상품권 브랜드 key
+  gift_card_catalog_version?: number; // 저장 당시 기본 상품권 목록 버전
   gift_card_purchase_amounts: number[];
   notice: string | null;            // 결제 이용 안내 추가 문구
 }

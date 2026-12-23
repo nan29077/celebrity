@@ -2,9 +2,11 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import type { ServicePaymentSettings } from "@/lib/schema";
 import {
+  DEFAULT_GIFT_CARD_AMOUNTS,
   GIFT_CARD_BRANDS,
   GIFT_CARD_SOURCE_LABELS,
   GIFT_CARD_STATUS_LABELS,
@@ -36,6 +38,7 @@ export interface AdminOrderRow {
   created_at: string;
   paid_at: string | null;
   deposit_deadline: string | null;
+  test_deposit: boolean;
   account: string | null;
   depositor_name: string | null;
   deposited_amount: number | null;
@@ -103,7 +106,9 @@ export function AdminServicePaymentsClient({
   const [amountInput, setAmountInput] = useState("");
   const [textInput, setTextInput] = useState("");
 
-  const [issue, setIssue] = useState({ brand: GIFT_CARD_BRANDS[0].key, amount: "10000", count: "1" });
+  const issueBrands = GIFT_CARD_BRANDS.filter((b) => settings.gift_card_brands.includes(b.key));
+  const [issue, setIssue] = useState({ brand: "", amount: String(settings.gift_card_purchase_amounts[0] ?? 10000), count: "1" });
+  const issueBrand = issueBrands.find((b) => b.key === issue.brand) ?? issueBrands[0];
   const [issued, setIssued] = useState<{ pin: string; pin_masked: string }[] | null>(null);
   const [voidTarget, setVoidTarget] = useState<AdminCardRow | null>(null);
 
@@ -146,7 +151,8 @@ export function AdminServicePaymentsClient({
 
   const submitIssue = () =>
     start(async () => {
-      const r = await adminIssueGiftCardsAction({ brand: issue.brand, amount: Number(issue.amount), count: Number(issue.count) });
+      if (!issueBrand) return;
+      const r = await adminIssueGiftCardsAction({ brand: issueBrand.key, amount: Number(issue.amount), count: Number(issue.count) });
       notify(r.ok, r.message);
       if (r.ok && r.data) setIssued(r.data);
       router.refresh();
@@ -227,6 +233,7 @@ export function AdminServicePaymentsClient({
                       <span className="font-mono text-sm font-bold text-gray-900">{o.order_no}</span>
                       <Pill tone={o.method === "gift_card" ? "green" : o.method === "quote" ? "purple" : "blue"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
                       <Pill tone={st.tone}>{st.label}</Pill>
+                      {o.test_deposit && <Pill tone="yellow">테스트 입금</Pill>}
                       <span className="text-xs text-gray-500">{o.created_at}</span>
                       <span className="ml-auto text-lg font-black text-gray-900">{o.total_amount ? won(o.total_amount) : "-"}</span>
                     </div>
@@ -276,17 +283,35 @@ export function AdminServicePaymentsClient({
 
       {tab === "cards" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-gray-200 bg-white p-5">
-            <h3 className="font-bold text-gray-900">상품권 발행</h3>
-            <p className="mt-1 text-xs text-gray-500">이벤트 지급·테스트용 상품권을 발행합니다. 발행된 PIN은 발행 직후에만 확인할 수 있습니다.</p>
-            <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_160px_100px_auto]">
-              <select aria-label="상품권 종류" value={issue.brand} onChange={(e) => setIssue({ ...issue, brand: e.target.value })} className={cn(inputCls, "[&>option]:bg-white")}>
-                {GIFT_CARD_BRANDS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
-              </select>
-              <input aria-label="상품권 금액(원)" value={issue.amount} onChange={(e) => setIssue({ ...issue, amount: e.target.value.replace(/\D/g, "") })} placeholder="금액(원)" inputMode="numeric" className={inputCls} />
-              <input aria-label="발행 수량" value={issue.count} onChange={(e) => setIssue({ ...issue, count: e.target.value.replace(/\D/g, "") })} placeholder="수량" inputMode="numeric" className={inputCls} />
-              <button type="button" onClick={submitIssue} disabled={pending} className="brand-primary min-h-11 px-4 text-sm disabled:opacity-40">발행</button>
+          <div className="ws-card space-y-4 border border-gray-200 bg-white p-4 sm:p-5">
+            <div>
+              <h3 className="flex items-center gap-2 font-bold text-gray-900"><Ico.Gift className="text-accent-600" />상품권 발행</h3>
+              <p className="mt-1 text-[13px] text-gray-600">{BRAND_NAME}에서 사용할 PIN을 발행합니다. PIN 원본은 발행 직후 한 번만 표시됩니다.</p>
+              {(!issueBrand || !settings.gift_card_enabled) && <p className="mt-2 text-sm text-accent-700">결제 설정에서 상품권 결제와 사용할 상품권 종류를 선택해 주세요.</p>}
             </div>
+            <fieldset disabled={pending || !issueBrand} className="grid min-w-0 grid-cols-[minmax(0,1fr)_5rem] gap-3 text-sm font-semibold text-gray-700 sm:grid-cols-[minmax(0,1fr)_9rem_5rem_auto]">
+              <label className="col-span-2 min-w-0 sm:col-span-1">
+                <span className="mb-1.5 block">상품권 종류</span>
+                <select aria-label="상품권 종류" value={issueBrand?.key ?? ""} onChange={(e) => setIssue({ ...issue, brand: e.target.value })} className={cn(inputCls, "[&>option]:bg-white")}>
+                  {issueBrands.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
+                </select>
+              </label>
+              <label className="min-w-0">
+                <span className="mb-1.5 block">상품권 금액(원)</span>
+                <input value={issue.amount} onChange={(e) => setIssue({ ...issue, amount: e.target.value.replace(/\D/g, "") })} placeholder="1천~100만원" inputMode="numeric" className={inputCls} />
+              </label>
+              <label className="min-w-0">
+                <span className="mb-1.5 block">발행 수량</span>
+                <input value={issue.count} onChange={(e) => setIssue({ ...issue, count: e.target.value.replace(/\D/g, "") })} placeholder="1~50장" inputMode="numeric" className={inputCls} />
+              </label>
+              <div className="col-span-full grid grid-cols-2 gap-2 sm:row-start-2 sm:flex sm:flex-wrap">
+                {settings.gift_card_purchase_amounts.map((amount) => (
+                  <button key={amount} type="button" aria-pressed={Number(issue.amount) === amount} onClick={() => setIssue({ ...issue, amount: String(amount) })}
+                    className="min-h-11 rounded-full border border-gray-200 px-2 text-[13px] aria-pressed:border-accent-400 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 sm:px-4">{won(amount)}</button>
+                ))}
+              </div>
+              <button type="button" onClick={submitIssue} disabled={pending || !issueBrand} className="brand-primary col-span-full min-h-11 self-end px-5 text-sm disabled:opacity-40 sm:col-span-1 sm:col-start-4 sm:row-start-1">{pending ? "발행 중…" : "발행"}</button>
+            </fieldset>
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
@@ -384,7 +409,7 @@ export function AdminServicePaymentsClient({
             </div>
             <label className="block text-sm">
               <span className="mb-1 block text-gray-600">상품권 구매 금액 (쉼표로 구분)</span>
-              <input value={form.amountsText} onChange={(e) => setForm({ ...form, amountsText: e.target.value })} className={inputCls} placeholder="10000, 50000, 100000, 500000" />
+              <input value={form.amountsText} onChange={(e) => setForm({ ...form, amountsText: e.target.value })} className={inputCls} placeholder={DEFAULT_GIFT_CARD_AMOUNTS.join(", ")} />
             </label>
             <label className="block text-sm">
               <span className="mb-1 block text-gray-600">결제 이용 안내 추가 문구</span>
@@ -418,7 +443,7 @@ export function AdminServicePaymentsClient({
               POST /api/webhooks/service-payment/deposit
               <div className="mt-2"><CopyButton text="/api/webhooks/service-payment/deposit" label="경로 복사" /></div>
             </div>
-            <InfoList items={["토스페이먼츠와 계약한 뒤 서버에 키 두 개를 설정하면 카드 결제가 켜집니다. 방법은 README의 공개 전 설정에 있습니다.", "웹훅은 CELEBRITY_SERVICE_PAYMENT_WEBHOOK_SECRET 설정 시 활성화됩니다."]} />
+            <InfoList items={["토스페이먼츠와 계약한 뒤 서버에 키 두 개를 설정하면 카드 결제가 켜집니다. 방법은 README의 공개 전 설정에 있습니다.", "서버에 서비스 이용대금 웹훅 비밀 키를 등록하면 입금 알림을 받을 수 있습니다."]} />
           </div>
         </div>
       )}
@@ -434,7 +459,7 @@ export function AdminServicePaymentsClient({
             </div>
             {(action.kind === "confirm" || action.kind === "quote") && (
               <label className="block">
-                <span className="mb-1 block text-gray-600">{action.kind === "confirm" ? "실제 입금액 (원)" : "확정 견적 금액 (원)"}</span>
+                <span className="mb-1 block text-gray-600">{action.kind === "confirm" ? action.order.test_deposit ? "테스트 입금액 (원)" : "실제 입금액 (원)" : "확정 견적 금액 (원)"}</span>
                 <input value={amountInput} onChange={(e) => setAmountInput(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className={inputCls} />
               </label>
             )}
@@ -445,8 +470,8 @@ export function AdminServicePaymentsClient({
               </label>
             )}
             {action.kind === "confirm" && <p className="text-xs text-gray-500">입금액이 결제 금액과 다르면 결제 완료되지 않고 메모로 기록됩니다.</p>}
-            {action.kind === "refund" && action.order.method === "bank_transfer" && <p className="text-xs text-accent-700">계좌이체 결제는 상태만 환불로 변경됩니다. 실제 금액은 회원 계좌로 별도 송금해주세요.</p>}
-            {action.kind === "quote" && <p className="text-xs text-gray-500">확정 시 회원 전용 가상계좌로 입금 대기 주문이 생성됩니다.</p>}
+            {action.kind === "refund" && action.order.method === "bank_transfer" && <p className="text-xs text-accent-700">{action.order.test_deposit ? "테스트 입금 건입니다. 실제로 송금하지 마세요." : "계좌이체 결제는 상태만 환불로 변경됩니다. 실제 금액은 회원 계좌로 별도 송금해 주세요."}</p>}
+            {action.kind === "quote" && <p className="text-xs text-gray-500">견적을 확정하면 입금 대기 주문이 생성됩니다.</p>}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setAction(null)} className="h-11 rounded-xl border border-gray-200 font-semibold text-gray-600 hover:bg-accent-50">닫기</button>
               <button type="button" onClick={submitAction} disabled={pending} className={cn("h-11 rounded-xl font-bold disabled:opacity-40", action.kind === "refund" || action.kind === "cancel" ? "bg-red-500 text-white hover:bg-red-600" : "bg-accent-600 text-white hover:bg-accent-700")}>
@@ -461,11 +486,15 @@ export function AdminServicePaymentsClient({
       <Modal open={!!issued} onClose={() => setIssued(null)} title="발행된 상품권 PIN">
         {issued && (
           <div className="space-y-3">
-            <p className="text-xs text-accent-700">이 창을 닫으면 PIN을 다시 확인할 수 없습니다.</p>
-            <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl bg-gray-50 p-3 font-mono text-sm text-gray-900">
-              {issued.map((c) => <li key={c.pin}>{c.pin}</li>)}
+            <p className="font-bold text-gray-900">{issueBrand?.label} · {won(Number(issue.amount))} × {issued.length}장</p>
+            <p className="text-[13px] text-accent-700">이 창을 닫기 전에 PIN을 복사해 두세요. 보유 상품권에서 같은 종류를 선택해 등록할 수 있습니다.</p>
+            <ul className="max-h-72 divide-y divide-gray-200 overflow-y-auto rounded-xl bg-gray-50 px-3 text-gray-900">
+              {issued.map((c) => <li key={c.pin} className="flex flex-wrap items-center justify-between gap-2 py-2"><span className="select-all font-mono text-sm">{c.pin}</span><CopyButton text={c.pin} /></li>)}
             </ul>
-            <CopyButton text={issued.map((c) => c.pin).join("\n")} label="전체 복사" />
+            <div className="flex items-center justify-between gap-3">
+              {issued.length > 1 && <CopyButton text={issued.map((c) => c.pin).join("\n")} label="전체 복사" />}
+              <button type="button" onClick={() => setIssued(null)} className="brand-primary ml-auto min-h-11 px-5 text-sm">확인</button>
+            </div>
           </div>
         )}
       </Modal>

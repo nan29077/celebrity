@@ -8,7 +8,10 @@ import { hasCheckout } from "@/lib/payment/provider";
 import { nameOf } from "@/lib/queries";
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels";
 
-const PROVIDERS: Record<string, string> = { mock: "테스트", toss: "토스페이먼츠", manual: "계좌 입금" };
+const PROVIDERS: Record<string, string> = {
+  mock: "테스트", toss: "토스페이먼츠", manual: "계좌 입금",
+  mock_virtual_account: "테스트 가상계좌", mock_gift_card: "테스트 상품권",
+};
 
 export default async function AdminPaymentsPage() {
   await requireAdmin();

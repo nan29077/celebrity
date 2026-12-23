@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { tx } from "../db";
 import { requireAdmin, requireBuyer } from "../auth";
 import { createPayment } from "../services";
+import { paymentMode } from "../payment/provider";
 
 const MAX_CHARGE = 100_000_000;
 
@@ -23,8 +24,9 @@ export async function chargePointsAction(fd: FormData): Promise<void> {
   startCharge(user.id, fd, "/admin/campaigns/budget");
 }
 
-// === 구매자 포인트 충전 -> Mock 결제 ==========================
+// 구매자의 기존 결제창은 실제 입금 확인 또는 토스 결제 전용이다.
 export async function chargeBuyerPointsAction(fd: FormData): Promise<void> {
   const user = await requireBuyer();
+  if (paymentMode() === "mock") redirect("/buyer/points");
   startCharge(user.id, fd, "/buyer/points");
 }
