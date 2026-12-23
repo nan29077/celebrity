@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ReasonDialog } from "@/components/reason-dialog";
+import { overdueReview } from "@/lib/alerts";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { PLATFORM_LABELS } from "@/lib/schema";
@@ -75,6 +76,9 @@ export default async function AdminRequestsPage() {
                     </span>
                     <span className="text-xs text-gray-500">{PLATFORM_LABELS[r.platform]}</span>
                     {deadline && <DeadlineCountdown deadline={deadline} />}
+                    {r.status === "submitted" && r.custom_request_id && (
+                      <span className="text-xs font-semibold text-gray-600">{overdueReview(r.updated_at) ? "구매자가 7일 넘게 확인하지 않았습니다" : "구매자 확인 대기"}</span>
+                    )}
                   </div>
                   <h3 className="font-bold text-gray-900">{r.title}</h3>
                   <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{r.requirements}</p>

@@ -2,7 +2,7 @@ import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
 import { CreatorCampaignsUI } from "@/components/campaigns/creator-campaigns-ui";
-import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
+import { campaignPayouts } from "@/lib/queries";
 import { displayName } from "@/lib/schema";
 import { hidePersonal } from "@/lib/participation";
 import { canSubmitWork } from "@/lib/participation-rules";
@@ -60,13 +60,10 @@ export default async function CreatorCampaignsPage(props: { searchParams: Promis
     participationCounts[p.campaign_id] = (participationCounts[p.campaign_id] ?? 0) + 1;
   }
 
-  // 캠페인별 건당 예상 수익 (최고관리자 정책설정의 크리에이터 지급액 기준)
+  // 캠페인별 건당 예상 수익 (등록할 때 정한 지급액)
   const expectedRewards: Record<string, { deploy: number; video: number }> = {};
   for (const c of campaigns) {
-    expectedRewards[c.id] = {
-      deploy: creatorDeployPayout(db, c.platforms),
-      video: creatorVideoPayout(db, c.video_duration_tier),
-    };
+    expectedRewards[c.id] = campaignPayouts(db, c);
   }
 
   // ── 배포 영상 풀 정보 (순차 게이트 + 분배/소진 + 내 분배 영상) ──────────

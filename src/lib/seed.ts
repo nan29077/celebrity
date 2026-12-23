@@ -1501,9 +1501,9 @@ export function seedDatabase(): Database {
   const wallet1: Wallet = {
     id: genId(),
     user_id: creatorTest.id,
-    pending_balance: 30000,
-    available_balance: 10410000, // 기존 410,000 + 추천수당 5명×2,000,000
-    paid_balance: 350000,
+    pending_balance: 0,
+    available_balance: 10410000, // 판매와 캠페인 760,000 - 출금 350,000 + 추천수당 5명×2,000,000
+    paid_balance: 200000,
     created_at: daysAgo(120),
     updated_at: now,
   };
@@ -1512,7 +1512,7 @@ export function seedDatabase(): Database {
     id: genId(),
     user_id: creator2.id,
     pending_balance: 0,
-    available_balance: 80000,
+    available_balance: 80000, // 캠페인 160,000 - 이체를 기다리는 출금 80,000
     paid_balance: 0,
     created_at: daysAgo(80),
     updated_at: now,
@@ -1563,7 +1563,7 @@ export function seedDatabase(): Database {
     id: genId(),
     user_id: creatorTest.id,
     type: "video_sale",
-    amount: 400000,
+    amount: 726000,
     status: "available",
     related_table: null,
     related_id: null,
@@ -1576,7 +1576,7 @@ export function seedDatabase(): Database {
     id: genId(),
     user_id: creator2.id,
     type: "campaign_reward",
-    amount: 80000,
+    amount: 160000,
     status: "available",
     related_table: null,
     related_id: null,
@@ -1744,6 +1744,14 @@ export function seedDatabase(): Database {
   };
 
   const payout_requests: PayoutRequest[] = [payout1, payout2, payout3];
+  walletTx3.related_id = payout1.id;
+  // 처리 중인 출금도 지갑 내역에 있어야 잔액과 내역의 합이 맞는다.
+  for (const p of [payout2, payout3]) {
+    wallet_transactions.push({
+      id: genId(), user_id: p.user_id, type: "payout", amount: -p.amount, status: "requested",
+      related_table: "payout_requests", related_id: p.id, memo: "출금 신청", created_at: p.requested_at, updated_at: p.requested_at,
+    });
+  }
 
   const studio_requests: StudioRequest[] = [
     {

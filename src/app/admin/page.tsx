@@ -47,15 +47,6 @@ export default async function AdminDashboard() {
   const platformCount: Record<string, number> = { youtube: 0, instagram: 0, tiktok: 0, facebook: 0 };
   db.ad_campaigns.forEach((c) => c.platforms.forEach((p) => { platformCount[p] = (platformCount[p] ?? 0) + 1; }));
 
-  // 수익 요약
-  const totalCreatorEarnings = db.wallet_transactions
-    .filter((t) => t.amount > 0)
-    .reduce((sum, t) => sum + t.amount, 0);
-
-  const totalPointCharged = db.point_transactions
-    .filter((t) => t.type === "charge")
-    .reduce((sum, t) => sum + t.amount, 0);
-
   const roleLabelMap: Record<string, string> = {
     creator: "크리에이터", buyer: "구매자",
   };
@@ -129,10 +120,10 @@ export default async function AdminDashboard() {
           재무 현황
         </h2>
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard label="캠페인 포인트 충전" value={formatKRW(totalPointCharged)} accent="purple" />
+          <StatCard label="광고 예산 충전" value={formatKRW(s.totalPointCharged)} accent="purple" />
           <StatCard label="광고 총 집행액" value={formatKRW(s.totalAdSpend)} accent="pink" />
-          <StatCard label="크리에이터 수익 합산" value={formatKRW(totalCreatorEarnings)} accent="yellow" />
-          <StatCard label="정산 대기 금액" value={formatKRW(s.pendingPayout)} accent="gray" />
+          <StatCard label="크리에이터 수익 합산" value={formatKRW(s.creatorEarnings)} accent="yellow" />
+          <StatCard label="크리에이터에게 지급할 금액" value={formatKRW(s.pendingPayout)} accent="gray" />
         </div>
       </div>
 

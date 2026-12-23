@@ -21,6 +21,10 @@ export interface Alerts {
   items: Pick<Notification, "id" | "text" | "href" | "read" | "created_at">[];
 }
 
+const REVIEW_DAYS = 7;
+/** 구매자가 결과물을 받고도 오래 확인하지 않은 의뢰인지 */
+export const overdueReview = (since: string) => Date.now() - Date.parse(since) > REVIEW_DAYS * 86_400_000;
+
 /** 최고관리자가 처리할 일. 대시보드와 메뉴 숫자가 같은 기준을 쓴다. */
 export function adminTasks(db: Database): AdminTask[] {
   const orders = db.service_orders ?? [];
@@ -32,8 +36,8 @@ export function adminTasks(db: Database): AdminTask[] {
     { menu: "/admin/shorts-market", href: "/admin/shorts-market", label: "숏폼 심사", count: (db.shorts_market_items ?? []).filter((i) => i.status === "pending").length },
     { menu: "/admin/videos", href: "/admin/videos", label: "독점 영상 승인", count: db.videos.filter((v) => v.status === "pending_review").length },
     { menu: "/admin/custom-requests", href: "/admin/custom-requests?filter=pending", label: "맞춤 의뢰 승인", count: (db.custom_requests ?? []).filter((r) => r.status === "pending").length },
-    // 구매자 맞춤 의뢰는 구매자가 검수하므로 관리자가 직접 맡는 의뢰만 센다.
-    { menu: "/admin/requests", href: "/admin/requests", label: "제작 의뢰 검수", count: db.custom_video_requests.filter((r) => !r.custom_request_id && r.status === "submitted").length },
+    // 구매자 맞춤 의뢰는 구매자가 검수한다. 7일 넘게 답이 없을 때만 관리자가 대신 처리하도록 센다.
+    { menu: "/admin/requests", href: "/admin/requests", label: "제작 의뢰 검수", count: db.custom_video_requests.filter((r) => r.status === "submitted" && (!r.custom_request_id || overdueReview(r.updated_at))).length },
     { menu: "/admin/campaigns", href: "/admin/campaigns?status=review", label: "광고 검수", count: db.ad_campaigns.filter((c) => c.status === "admin_review").length },
     { menu: "/admin/campaigns/manage", href: "/admin/campaigns/manage", label: "참여자·결과물 검수",
       count: (db.campaign_participations ?? []).filter((p) => ["applied", "video_submitted", "video_approved", "deploy_submitted"].includes(p.status)).length },

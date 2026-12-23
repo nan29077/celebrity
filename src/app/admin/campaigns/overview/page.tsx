@@ -4,6 +4,7 @@ import { Welcome, Trend, Metrics, Breakdown } from "@/components/dashboard";
 import { LinkButton, StatusBadge } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { adSpend } from "@/lib/queries";
 import { formatKRW, formatPoint } from "@/lib/money";
 
 export default async function AdvertisingOverview() {
@@ -14,8 +15,13 @@ export default async function AdvertisingOverview() {
   const active = campaigns.filter(c => ["published", "recruiting", "in_progress", "submitted"].includes(c.status)).length;
   const pending = campaigns.filter(c => c.status === "admin_review").length;
   const completed = campaigns.filter(c => c.status === "completed").length;
-  const spend = db.point_transactions.filter(t => t.type === "spend" && t.campaign_id);
+  const spend = adSpend(db);
   const total = spend.reduce((sum, t) => sum - t.amount, 0);
+  // 환불은 등록한 날의 집행액에서 뺀다.
+  const rows = spend.filter(t => t.type === "spend").map(t => ({
+    created_at: t.created_at,
+    amount: Math.max(0, -t.amount - spend.reduce((sum, r) => r.type === "refund" && r.campaign_id === t.campaign_id ? sum + r.amount : sum, 0)),
+  }));
 
   return (
     <div className="dash">
@@ -29,8 +35,7 @@ export default async function AdvertisingOverview() {
         [ChartNoAxesCombined, "누적 집행액", formatKRW(total), "/admin/points"],
       ]} />
       <div className="dash-charts">
-        <Trend title="광고 집행액" unit="원" initialDays={90}
-          rows={spend.map(t => ({ created_at: t.created_at, amount: -t.amount }))} />
+        <Trend title="광고 집행액" unit="원" initialDays={90} rows={rows} />
         <Breakdown title="캠페인 현황" href="/admin/campaigns" total={campaigns.length}
           data={[["진행 중", active], ["게시 대기", pending], ["완료", completed]]} />
       </div>

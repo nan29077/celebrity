@@ -5,6 +5,7 @@ import { tx } from "../db";
 import { requireAdmin } from "../auth";
 import { genId } from "../crypto";
 import { wholeNumber } from "../input";
+import { keepCampaignPrices } from "../queries";
 import { openPrivate } from "../private-data";
 import { addBuyerPointTx, audit, ensureBuyerWallet, makeWalletTxAvailable, notify } from "../services";
 import type { ActionState } from "@/components/form";
@@ -40,6 +41,7 @@ export async function updateFeesAction(fd: FormData): Promise<void> {
 export async function updateVideoPricingAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   tx((db) => {
+    keepCampaignPrices(db);
     db.settings.video_pricing_tiers = db.settings.video_pricing_tiers.map((t) => ({
       ...t,
       amount: num(fd, `tier_${t.key}`),
@@ -68,6 +70,7 @@ export async function updateVideoSaleAction(fd: FormData): Promise<void> {
 export async function updateDistributionAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
   tx((db) => {
+    keepCampaignPrices(db);
     db.settings.distribution_rates = db.settings.distribution_rates.map((r) => ({
       ...r,
       creator_payout: num(fd, `${r.platform}_payout`),

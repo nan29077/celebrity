@@ -261,6 +261,7 @@ export interface Wallet {
 // 6.6 wallet_transactions (수익/정산 ledger) -----------------------------
 export type WalletTxType =
   | "video_sale"
+  | "market_purchase" // 수익으로 다른 크리에이터의 영상을 산 금액
   | "custom_video"
   | "product_commission"
   | "campaign_reward"
@@ -565,6 +566,7 @@ export interface AdCampaign {
   start_date: string | null;
   end_date: string | null;
   total_cost: number; // 서버 계산 결과
+  unit_payouts?: { deploy: number; video: number }; // 등록 당시 크리에이터에게 약속한 건당 지급액
   unit_costs?: { deploy: number; video: number }; // 등록 당시 건당 단가. 완료할 때 잔여 예산 환불에 쓴다.
   point_spent: number;
   point_refunded?: number; // 완료하면서 돌려준 잔여 예산

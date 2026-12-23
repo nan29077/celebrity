@@ -150,6 +150,7 @@ export function reviewDelivery(db: Database, actor: Profile, deliveryId: string,
     }
     setOriginStatus(db, req, "completed");
     notify(db, creatorId, `[${req.title}] 결과물이 승인되어 ${(price - fee).toLocaleString("ko-KR")}원이 적립되었습니다.`, "/creator/wallet");
+    if (actor.id !== req.buyer_id) notify(db, req.buyer_id, `[${req.title}] 운영팀이 결과물을 확인해 의뢰를 완료했습니다.`, "/buyer/custom-requests");
   } else return false;
   delivery.updated_at = req.updated_at = now();
   audit(db, { actorId: actor.id, action: `${decision}_delivery`, targetTable: "custom_video_requests", targetId: req.id });

@@ -1,5 +1,6 @@
 import { getDb } from "./db";
-import type { Database, ReferralReward, SocialPlatform } from "./schema";
+import { WALLET_TX_TYPE_LABELS } from "./labels";
+import type { AdCampaign, Database, ReferralReward, SocialPlatform, WalletTransaction } from "./schema";
 
 // ===========================================================================
 // 읽기 전용 조회 헬퍼 (서버 컴포넌트에서 사용)
@@ -15,16 +16,27 @@ export function categoryName(db: Database, id: string | null): string {
   return db.categories.find((c) => c.id === id)?.name ?? "-";
 }
 
+/** 캠페인에 실제로 쓴 예산의 거래. 반려하거나 남아서 돌려받은 금액(+)도 함께 준다. */
+export const adSpend = (db: Database) => db.point_transactions.filter((t) => t.campaign_id && (t.type === "spend" || t.type === "refund"));
+
+/** 크리에이터가 수익으로 영상을 산 거래. 예전에는 adjustment로 남겼다. */
+export const isPurchase = (t: WalletTransaction) => t.type === "market_purchase" || (t.type === "adjustment" && !!t.memo?.startsWith("영상 구매"));
+
+/** 지갑 거래의 이름 */
+export const walletTxLabel = (t: WalletTransaction) => WALLET_TX_TYPE_LABELS[isPurchase(t) ? "market_purchase" : t.type] ?? t.type;
+
 export function adminStats() {
   const db = getDb();
   const members = db.profiles.filter((p) => p.role === "creator" || p.role === "buyer");
-  const totalPointCharged = db.point_transactions
-    .filter((t) => t.type === "charge")
-    .reduce((s, t) => s + t.amount, 0);
-  const totalAdSpend = db.point_transactions
-    .filter((t) => t.type === "spend")
-    .reduce((s, t) => s - t.amount, 0); // spend는 음수
-  const pendingPayout = db.wallets.reduce((s, w) => s + w.available_balance, 0);
+  const sum = (rows: { amount: number }[]) => rows.reduce((s, t) => s + t.amount, 0);
+  // 충전을 환불하면 adjustment로 빠진다.
+  const totalPointCharged = sum(db.point_transactions.filter((t) => t.type === "charge" || t.type === "adjustment"));
+  const totalAdSpend = -sum(adSpend(db));
+  // 취소된 수당, 출금, 영상 구매는 번 돈이 아니다. 판매가 환불된 금액은 뺀다.
+  const creatorEarnings = sum(db.wallet_transactions.filter((t) => t.status !== "cancelled" && t.type !== "payout" && !isPurchase(t)));
+  // 출금할 수 있는 수익과 신청을 받아 아직 보내지 않은 금액
+  const pendingPayout = db.wallets.reduce((s, w) => s + w.available_balance, 0)
+    + sum(db.payout_requests.filter((p) => p.status === "requested" || p.status === "approved"));
   const totalPayments = db.payments
     .filter((p) => p.status === "paid")
     .reduce((s, p) => s + p.amount, 0);
@@ -36,6 +48,7 @@ export function adminStats() {
     totalPayments,
     totalPointCharged,
     totalAdSpend,
+    creatorEarnings,
     pendingPayout,
     videosForSale: db.videos.filter((v) => v.status === "available").length,
     activeCampaigns: db.ad_campaigns.filter((c) =>
@@ -74,6 +87,29 @@ export function creatorDeployPayout(db: Database, platforms: SocialPlatform[]): 
   const rates = db.settings.distribution_rates.filter((r) => platforms.includes(r.platform));
   if (rates.length === 0) return 0;
   return Math.round(rates.reduce((s, r) => s + r.creator_payout, 0) / rates.length);
+}
+
+/**
+ * 참여 1건을 마치면 크리에이터가 받는 금액. 등록할 때 정한 금액을 끝까지 지킨다.
+ * 단가 정책을 바꿔도 이미 모집한 캠페인의 약속과 예산은 달라지지 않는다.
+ */
+export function campaignPayouts(db: Database, campaign: Pick<AdCampaign, "platforms" | "video_duration_tier" | "unit_payouts">) {
+  return campaign.unit_payouts ?? {
+    deploy: creatorDeployPayout(db, campaign.platforms),
+    video: creatorVideoPayout(db, campaign.video_duration_tier),
+  };
+}
+
+/** 단가 정책을 바꾸기 전에 부른다. 단가를 저장하지 않던 예전 캠페인에 지금 단가를 남긴다. */
+export function keepCampaignPrices(db: Database): void {
+  for (const c of db.ad_campaigns) {
+    if (["completed", "rejected", "cancelled"].includes(c.status)) continue;
+    c.unit_payouts ??= campaignPayouts(db, c);
+    if (!c.unit_costs) {
+      const cost = computeCampaignCost(db, c);
+      c.unit_costs = { deploy: cost.perDist, video: cost.perCreation };
+    }
+  }
 }
 
 export function computeCampaignCost(db: Database, input: CampaignCostInput) {

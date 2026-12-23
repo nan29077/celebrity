@@ -11,12 +11,13 @@ import {
   audit,
   createAdvertiserCommission,
   ensurePointWallet,
+  cancelWalletTx,
 } from "../services";
-import { computeCampaignCost } from "../queries";
+import { campaignPayouts, computeCampaignCost } from "../queries";
 import { reviewParticipation } from "../review-participation";
 import { cancelParticipation, completeCampaign, joinCampaign, submitWork } from "../participation";
 import { formatDate } from "../date";
-import type { AdCampaign, CampaignType, SocialPlatform } from "../schema";
+import { PLATFORM_LABELS, type AdCampaign, type CampaignType, type SocialPlatform } from "../schema";
 import type { ActionState } from "@/components/form";
 
 const now = () => new Date().toISOString();
@@ -86,7 +87,7 @@ export async function createCampaignAction(
   fd: FormData
 ): Promise<ActionState> {
   const user = await requireAdmin();
-  const platforms = fd.getAll("platforms").map(String) as SocialPlatform[];
+  const platforms = [...new Set(fd.getAll("platforms").map(String))].filter((p) => p in PLATFORM_LABELS) as SocialPlatform[];
   if (platforms.length === 0) {
     return { ok: false, message: "플랫폼을 1개 이상 선택하세요." };
   }
@@ -219,6 +220,7 @@ export async function createCampaignAction(
       end_date: d.end_date ?? null,
       total_cost: cost,
       unit_costs: { deploy: estimate.perDist, video: estimate.perCreation },
+      unit_payouts: campaignPayouts(db, { platforms, video_duration_tier: d.video_duration_tier ?? null }),
       point_spent: cost,
       status: "admin_review", // 포인트 차감 후 관리자 승인 대기
       admin_memo: null,
@@ -336,10 +338,10 @@ export async function reviewCampaignAction(fd: FormData): Promise<void> {
         campaignId: c.id,
         memo: `캠페인 반려 환불: ${c.title}`,
       });
-      // 생성된 pending 수수료 취소
+      // 생성된 pending 수수료 취소 (지급 대기 잔액도 함께 줄인다)
       db.wallet_transactions
         .filter((t) => t.related_id === c.id && t.type === "advertiser_commission" && t.status === "pending")
-        .forEach((t) => (t.status = "cancelled"));
+        .forEach((t) => cancelWalletTx(db, t.id));
     }
     c.updated_at = now();
     audit(db, { actorId: user.id, action: `campaign_${decision}`, targetTable: "ad_campaigns", targetId: id });

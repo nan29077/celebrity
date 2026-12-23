@@ -9,7 +9,8 @@ import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ROLE_LABELS, ADVERTISER_TYPE_LABELS, PLATFORM_LABELS, SOCIAL_PLATFORM_LABELS } from "@/lib/schema";
 import { formatKRW, formatPoint } from "@/lib/money";
-import { statusLabel, statusTone, WALLET_TX_TYPE_LABELS, POINT_TX_TYPE_LABELS, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
+import { walletTxLabel } from "@/lib/queries";
+import { statusLabel, statusTone, POINT_TX_TYPE_LABELS, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { setMemberStatusAction } from "@/lib/actions/admin-actions";
 import { SERVICE_ORDER_STATUS_LABELS, SERVICE_PAYMENT_METHOD_LABELS } from "@/lib/service-payment/catalog";
 import {
@@ -262,7 +263,7 @@ export default async function MemberDetailPage(
                 {recentTx.map((t) => (
                   <div key={t.id} className="flex items-center gap-3">
                     <div className="flex-1">
-                      <div className="text-sm text-gray-700">{WALLET_TX_TYPE_LABELS[t.type] ?? t.type}</div>
+                      <div className="text-sm text-gray-700">{walletTxLabel(t)}</div>
                       <div className="text-xs text-gray-500">{ago(t.created_at)}</div>
                     </div>
                     <span className={`text-sm font-bold ${t.amount >= 0 ? "text-green-600" : "text-red-500"}`}>

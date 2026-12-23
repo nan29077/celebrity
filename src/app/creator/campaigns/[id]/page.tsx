@@ -11,7 +11,7 @@ import { formatKRW } from "@/lib/money";
 import { canSubmitWork } from "@/lib/participation-rules";
 import { isDistributionUnlocked } from "@/lib/distribution";
 import { formatStamp } from "@/lib/date";
-import { creatorDeployPayout, creatorVideoPayout } from "@/lib/queries";
+import { campaignPayouts } from "@/lib/queries";
 import {
   toggleCampaignWishAction,
   joinParticipationAction as _joinParticipationAction,
@@ -111,10 +111,10 @@ export default async function CreatorCampaignDetailPage(props: { params: Promise
           <div className="text-right">
             <div className="text-xs text-gray-500">예상 보상</div>
             {(campaign.video_production_count ?? 0) > 0 && (
-              <div className="text-sm text-gray-600">영상제작 <span className="text-lg font-bold text-accent-600">{formatKRW(creatorVideoPayout(db, campaign.video_duration_tier))}</span></div>
+              <div className="text-sm text-gray-600">영상제작 <span className="text-lg font-bold text-accent-600">{formatKRW(campaignPayouts(db, campaign).video)}</span></div>
             )}
             {campaign.distribution_count > 0 && (
-              <div className="text-sm text-gray-600">배포 <span className="text-lg font-bold text-accent-600">{formatKRW(creatorDeployPayout(db, campaign.platforms))}</span></div>
+              <div className="text-sm text-gray-600">배포 <span className="text-lg font-bold text-accent-600">{formatKRW(campaignPayouts(db, campaign).deploy)}</span></div>
             )}
             <div className="text-xs text-gray-500">/ 건</div>
           </div>

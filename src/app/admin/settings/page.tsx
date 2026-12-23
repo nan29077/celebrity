@@ -176,10 +176,7 @@ export default async function AdminSettingsPage() {
               <Field label="크리에이터 제작 단가">
                 <Input type="number" inputMode="decimal" name={`tier_${t.key}`} defaultValue={t.amount} min={0} />
               </Field>
-              <div className="text-sm font-semibold text-green-600 pb-2">
-                <span className="sm:hidden">건당 회사 수익 </span>
-                {((t.advertiser_charge ?? 0) - t.amount).toLocaleString()}원
-              </div>
+              <Margin charge={t.advertiser_charge ?? 0} payout={t.amount} />
             </div>
           ))}
           <SubmitButton>저장</SubmitButton>
@@ -224,10 +221,7 @@ export default async function AdminSettingsPage() {
               <Field label="캠페인 집행액(원)">
                 <Input type="number" inputMode="decimal" name={`${r.platform}_charge`} defaultValue={r.advertiser_charge} min={0} />
               </Field>
-              <div className="text-sm font-semibold text-green-600 pb-2">
-                <span className="sm:hidden">건당 회사 수익 </span>
-                {(r.advertiser_charge - r.creator_payout).toLocaleString()}원
-              </div>
+              <Margin charge={r.advertiser_charge} payout={r.creator_payout} />
             </div>
           ))}
           <div className="grid items-end gap-3 sm:grid-cols-4 rounded-xl border border-gray-200 p-3 sm:border-0 sm:p-1">
@@ -238,10 +232,7 @@ export default async function AdminSettingsPage() {
             <Field label="캠페인 집행액 (원)">
               <Input type="number" inputMode="decimal" name="extra_creation_advertiser_charge" defaultValue={s.extra_creation_advertiser_charge} min={0} />
             </Field>
-            <div className="text-sm font-semibold text-green-600 pb-2">
-              <span className="sm:hidden">건당 회사 수익 </span>
-              {(s.extra_creation_advertiser_charge - s.extra_creation_creator_payout).toLocaleString()}원
-            </div>
+            <Margin charge={s.extra_creation_advertiser_charge} payout={s.extra_creation_creator_payout} />
           </div>
           <SubmitButton>저장</SubmitButton>
         </form>
@@ -280,6 +271,17 @@ export default async function AdminSettingsPage() {
           <SubmitButton>저장</SubmitButton>
         </form>
       </Card>
+    </div>
+  );
+}
+
+/** 건당 회사 수익. 지급액이 집행 단가보다 크면 광고를 할수록 손해라서 알린다. */
+function Margin({ charge, payout }: { charge: number; payout: number }) {
+  const margin = charge - payout;
+  return (
+    <div className={`pb-2 text-sm font-semibold ${margin < 0 ? "text-red-700" : "text-green-600"}`}>
+      <span className="sm:hidden">건당 회사 수익 </span>
+      {margin.toLocaleString()}원{margin < 0 && <span className="block text-xs">지급액이 집행 단가보다 큽니다.</span>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { Card, PageHeader, StatCard, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
+import { isPurchase, walletTxLabel } from "@/lib/queries";
 import { minPayout, payoutTax } from "@/lib/payout";
 import { PayoutForm } from "@/components/forms/payout-form";
 
@@ -28,7 +29,7 @@ export default async function CreatorWalletPage(
 
   let txs = db.wallet_transactions
     .filter((t) => t.user_id === user.id)
-    .filter((t) => !typeFilter || t.type === typeFilter);
+    .filter((t) => !typeFilter || (isPurchase(t) ? "market_purchase" : t.type) === typeFilter);
 
   txs = [...txs].sort((a, b) => {
     const cmp = a.created_at < b.created_at ? -1 : 1;
@@ -106,7 +107,7 @@ export default async function CreatorWalletPage(
               <tr key={t.id}>
                 <Td>
                   <Badge tone={t.type === "signup_referral" ? "yellow" : t.type === "payout" ? "red" : "purple"}>
-                    {WALLET_TX_TYPE_LABELS[t.type] ?? t.type}
+                    {walletTxLabel(t)}
                   </Badge>
                 </Td>
                 <Td className={t.amount >= 0 ? "text-green-700" : "text-red-700"}>

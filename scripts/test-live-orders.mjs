@@ -77,6 +77,7 @@ const { adminIssueGiftCardsAction: issue } = load("./actions/service-payment-act
 const { getServicePaymentSettings: settings } = load("./service-payment/core");
 const { pointChargeAction: charge } = load("./actions/point-charge-actions");
 const { changeOrderStatus } = load("./product-orders");
+const { ledgerIssues } = load("./ledger");
 const db = store();
 const initial = getDb();
 const buyer = initial.profiles.find((p) => p.role === "buyer" && p.status === "active");
@@ -520,6 +521,145 @@ test("the menu counts and notices follow the work of the other account", async (
   assert.ok(alertsFor(getDb(), getDb().profiles.find((p) => p.id === order.creator_id)).unread > 0);
   assert.equal(alertsFor(getDb(), buyer).items.some((n) => n.href.startsWith("/admin")), false);
 });
+const person = (d, role, skip) => d.profiles.find((p) => p.role === role && p.status === "active" && p.id !== skip);
+test("sample balances equal their transaction history", () => {
+  assert.deepEqual(ledgerIssues(initial), []);
+});
+test("a price policy change does not alter the reward or the budget of an open campaign", () => {
+  const { reviewParticipation } = load("lib/review-participation");
+  const { campaignPayouts, computeCampaignCost, keepCampaignPrices } = load("lib/queries");
+  const { completeCampaign, unspentBudget } = load("lib/participation");
+  const { addPointTx } = load("lib/services");
+  const worker = person(getDb(), "creator");
+  const budget = () => getDb().point_wallets.find((w) => w.advertiser_id === admin.id).point_balance;
+  const start = budget();
+  const input = { campaign_type: "distribute_existing_video", platforms: ["youtube"], distribution_count: 3, video_production_count: 0, video_duration_tier: null };
+  let promised, cost;
+  tx((d) => {
+    promised = campaignPayouts(d, input).deploy;
+    cost = computeCampaignCost(d, input);
+    // 단가를 저장하지 않던 예전 캠페인
+    d.ad_campaigns.push({ ...input, id: "qa-campaign", advertiser_id: admin.id, title: "단가 확인", status: "recruiting", point_spent: cost.total, total_cost: cost.total });
+    addPointTx(d, { advertiserId: admin.id, type: "spend", amount: -cost.total, campaignId: "qa-campaign" });
+    d.campaign_participations.push({ id: "qa-part", campaign_id: "qa-campaign", creator_id: worker.id, participation_type: "deploy", status: "deploy_submitted" });
+    keepCampaignPrices(d);
+    for (const rate of d.settings.distribution_rates) Object.assign(rate, { creator_payout: rate.creator_payout * 10, advertiser_charge: rate.advertiser_charge * 10 });
+  });
+  assert.ok(promised > 0);
+  const review = () => reviewParticipation(admin, "qa-part", "deploy_submitted", "approve", "");
+  assert.ok(review().ok);
+  assert.equal(review().ok, false);
+  const rewards = getDb().wallet_transactions.filter((t) => t.related_id === "qa-part");
+  assert.deepEqual(rewards.map((t) => t.amount), [promised]);
+  assert.equal(unspentBudget(getDb(), getDb().ad_campaigns.at(-1)), cost.perDist * 2);
+  assert.equal(tx((d) => completeCampaign(d, admin, "qa-campaign")), null);
+  assert.ok(tx((d) => completeCampaign(d, admin, "qa-campaign")));
+  assert.equal(budget(), start - cost.perDist);
+});
+test("a short is charged once, discount first, and a refund restores both sides once", () => {
+  const { buyShorts, refundMarketPurchase } = load("lib/market-purchase");
+  const { addBuyerPointTx } = load("lib/services");
+  const id = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file).id;
+  const item = (d = getDb()) => d.shorts_market_items.find((i) => i.id === id);
+  const seller = () => getDb().wallets.find((w) => w.user_id === item().creator_id)?.available_balance ?? 0;
+  const purse = () => getDb().buyer_wallets.find((w) => w.buyer_id === buyer.id);
+  const buy = () => tx((d) => buyShorts(d, buyer, id));
+  tx((d) => { item(d).price = 50000; });
+  const before = [purse().point_balance, purse().discount_balance, seller()];
+  assert.equal(buy().ok, false);
+  assert.deepEqual([purse().point_balance, purse().discount_balance, seller()], before);
+  tx((d) => void addBuyerPointTx(d, { buyerId: buyer.id, type: "charge", amount: 50000 }));
+  const first = buy();
+  assert.ok(first.ok);
+  assert.equal(buy().id, first.id);
+  assert.equal(purse().discount_balance, 0);
+  assert.equal(purse().point_balance, before[0] + before[1]);
+  const bought = getDb().shorts_market_purchases.at(-1);
+  assert.equal(bought.creator_payout + bought.platform_fee, 50000);
+  assert.equal(seller(), before[2] + bought.creator_payout);
+  assert.equal(tx((d) => refundMarketPurchase(d, admin.id, first.id, "확인")), null);
+  assert.ok(tx((d) => refundMarketPurchase(d, admin.id, first.id, "확인")));
+  assert.deepEqual([purse().point_balance, purse().discount_balance, seller()], [before[0] + 50000, before[1], before[2]]);
+});
+test("a creator purchase is not counted as income", () => {
+  const { buyShorts, refundMarketPurchase } = load("lib/market-purchase");
+  const { adminStats, walletTxLabel } = load("lib/queries");
+  const item = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file);
+  const maker = getDb().wallets.map((w) => getDb().profiles.find((p) => p.id === w.user_id)).find((p) => p.role === "creator" && p.id !== item.creator_id);
+  tx((d) => { d.shorts_market_items.find((i) => i.id === item.id).price = 1000; });
+  const before = adminStats().creatorEarnings;
+  const result = tx((d) => buyShorts(d, maker, item.id));
+  assert.ok(result.ok, result.message);
+  assert.equal(walletTxLabel(getDb().wallet_transactions.find((t) => t.user_id === maker.id && t.amount === -1000)), "영상 구매");
+  assert.equal(adminStats().creatorEarnings, before + getDb().shorts_market_purchases.at(-1).creator_payout);
+  tx((d) => refundMarketPurchase(d, admin.id, result.id, "확인"));
+  assert.equal(adminStats().creatorEarnings, before);
+});
+test("a custom request holds the price, pays once, and a cancellation returns it", () => {
+  const { selectCreator, deliverRequest, reviewDelivery, cancelCustomRequest } = load("lib/custom-requests");
+  const { addBuyerPointTx } = load("lib/services");
+  const worker = person(getDb(), "creator");
+  const purse = () => getDb().buyer_wallets.find((w) => w.buyer_id === buyer.id).point_balance;
+  const income = () => getDb().wallets.find((w) => w.user_id === worker.id)?.available_balance ?? 0;
+  const make = (n) => tx((d) => {
+    d.custom_requests.push({ ...d.custom_requests[0], id: "qa-origin" + n, buyerId: buyer.id, status: "approved" });
+    d.custom_video_requests.push({ id: "qa-req" + n, custom_request_id: "qa-origin" + n, buyer_id: buyer.id, title: "의뢰", budget: 0, status: "open", assigned_creator_id: null });
+    d.custom_video_applications.push({ id: "qa-app" + n, request_id: "qa-req" + n, creator_id: worker.id, proposed_price: 30000, status: "applied" });
+  });
+  make(1);
+  assert.equal(tx((d) => selectCreator(d, buyer, "qa-app1")), "points");
+  tx((d) => { addBuyerPointTx(d, { buyerId: buyer.id, type: "charge", amount: 60000 }); d.settings.custom_request_fee_rate = 10; });
+  const [points, earned] = [purse(), income()];
+  assert.equal(tx((d) => selectCreator(d, buyer, "qa-app1")), "ok");
+  assert.equal(tx((d) => selectCreator(d, buyer, "qa-app1")), "invalid");
+  assert.equal(purse(), points - 30000);
+  tx((d) => { d.settings.custom_request_fee_rate = 50; });
+  assert.equal(tx((d) => deliverRequest(d, worker, "qa-req1", "https://example.com/v")), "ok");
+  const delivery = getDb().custom_video_deliveries.at(-1).id;
+  assert.equal(tx((d) => reviewDelivery(d, buyer, delivery, "approve")), true);
+  assert.equal(tx((d) => reviewDelivery(d, buyer, delivery, "approve")), false);
+  assert.equal(income(), earned + 27000);
+  make(2);
+  assert.equal(tx((d) => selectCreator(d, buyer, "qa-app2")), "ok");
+  assert.equal(tx((d) => cancelCustomRequest(d, admin, "qa-origin2")), true);
+  assert.equal(tx((d) => cancelCustomRequest(d, admin, "qa-origin2")), false);
+  assert.equal(purse(), points - 30000);
+});
+test("a payout is held once, returned when rejected and closed when paid", async () => {
+  const { requestPayoutAction } = load("lib/actions/payout-actions");
+  const { processPayoutAction } = load("lib/actions/admin-actions");
+  const { adminStats } = load("lib/queries");
+  const maker = getDb().profiles.find((p) => p.id === getDb().wallets[0].user_id);
+  const purse = () => getDb().wallets.find((w) => w.user_id === maker.id);
+  const start = { ...purse() };
+  const owed = adminStats().pendingPayout;
+  const ask = async (amount) => {
+    current = maker;
+    return requestPayoutAction({ ok: false }, fd({ amount, bank_name: "시험은행", bank_account_number: "000-000-000000", account_holder: "시험", resident_id_number: "" }));
+  };
+  const decide = async (decision) => {
+    current = admin;
+    await processPayoutAction(fd({ id: getDb().payout_requests.at(-1).id, decision, reason: "확인" }));
+  };
+  assert.equal((await ask(start.available_balance + 1)).ok, false);
+  assert.equal((await ask(1)).ok, false);
+  const result = await ask(100000);
+  assert.ok(result.ok, JSON.stringify(result));
+  assert.equal(purse().available_balance, start.available_balance - 100000);
+  assert.equal(adminStats().pendingPayout, owed);
+  await decide("paid");
+  assert.equal(purse().paid_balance, start.paid_balance);
+  await decide("reject");
+  await decide("reject");
+  assert.equal(purse().available_balance, start.available_balance);
+  assert.ok((await ask(100000)).ok);
+  await decide("approve");
+  await decide("paid");
+  await decide("paid");
+  await decide("reject");
+  assert.equal(purse().available_balance, start.available_balance - 100000);
+  assert.equal(purse().paid_balance, start.paid_balance + 100000);
+});
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };
@@ -527,6 +667,8 @@ for (const [title, run] of checks) {
   current = buyer;
   try {
     await run();
+    // 무엇을 하든 잔액은 거래 내역의 합과 같아야 한다.
+    assert.deepEqual(ledgerIssues(getDb()), []);
     console.log("PASS", title);
   } catch (e) {
     failed++;

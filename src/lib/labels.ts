@@ -76,13 +76,14 @@ export function statusTone(status: string): BadgeTone {
 
 export const WALLET_TX_TYPE_LABELS: Record<string, string> = {
   video_sale: "영상 판매",
+  market_purchase: "영상 구매",
   custom_video: "제작 의뢰",
   product_commission: "상품 판매 수수료",
   campaign_reward: "캠페인 수익",
   signup_referral: "가입 추천 수당",
   advertiser_commission: "이전 제휴 수수료",
   payout: "출금",
-  adjustment: "관리자 조정",
+  adjustment: "환불·조정",
 };
 
 export const POINT_TX_TYPE_LABELS: Record<string, string> = {

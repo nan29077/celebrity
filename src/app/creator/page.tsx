@@ -5,7 +5,8 @@ import { getDb } from "@/lib/db";
 import { Card, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
-import { statusLabel, statusTone, WALLET_TX_TYPE_LABELS } from "@/lib/labels";
+import { statusLabel, statusTone } from "@/lib/labels";
+import { isPurchase, walletTxLabel } from "@/lib/queries";
 import { displayName } from "@/lib/schema";
 import { startSubscriptionAction } from "@/lib/actions/video-actions";
 import { partnerReward } from "@/lib/partner";
@@ -34,7 +35,8 @@ export default async function CreatorDashboard() {
     (p) => p.creator_id === user.id
   );
   const mySocials     = db.social_accounts.filter((s) => s.creator_id === user.id);
-  const myPayouts     = db.payout_requests.filter((r) => r.user_id === user.id);
+  const myPayouts     = db.payout_requests.filter((r) => r.user_id === user.id)
+    .sort((a, b) => b.requested_at.localeCompare(a.requested_at));
 
   // 최근 수익 거래 5건
   const recentTx = [...db.wallet_transactions]
@@ -73,7 +75,7 @@ export default async function CreatorDashboard() {
     (r) => r.referrer_id === user.id && r.referral_type === "signup"
   ).length;
   const referralEarnings = db.wallet_transactions
-    .filter((t) => t.user_id === user.id && t.type === "signup_referral")
+    .filter((t) => t.user_id === user.id && t.type === "signup_referral" && t.status !== "cancelled")
     .reduce((sum, t) => sum + t.amount, 0);
 
   const subEnabled = db.settings.fees.creator.subscription_enabled;
@@ -89,7 +91,9 @@ export default async function CreatorDashboard() {
     return `${days}일 전`;
   }
 
-  const totalEarnings = (w.available_balance ?? 0) + (w.pending_balance ?? 0) + (w.paid_balance ?? 0);
+  // 출금을 신청해 이체를 기다리는 금액도 번 돈이다.
+  const requested = myPayouts.filter((r) => r.status === "requested" || r.status === "approved").reduce((sum, r) => sum + r.amount, 0);
+  const totalEarnings = w.available_balance + w.pending_balance + w.paid_balance + requested;
 
   return (
     <div className="dash">
@@ -120,7 +124,7 @@ export default async function CreatorDashboard() {
         [Clapperboard, "등록 영상", myVideos.length + "개", "/creator/videos"],
       ]} />
       <div className="dash-charts">
-        <Trend title="수익 추이" unit="원" rows={db.wallet_transactions.filter(t => t.user_id === user.id && t.amount > 0 && t.status !== "cancelled")} />
+        <Trend title="수익 추이" unit="원" rows={db.wallet_transactions.filter(t => t.user_id === user.id && t.amount > 0 && t.status !== "cancelled" && !isPurchase(t))} />
         <Breakdown title="영상 현황" href="/creator/videos" total={myVideos.length} data={[
           ["판매 중", videoStats.available], ["승인 대기", videoStats.pending_review],
           ["판매 완료", videoStats.sold], ["반려", videoStats.rejected],
@@ -156,7 +160,7 @@ export default async function CreatorDashboard() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="truncate text-sm text-gray-600">
-                      {WALLET_TX_TYPE_LABELS[t.type] ?? t.type}
+                      {walletTxLabel(t)}
                     </div>
                     <div className="text-xs text-gray-500">{daysAgo(t.created_at)}</div>
                   </div>

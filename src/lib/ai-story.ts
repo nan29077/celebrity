@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { genId } from "./crypto";
 import { isWebUrl } from "./input";
+import { campaignPayouts } from "./queries";
 import { audit } from "./services";
 import type { AdCampaign, AiStorySettings, Database } from "./schema";
 
@@ -74,6 +75,7 @@ export function receiveStory(db: Database, input: z.infer<typeof storyRequest>):
     end_date: null,
     total_cost: 0,
     point_spent: 0,
+    unit_payouts: campaignPayouts(db, { platforms: [], video_duration_tier: null }),
     status: "admin_review",
     admin_memo: null,
     created_at: now,

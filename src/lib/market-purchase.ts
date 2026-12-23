@@ -61,7 +61,7 @@ function pay(db: Database, user: Profile, price: number, title: string, relatedI
   // 크리에이터는 출금 가능한 수익으로 결제한다.
   const balance = ensureWallet(db, user.id).available_balance;
   if (balance < price) return `잔액이 부족합니다. (보유 ${won(balance)}원 / 필요 ${won(price)}원)`;
-  addWalletTx(db, { userId: user.id, type: "adjustment", amount: -price, status: "available", relatedTable: "market_purchases", relatedId, memo });
+  addWalletTx(db, { userId: user.id, type: "market_purchase", amount: -price, status: "available", relatedTable: "market_purchases", relatedId, memo });
   return { paid_from: "creator_wallet", discount_used: 0 };
 }
 
@@ -146,7 +146,7 @@ export function refundMarketPurchase(db: Database, adminId: string, id: string, 
   } else if (purchase.paid_from === "advertiser_point") {
     addPointTx(db, { advertiserId: purchase.buyer_id, type: "refund", amount: purchase.amount, memo });
   } else {
-    addWalletTx(db, { userId: purchase.buyer_id, type: "adjustment", amount: purchase.amount, status: "available", memo });
+    addWalletTx(db, { userId: purchase.buyer_id, type: "market_purchase", amount: purchase.amount, status: "available", memo });
   }
   if (creatorId && purchase.creator_payout) {
     addWalletTx(db, { userId: creatorId, type: "adjustment", amount: -purchase.creator_payout, status: "available", relatedTable: "market_purchases", relatedId: id, memo: `영상 판매 환불 차감: ${title ?? ""}` });
