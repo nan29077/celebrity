@@ -1,5 +1,6 @@
 import { addBuyerPointTx, addPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, ensurePointWallet, notify } from "../services";
 import type { Database, Payment } from "../schema";
+import { restoreGifts } from "./membership";
 import { hasCheckout } from "./provider";
 
 // 결제 완료 건의 환불 규칙. 결제로 생긴 효과를 되돌리고 원장에 남긴다.
@@ -78,6 +79,7 @@ export function applyRefund(db: Database, payment: Payment, adminId: string, rea
       break;
     }
   }
+  restoreGifts(db, payment);
   user.updated_at = now();
   payment.status = "refunded";
   notify(db, user.id, `결제한 ${payment.amount.toLocaleString("ko-KR")}원이 환불 처리되었습니다. 사유: ${reason}`, user.role === "buyer" ? "/buyer/points" : "/creator");

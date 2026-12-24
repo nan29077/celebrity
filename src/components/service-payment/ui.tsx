@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
-import type { ServiceIconKey } from "@/lib/service-payment/catalog";
+import { RoomArtwork } from "@/components/layout/building-theme";
+import { formatPin, isValidPinFormat, type GiftCardBrand, type ServiceDef } from "@/lib/service-payment/catalog";
 
 // ===========================================================================
 // 서비스 이용대금 결제 화면 전용 UI 조각
@@ -102,50 +103,130 @@ export const Ico = {
   ),
 };
 
-const SERVICE_ICONS: Record<ServiceIconKey, (p: P) => React.JSX.Element> = {
-  sparkles: (p) => (
-    <Svg {...p}>
-      <path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9z" />
-      <path d="M19 3v4M17 5h4M5 17v4M3 19h4" />
-    </Svg>
-  ),
-  film: (p) => (
-    <Svg {...p}>
-      <rect x="2" y="3" width="20" height="18" rx="2" />
-      <path d="M7 3v18M17 3v18M2 8h5M17 8h5M2 16h5M17 16h5M2 12h20" />
-    </Svg>
-  ),
-  book: (p) => (
-    <Svg {...p}>
-      <path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z" />
-    </Svg>
-  ),
-  megaphone: (p) => (
-    <Svg {...p}>
-      <path d="m3 11 18-5v12L3 14v-3zM11.6 16.8a3 3 0 1 1-5.8-1.6" />
-    </Svg>
-  ),
-  shopping: (p) => (
-    <Svg {...p}>
-      <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" />
-    </Svg>
-  ),
-  package: (p) => (
-    <Svg {...p}>
-      <path d="m7.5 4.3 9 5.2M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z" />
-      <path d="M3.3 7 12 12l8.7-5M12 22V12" />
-    </Svg>
-  ),
-};
-
-export function ServiceTile({ icon, tile, size = 40 }: { icon: ServiceIconKey; tile: string; size?: number }) {
-  const I = SERVICE_ICONS[icon];
+export function ServiceThumb({ room }: { room: ServiceDef["room"] }) {
   return (
-    <div
-      className={cn("flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-inner ring-1 ring-gray-200", tile)}
-      style={{ width: size, height: size }}
+    <span className="block size-12 shrink-0 overflow-hidden rounded-xl ring-1 ring-accent-100">
+      <RoomArtwork room={room} />
+    </span>
+  );
+}
+
+/** 결제 수단을 고르는 큰 탭. 서비스 이용대금과 포인트 충전에서 함께 쓴다. */
+export function MethodTabs<K extends string>({ label, tabs, value, onChange, compact }: {
+  /** 좁은 결제 카드 안에서는 넓은 화면에서도 아이콘을 위에 둔다. */
+  compact?: boolean;
+  label: string;
+  tabs: { key: K; title: string; desc: string; icon: (p: P) => React.JSX.Element; disabled?: boolean }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 overflow-hidden rounded-2xl border border-gray-200 bg-white" role="group" aria-label={label}>
+      {tabs.map(({ key, title, desc, icon: Icon, disabled }) => {
+        const active = value === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(key)}
+            aria-pressed={active}
+            className={cn(
+              "flex min-h-20 flex-col items-center justify-center gap-1.5 px-2 py-3 text-center transition focus-visible:-outline-offset-4",
+              !compact && "sm:min-h-24 sm:flex-row sm:gap-5 sm:px-5 sm:text-left",
+              active ? "bg-gradient-to-r from-accent-600 to-accent-700 text-white focus-visible:outline-white" : "text-gray-900 hover:bg-accent-50",
+              disabled && "cursor-not-allowed opacity-40"
+            )}
+          >
+            <Icon size={30} className={cn("shrink-0", !active && "text-accent-600")} />
+            <span className="min-w-0 break-keep">
+              <span className={cn("block text-[15px] font-extrabold", !compact && "sm:text-lg")}>{title}</span>
+              <span className={cn("mt-0.5 block text-xs leading-snug", !compact && "sm:text-sm", active ? "text-white" : "text-gray-600")}>{disabled ? "현재 이용할 수 없습니다" : desc}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function GiftBrandSelect({ brands, value, onChange }: { brands: GiftCardBrand[]; value: string; onChange: (key: string) => void }) {
+  if (!brands.length) return <p className="text-sm text-gray-500">현재 사용 가능한 상품권이 없습니다.</p>;
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-gray-900">상품권 종류 선택</span>
+      <span className="relative flex h-12 items-center overflow-hidden rounded-xl border border-gray-200 bg-white focus-within:border-accent-400 focus-within:ring-2 focus-within:ring-accent-100">
+        <span className="pointer-events-none grid h-full w-12 shrink-0 place-items-center border-r border-gray-200 bg-accent-50 text-accent-700">
+          <Ico.Gift size={20} />
+        </span>
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-full w-full flex-1 cursor-pointer appearance-none bg-transparent pl-4 pr-11 text-sm font-semibold text-gray-900 outline-none"
+        >
+          {brands.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <Ico.Chevron size={18} className="pointer-events-none absolute right-4 text-gray-600" />
+      </span>
+    </label>
+  );
+}
+
+/** 보유 상품권 PIN 입력. 종류는 PIN으로 확인하므로 따로 고르지 않는다. */
+export function GiftPinForm({ pin, onPinChange, onSubmit, disabled, busy, stacked, submitLabel, notes }: {
+  pin: string;
+  onPinChange: (pin: string) => void;
+  onSubmit: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+  stacked?: boolean;
+  submitLabel: string;
+  notes: ReactNode[];
+}) {
+  const blocked = disabled || !isValidPinFormat(pin);
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!blocked) onSubmit();
+      }}
     >
-      <I size={Math.round(size * 0.5)} />
+      <div className={cn("flex flex-col gap-2", !stacked && "sm:flex-row")}>
+        <input
+          value={pin}
+          onChange={(e) => onPinChange(formatPin(e.target.value).slice(0, 19))}
+          aria-label="상품권 PIN 번호"
+          placeholder="PIN 번호 (예: XXXX-XXXX-XXXX-XXXX)"
+          className="h-12 w-full min-w-0 shrink-0 rounded-xl border border-gray-200 bg-white px-4 text-sm font-semibold tabular-nums text-gray-900 placeholder:font-normal placeholder:text-gray-500 focus:border-accent-400 focus:outline-none focus:ring-2 focus:ring-accent-100 sm:shrink"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+        />
+        <button type="submit" disabled={blocked} className="brand-primary h-12 shrink-0 px-6 text-[15px] disabled:opacity-40">
+          {busy ? "확인 중..." : submitLabel}
+        </button>
+      </div>
+      <InfoList items={notes} />
+    </form>
+  );
+}
+
+/** 결제·충전 내역 위에 붙는 탭 */
+export function HistoryTabs<K extends string>({ tabs, value, onChange }: { tabs: { key: K; label: string; count: number }[]; value: K; onChange: (key: K) => void }) {
+  return (
+    <div className="grid grid-cols-2 sm:flex" role="group" aria-label="내역 종류">
+      {tabs.map(({ key, label, count }) => (
+        <button
+          key={key}
+          type="button"
+          onClick={() => onChange(key)}
+          aria-pressed={value === key}
+          className="min-h-12 break-keep border border-b-0 border-gray-200 bg-white px-1 text-sm font-bold text-gray-600 transition first:rounded-tl-2xl last:rounded-tr-2xl hover:text-accent-700 aria-pressed:border-accent-700 aria-pressed:bg-accent-700 aria-pressed:text-white sm:min-w-[170px] sm:px-5"
+        >
+          {label} <span className="ml-1 text-xs">{count}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -153,7 +234,7 @@ export function ServiceTile({ icon, tile, size = 40 }: { icon: ServiceIconKey; t
 export function StepHeader({ n, title, desc }: { n: number; title: string; desc?: string }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-100 text-sm font-black text-accent-700">{n}</span>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-700 text-sm font-black text-white">{n}</span>
       <div>
         <h2 className="text-lg font-extrabold leading-7 text-gray-900">{title}</h2>
         {desc && <p className="mt-0.5 text-[13px] text-gray-500">{desc}</p>}

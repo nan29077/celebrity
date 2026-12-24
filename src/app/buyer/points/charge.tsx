@@ -1,29 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { GiftBrandPicker } from "@/components/service-payment/gift-brand-picker";
+import { GiftBrandSelect, GiftPinForm, Ico, InfoList, MethodTabs, StepHeader } from "@/components/service-payment/ui";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Clock, Gift, Landmark, RotateCcw, ShoppingBag, Ticket } from "lucide-react";
-import { Button, Input, Label } from "@/components/ui";
+import { ArrowRight, Clock, RotateCcw } from "lucide-react";
+import { Button, Card, Input } from "@/components/ui";
 import { Dialog } from "@/components/ui/dialog";
 import { pointChargeAction } from "@/lib/actions/point-charge-actions";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/date";
 import { formatKRW, formatPoint } from "@/lib/money";
 import type { getPointChargeOptions, PendingCharge } from "@/lib/payment/point-charge";
-import { isValidPinFormat, normalizePin } from "@/lib/service-payment/catalog";
+import { normalizePin } from "@/lib/service-payment/catalog";
 
 type Options = ReturnType<typeof getPointChargeOptions>;
 type Command = Parameters<typeof pointChargeAction>[0];
-type Mode = "bank" | "buy" | "pin";
+type Mode = "bank" | "gift";
 type Notice = { text: string; error?: boolean };
 
 const ADD_AMOUNTS = [50_000, 100_000, 300_000, 500_000];
 const MAX_AMOUNT = 100_000_000;
-const GIFT_MODES = [
-  { key: "buy", icon: ShoppingBag, label: "상품권 구매", hint: "구매 후 충전" },
-  { key: "pin", icon: Ticket, label: "보유 상품권", hint: "PIN 등록 충전" },
-] as const;
 
 function parseAmount(value: string) {
   if (!value) return 0;
@@ -54,14 +50,14 @@ function AmountForm({ buy, value, onChange, onSubmit }: {
       event.preventDefault();
       if (validAmount(amount)) onSubmit();
     }}>
-      <h3 className="mb-3 font-bold">{buy ? "상품권 구매 금액" : "충전 금액 선택"}</h3>
-      <div className="grid grid-cols-2 gap-2">
+      <h3 className="mb-2 text-sm font-bold">{buy ? "구매 금액 선택" : "충전 금액 선택"}</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {ADD_AMOUNTS.map(add => (
           <Button
             key={add}
             type="button"
             variant="outline"
-            className="px-1 tabular-nums hover:border-accent-300 hover:text-accent-700"
+            className="rounded-xl px-1 text-[13px] tabular-nums hover:border-accent-300 hover:text-accent-700"
             disabled={!Number.isFinite(amount) || amount + add > MAX_AMOUNT}
             onClick={() => onChange(String(amount + add))}
           >
@@ -96,7 +92,7 @@ function AmountForm({ buy, value, onChange, onSubmit }: {
         </output>
       </div>
       <Button type="submit" className="mt-5 w-full" size="lg" disabled={!validAmount(amount)}>
-        {buy ? "상품권 구매하기" : "가상계좌 발급하기"} <ArrowRight size={18} />
+        {buy ? <><Ico.Cart size={20} /> 상품권 구매하기</> : <>가상계좌 발급하기 <ArrowRight size={18} /></>}
       </Button>
     </form>
   );
@@ -136,7 +132,7 @@ function DepositDetails({ pending }: { pending: PendingCharge }) {
 export function Charge({ options }: { options: Options }) {
   const { bankEnabled, pending, brands } = options;
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>(pending || bankEnabled || !brands.length ? "bank" : "buy");
+  const [mode, setMode] = useState<Mode>(pending || bankEnabled || !brands.length ? "bank" : "gift");
   const [brandKey, setBrandKey] = useState(brands[0]?.key);
   const brand = brands.find(item => item.key === brandKey) ?? brands[0];
   const [value, setValue] = useState("");
@@ -148,8 +144,6 @@ export function Charge({ options }: { options: Options }) {
   const [busy, startTransition] = useTransition();
   const locked = useRef(false);
   const request = useRef<{ key: string; id: string } | null>(null);
-  const invalidPin = /[^a-zA-Z0-9\s-]/.test(pin) || normalizePin(pin).length > 16;
-  const validPin = !invalidPin && isValidPinFormat(pin);
   const bank = mode === "bank";
 
   useEffect(() => {
@@ -213,99 +207,88 @@ export function Charge({ options }: { options: Options }) {
   );
 
   return (
-    <>
-      <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-5">
-        <div role="group" aria-label="충전 수단" className="grid grid-cols-2 gap-1 rounded-2xl bg-gray-100 p-1">
-          {[
-            { key: "bank", label: "가상계좌 입금", icon: Landmark, selected: bank },
-            { key: "buy", label: "상품권 충전", icon: Gift, selected: !bank },
-          ].map(({ key, label, icon: Icon, selected }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => { if (!selected) selectMode(key === "bank" ? "bank" : "buy"); }}
-              className={cn(
-                "flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-bold",
-                selected ? "bg-white text-accent-700 shadow-sm" : "text-gray-600",
-              )}
-            >
-              <Icon size={16} aria-hidden /> {label}
-            </button>
-          ))}
-        </div>
-        {bank ? (
-          <>
-            {pending && <DepositDetails pending={pending} />}
-            {!bankEnabled && <p className="text-sm text-gray-600">현재 가상계좌 입금을 이용할 수 없습니다.</p>}
-            {pending ? (
-              <div className="grid gap-2">
-                {bankEnabled && <Button size="lg" onClick={() => send({ method: "confirm", id: pending.id })}>테스트 입금 완료</Button>}
-                <Button variant="outline" onClick={() => send({ method: "cancel", id: pending.id })}>발급 취소</Button>
-              </div>
-            ) : bankEnabled && (
-              <>
-                {amountForm}
-                <p className="text-center text-xs text-gray-600">테스트 전용입니다. 실제로 송금하지 마세요.</p>
-              </>
-            )}
-          </>
-        ) : !brand ? (
-          <p className="text-sm text-gray-600">현재 충전할 수 있는 상품권이 없습니다.</p>
-        ) : (
-          <>
-            <div>
-              <h3 className="mb-3 font-bold">상품권 충전 방법</h3>
-              <div role="group" aria-label="상품권 충전 방법" className="grid grid-cols-2 gap-2">
-                {GIFT_MODES.map(({ key, label, hint, icon: Icon }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={mode === key}
-                    onClick={() => selectMode(key)}
-                    className={cn(
-                      "grid justify-items-center gap-1 rounded-2xl border py-4 text-sm font-bold",
-                      mode === key ? "border-accent-500 bg-accent-50 text-accent-700 ring-1 ring-accent-500" : "border-gray-200",
-                    )}
-                  >
-                    <Icon size={22} aria-hidden />{label}
-                    <span className="text-xs font-normal text-gray-600">{hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <GiftBrandPicker brands={brands} selected={brand.key} onChange={key => { setBrandKey(key); setNotice(null); }} />
-            {mode === "buy" ? amountForm : (
-              <form onSubmit={event => {
-                event.preventDefault();
-                if (validPin) send({ method: "pin", brand: brand.key, pin: normalizePin(pin) });
-              }}>
-                <Label htmlFor="test-pin">보유 상품권 PIN 번호</Label>
-                <p id="pin-hint" className="mb-3 text-sm leading-relaxed text-accent-700">
-                  관리자가 발행한 테스트 PIN 16자리만 입력하세요. 실제 상품권은 사용할 수 없습니다.
-                </p>
-                <Input
-                  id="test-pin"
-                  aria-describedby="pin-hint"
-                  aria-invalid={invalidPin}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  placeholder="테스트 PIN 16자리"
-                  value={pin}
-                  onChange={event => { setPin(event.target.value); setNotice(null); }}
+    <div className="space-y-6">
+      <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-6">
+        <MethodTabs
+          label="충전 수단"
+          value={mode}
+          onChange={selectMode}
+          tabs={[
+            { key: "bank", title: "가상계좌 충전", desc: "테스트 전용 · 실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled && !pending },
+            { key: "gift", title: "상품권 충전", desc: "상품권을 구매하거나 PIN을 등록하여 충전", icon: Ico.Gift, disabled: !brands.length },
+          ]}
+        />
+        <div className="grid min-w-0 items-start gap-6 xl:grid-cols-2">
+          {bank ? (
+            <>
+              <section className="min-w-0">
+                <StepHeader n={1} title="충전 금액" desc="1P는 1원입니다. 영상 구매와 맞춤 의뢰에 쓸 수 있어요." />
+                <Card>
+                  {pending ? (
+                    <p className="text-sm leading-relaxed text-gray-600">
+                      <strong className="block text-2xl font-extrabold tabular-nums text-accent-700">{formatKRW(pending.amount)}</strong>
+                      입금을 기다리고 있습니다. 금액을 바꾸려면 발급을 취소한 뒤 다시 신청해 주세요.
+                    </p>
+                  ) : bankEnabled ? amountForm : <p className="text-sm text-gray-600">현재 가상계좌 충전을 이용할 수 없습니다.</p>}
+                </Card>
+              </section>
+              <section className="min-w-0 space-y-3">
+                <StepHeader n={2} title="입금 계좌" desc="발급된 계좌와 입금 기한을 확인하세요." />
+                {pending ? (
+                  <Card className="space-y-4">
+                    <DepositDetails pending={pending} />
+                    <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
+                      <Button size="lg" variant="outline" onClick={() => send({ method: "cancel", id: pending.id })}>발급 취소</Button>
+                      {bankEnabled && <Button size="lg" onClick={() => send({ method: "confirm", id: pending.id })}>테스트 입금 완료</Button>}
+                    </div>
+                  </Card>
+                ) : (
+                  <div className="flex items-center gap-4 rounded-2xl border border-dashed border-accent-200 bg-white p-5 text-sm text-gray-600">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700"><Ico.Bank size={24} /></span>
+                    <p>금액을 정하고 가상계좌를 발급하면 계좌번호가 여기에 표시됩니다.</p>
+                  </div>
+                )}
+                <InfoList items={[
+                  "테스트 전용 계좌입니다. 실제로 송금하지 마세요.",
+                  "테스트 입금을 완료하면 포인트가 바로 충전됩니다.",
+                  "입금 기한이 지나면 계좌를 다시 발급받아야 합니다.",
+                ]} />
+              </section>
+            </>
+          ) : !brand ? (
+            <p className="text-sm text-gray-600">현재 충전할 수 있는 상품권이 없습니다.</p>
+          ) : (
+            <>
+              <section className="min-w-0">
+                <StepHeader n={1} title="상품권 구매" desc="구매하실 상품권 종류와 금액을 선택하세요." />
+                <Card className="space-y-4">
+                  <GiftBrandSelect brands={brands} value={brand.key} onChange={key => { setBrandKey(key); setNotice(null); }} />
+                  {amountForm}
+                </Card>
+              </section>
+              <section className="min-w-0">
+                <StepHeader n={2} title="상품권 사용하기" desc="보유한 상품권의 PIN 번호를 입력하여 포인트로 충전하세요." />
+                <GiftPinForm
+                  pin={pin}
+                  onPinChange={next => { setPin(next); setNotice(null); }}
+                  onSubmit={() => send({ method: "pin", pin: normalizePin(pin) })}
+                  disabled={busy}
+                  submitLabel="상품권 사용하기"
+                  notes={[
+                    <strong key="test" className="text-accent-700">관리자가 발행한 테스트 PIN만 입력하세요. 실제 상품권은 사용할 수 없습니다.</strong>,
+                    "PIN 번호는 대소문자를 구분하지 않습니다.",
+                    "상품권에 남은 금액이 모두 포인트로 충전되며, 사용한 상품권은 다시 쓸 수 없습니다.",
+                  ]}
                 />
-                {invalidPin && <p role="alert" className="mt-2 text-sm text-red-700">영문과 숫자 16자리를 확인해 주세요.</p>}
-                <Button size="lg" type="submit" className="mt-4 w-full" disabled={!validPin}>상품권 사용하기</Button>
-              </form>
-            )}
-          </>
-        )}
+              </section>
+            </>
+          )}
+        </div>
       </fieldset>
-      {busy && <p role="status" className="mt-3 text-center text-sm text-gray-600">처리 중입니다.</p>}
+      {busy && <p role="status" className="text-center text-sm text-gray-600">처리 중입니다.</p>}
       {notice && (
         <p ref={message} role={notice.error ? "alert" : "status"} className={cn(
-          "mt-3 scroll-my-24 rounded-xl p-3 text-sm font-semibold",
+          "scroll-my-24 rounded-xl p-3 text-sm font-semibold",
           notice.error ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
         )}>{notice.text}</p>
       )}
@@ -323,6 +306,6 @@ export function Charge({ options }: { options: Options }) {
           </div>
         </Dialog>
       )}
-    </>
+    </div>
   );
 }

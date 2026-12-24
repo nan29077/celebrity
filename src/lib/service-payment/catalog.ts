@@ -5,8 +5,6 @@
 // 서버는 클라이언트가 보낸 금액을 절대 신뢰하지 않고 이 카탈로그로 재계산한다.
 // ===========================================================================
 
-export type ServiceIconKey = "sparkles" | "film" | "book" | "megaphone" | "shopping" | "package";
-
 export interface ServiceOption {
   key: string;
   label: string;
@@ -29,9 +27,8 @@ export interface ServiceDef {
   name: string;
   description: string;
   priceLabel: string;
-  icon: ServiceIconKey;
-  /** 아이콘 타일 그라데이션 (tailwind classes) */
-  tile: string;
+  /** 빌딩 테마에서 썸네일로 쓸 공간 그림 */
+  room: "studio" | "commerce" | "stories" | "about" | "sellers" | "coupons";
   pricing: ServicePricing;
   maxQuantity: number;
 }
@@ -49,8 +46,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "AI 맞춤 영상 제작",
     description: "쇼츠/릴스/유튜브 등 플랫폼 최적화 영상 제작",
     priceLabel: "3,000원 ~ 12,000원 / 편",
-    icon: "sparkles",
-    tile: "from-indigo-500 to-purple-600",
+    room: "studio",
     pricing: {
       kind: "options",
       unit: "편",
@@ -68,8 +64,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "영상 콘텐츠 구매",
     description: "다양한 영상 콘텐츠 구매",
     priceLabel: "3,000원 ~ 10,000원 / 편",
-    icon: "film",
-    tile: "from-orange-500 to-rose-600",
+    room: "commerce",
     pricing: {
       kind: "options",
       unit: "편",
@@ -87,8 +82,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "AI 스토리 콘텐츠 제작",
     description: "브랜드 맞춤 스토리 콘텐츠 제작",
     priceLabel: "30,000원 ~ 60,000원 / 건",
-    icon: "book",
-    tile: "from-violet-500 to-fuchsia-600",
+    room: "stories",
     pricing: {
       kind: "options",
       unit: "건",
@@ -105,8 +99,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "SNS 캠페인 배포 광고",
     description: "SNS 채널 광고 배포 (크리에이터 1명)",
     priceLabel: "10,000원 ~ 40,000원 / 크리에이터 1명",
-    icon: "megaphone",
-    tile: "from-pink-500 to-accent-500",
+    room: "about",
     pricing: { kind: "sns", unit: "명", perChannel: 10000, channels: SNS_CHANNELS },
     maxQuantity: 100,
   },
@@ -115,8 +108,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "쇼츠 커머스 광고",
     description: "성과형 수수료 또는 별도 협의",
     priceLabel: "협의 필요",
-    icon: "shopping",
-    tile: "from-slate-600 to-slate-800",
+    room: "sellers",
     pricing: { kind: "quote", label: "협의 필요" },
     maxQuantity: 1,
   },
@@ -125,8 +117,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
     name: "풀케어 패키지",
     description: "서비스 범위에 따른 별도 견적",
     priceLabel: "별도 견적",
-    icon: "package",
-    tile: "from-accent-500 to-yellow-700",
+    room: "coupons",
     pricing: { kind: "quote", label: "별도 견적" },
     maxQuantity: 1,
   },

@@ -660,6 +660,71 @@ test("a payout is held once, returned when rejected and closed when paid", async
   assert.equal(purse().available_balance, start.available_balance - 100000);
   assert.equal(purse().paid_balance, start.paid_balance + 100000);
 });
+const { membershipPaymentAction: member } = load("./actions/membership-actions");
+const { applyRefund } = load("./payment/refund");
+async function joining(run) {
+  const creatorId = source(initial).creator_id;
+  const id = tx((d) => {
+    d.profiles.find((p) => p.id === creatorId).is_partner = false;
+    d.payments.push({ id: "qa-partner", user_id: creatorId, payment_type: "partner_fee", amount: 1500000, status: "pending",
+      provider: "mock", provider_payment_id: null, metadata_json: {}, created_at: new Date().toISOString(), paid_at: null });
+    return "qa-partner";
+  });
+  const me = () => getDb().profiles.find((p) => p.id === creatorId);
+  const bill = () => getDb().payments.find((p) => p.id === id);
+  current = me();
+  await run({ id, me, bill, creatorId });
+}
+test("a membership is paid once by a test deposit", () => joining(async ({ id, me, bill }) => {
+  denied(await member({ method: "confirm", paymentId: id }));
+  assert.ok((await member({ method: "bank", paymentId: id })).ok);
+  assert.ok((await member({ method: "cancel", paymentId: id })).ok);
+  denied(await member({ method: "confirm", paymentId: id }));
+  assert.equal(me().is_partner, false);
+  assert.ok((await member({ method: "bank", paymentId: id })).ok);
+  current = buyer;
+  denied(await member({ method: "confirm", paymentId: id }));
+  current = me();
+  assert.ok((await member({ method: "confirm", paymentId: id })).ok);
+  denied(await member({ method: "confirm", paymentId: id }));
+  assert.equal(bill().status, "paid");
+  assert.equal(me().is_partner, true);
+}));
+test("a membership takes several PINs, keeps the change and gives it back on refund", () => joining(async ({ id, me, bill, creatorId }) => {
+  const pins = [await pinFor(1000000), await pinFor(1000000)];
+  current = me();
+  const balances = () => getDb().gift_cards.filter((c) => c.owner_id === creatorId).map((c) => c.balance);
+  denied(await member({ method: "pins", paymentId: id, pins: [pins[0], pins[0]] }));
+  assert.deepEqual(balances(), []);
+  assert.equal((await member({ method: "check", paymentId: id, pin: pins[0].toLowerCase() })).gift.balance, 1000000);
+  assert.ok((await member({ method: "pins", paymentId: id, pins })).ok);
+  denied(await member({ method: "pins", paymentId: id, pins }));
+  assert.deepEqual(balances(), [0, 500000]);
+  assert.equal(me().is_partner, true);
+  tx((d) => applyRefund(d, d.payments.find((p) => p.id === id), admin.id, "qa"));
+  assert.deepEqual(balances(), [1000000, 1000000]);
+  assert.equal(bill().status, "refunded");
+  assert.equal(me().is_partner, false);
+}));
+test("a membership can buy a gift card, and production or bad PINs cannot pay", () => joining(async ({ id, me, bill }) => {
+  runtime.env.NODE_ENV = "production";
+  denied(await member({ method: "buy", paymentId: id, brand }));
+  runtime.env.NODE_ENV = "development";
+  for (let i = 0; i < 6; i++) denied(await member({ method: "check", paymentId: id, pin: "AAAABBBBCCCCDDD" + i }));
+  assert.equal(getDb().audit_logs.filter((l) => l.action === "gift_card_pin_failed").length, 5);
+  assert.ok((await member({ method: "buy", paymentId: id, brand })).ok);
+  assert.equal(bill().provider, "mock_gift_card");
+  assert.equal(me().is_partner, true);
+  tx((d) => applyRefund(d, d.payments.find((p) => p.id === id), admin.id, "qa"));
+  assert.equal(getDb().gift_cards.at(-1).status, "void");
+}));
+test("a buyer can charge with only a PIN", async () => {
+  const pin = await pinFor(30000);
+  assert.equal((await charge({ method: "pin", pin })).credited, 30000);
+  denied(await charge({ method: "pin", pin }));
+  denied(await charge({ method: "pin", pin: "AAAABBBBCCCCDDDD" }));
+  assert.equal(buyerBalance(), initialBalance + 30000);
+});
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };

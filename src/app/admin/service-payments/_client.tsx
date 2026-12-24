@@ -507,7 +507,7 @@ export function AdminServicePaymentsClient({
         {issued && (
           <div className="space-y-3">
             <p className="font-bold text-gray-900">{issueBrand?.label} · {won(Number(issue.amount))} × {issued.length}장</p>
-            <p className="text-[13px] text-accent-700">이 창을 닫기 전에 PIN을 복사해 두세요. 보유 상품권에서 같은 종류를 선택해 등록할 수 있습니다.</p>
+            <p className="text-[13px] text-accent-700">이 창을 닫기 전에 PIN을 복사해 두세요. 회원은 결제나 충전 화면의 상품권 사용하기에 이 번호를 입력하면 됩니다.</p>
             <ul className="max-h-72 divide-y divide-gray-200 overflow-y-auto rounded-xl bg-gray-50 px-3 text-gray-900">
               {issued.map((c) => <li key={c.pin} className="flex flex-wrap items-center justify-between gap-2 py-2"><span className="select-all font-mono text-sm">{c.pin}</span><CopyButton text={c.pin} /></li>)}
             </ul>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { GiftBrandPicker } from "@/components/service-payment/gift-brand-picker";
 import { useRouter } from "next/navigation";
 import { BRAND_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -27,7 +26,7 @@ import {
   type OrderSummary,
   type PurchasedGiftCard,
 } from "@/lib/actions/service-payment-actions";
-import { Checkbox, CopyButton, Ico, InfoList, Modal, ServiceTile, StepHeader, Stepper, won } from "@/components/service-payment/ui";
+import { Checkbox, CopyButton, GiftBrandSelect, GiftPinForm, HistoryTabs, Ico, InfoList, MethodTabs, Modal, ServiceThumb, StepHeader, Stepper, won } from "@/components/service-payment/ui";
 import type { OrderView, ServicePaymentPageData } from "./_types";
 
 type Method = "bank_transfer" | "gift_card";
@@ -61,11 +60,6 @@ function defaultSel(def: ServiceDef): SelState {
   return { option_key: null, channels: [], quantity: 1, note: "" };
 }
 
-function formatPinInput(v: string) {
-  const n = v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
-  return n.match(/.{1,4}/g)?.join("-") ?? "";
-}
-
 export function ServicePaymentClient({ data }: { data: ServicePaymentPageData }) {
   const router = useRouter();
   const { settings } = data;
@@ -83,9 +77,9 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   const [memo, setMemo] = useState("");
 
   // 상품권
-  const [giftMode, setGiftMode] = useState<"buy" | "owned">(settings.gift_card_purchase_enabled && !data.giftCards.some((c) => c.usable) ? "buy" : "owned");
   const [brand, setBrand] = useState(settings.gift_card_brands[0]?.key ?? "");
-  const [buyAmount, setBuyAmount] = useState(0);
+  const buyAmounts = useMemo(() => [...settings.gift_card_purchase_amounts].sort((a, b) => a - b), [settings.gift_card_purchase_amounts]);
+  const [buyAmount, setBuyAmount] = useState(buyAmounts.includes(50000) ? 50000 : buyAmounts[0] ?? 0);
   const [pin, setPin] = useState("");
   const [applied, setApplied] = useState<GiftCardView[]>([]);
 
@@ -186,7 +180,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
   const applyPin = () =>
     run("pin", async () => {
-      const r = await verifyGiftCardPinAction(pin, brand);
+      const r = await verifyGiftCardPinAction(pin);
       if (!r.ok || !r.data) return notify(false, r.message);
       const card = r.data;
       setApplied((prev) => (prev.some((p) => p.id === card.id) ? prev : [...prev, card]));
@@ -201,7 +195,6 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       setBuyConfirm(false);
       if (!r.ok || !r.data) return notify(false, r.message);
       setPurchased(r.data);
-      setBuyAmount(0);
       router.refresh();
     });
 
@@ -218,7 +211,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   };
 
   const brandLabel = settings.gift_card_brands.find((b) => b.key === brand)?.label ?? "";
-  const bankTitle = settings.test_deposit ? "가상계좌 입금" : "계좌이체";
+  const bankTitle = settings.test_deposit ? "가상계좌 결제" : "계좌이체 결제";
   const payLabel = quoteOnly ? "견적 요청하기" : method === "gift_card" ? "상품권으로 결제" : settings.test_deposit ? "가상계좌 발급하기" : "입금 계좌 확인하기";
   const methodDisabled = (m: Method) => (m === "bank_transfer" ? !settings.bank_transfer_enabled : !settings.gift_card_enabled);
   const payDisabled = pending || !calc || !calc.ok || (!quoteOnly && (methodDisabled(method) || (method === "gift_card" && (shortage > 0 || applied.length === 0))));
@@ -228,7 +221,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       {/* 헤더 */}
       <PageHeader
         title="서비스 이용대금 결제"
-        description="서비스와 결제 방법을 선택하고 결제 내역을 확인하세요."
+        description="크리에이터 활동에 필요한 서비스를 고르고 이용대금을 결제하세요."
         action={
           <Button type="button" onClick={() => setGuideOpen(true)} variant="outline" aria-haspopup="dialog">
             <Ico.Help size={18} />결제 이용 안내
@@ -247,38 +240,15 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       )}
 
       {/* 결제 방법 탭 */}
-      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-gray-200 bg-white p-1.5" role="group" aria-label="결제 방법">
-        {(
-          [
-            { key: "bank_transfer", title: bankTitle, desc: settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌에 입금 후 관리자가 확인합니다.", icon: Ico.Bank },
-            { key: "gift_card", title: "상품권 결제", desc: "상품권 구매 또는 보유 PIN 등록", icon: Ico.Gift },
-          ] as const
-        ).map((t) => {
-          const active = method === t.key;
-          const disabled = methodDisabled(t.key);
-          const I = t.icon;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              disabled={disabled}
-              onClick={() => setMethod(t.key)}
-              className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-3 transition sm:flex-row sm:justify-start sm:gap-4 sm:px-5 sm:text-left",
-                active ? "bg-accent-50 text-accent-700 ring-2 ring-inset ring-accent-400" : "bg-white text-gray-600 hover:bg-gray-50",
-                disabled && "cursor-not-allowed opacity-40"
-              )}
-              aria-pressed={active}
-            >
-              <I size={23} className={active ? "text-accent-600" : "text-gray-500"} />
-              <span>
-                <span className="block text-sm font-extrabold sm:text-lg">{t.title}</span>
-                <span className={cn(disabled ? "block text-xs" : "sr-only text-sm sm:not-sr-only", active ? "text-black/60" : "text-gray-500")}>{disabled ? "현재 이용할 수 없습니다" : t.desc}</span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <MethodTabs
+        label="결제 방법"
+        value={method}
+        onChange={setMethod}
+        tabs={[
+          { key: "bank_transfer", title: bankTitle, desc: settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌로 입금하여 결제", icon: Ico.Card, disabled: methodDisabled("bank_transfer") },
+          { key: "gift_card", title: "상품권 결제", desc: "상품권을 구매하거나 PIN을 등록하여 결제", icon: Ico.Gift, disabled: methodDisabled("gift_card") },
+        ]}
+      />
 
       {/* 본문 2단 */}
       <div className="grid gap-6 xl:grid-cols-2 xl:grid-rows-[auto_1fr]">
@@ -294,7 +264,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <div key={def.key} className={cn("transition", sel && "bg-accent-400/[0.04]")}>
                   <button type="button" onClick={() => toggle(def)} className="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-accent-50 sm:gap-3 sm:px-4" aria-pressed={!!sel}>
                     <Checkbox checked={!!sel} />
-                    <ServiceTile icon={def.icon} tile={def.tile} />
+                    <ServiceThumb room={def.room} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold text-gray-900">{def.name}</span>
                       <span className="mt-0.5 block text-xs leading-relaxed text-gray-500">{def.description}</span>
@@ -307,7 +277,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   </button>
 
                   {sel && (
-                    <div className="space-y-3 px-4 pb-4 sm:pl-[88px]">
+                    <div className="space-y-3 px-4 pb-4 sm:pl-24">
                       {def.pricing.kind === "options" && (
                         <div className="flex flex-wrap gap-1.5">
                           {def.pricing.options.map((o) => (
@@ -490,91 +460,55 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           ) : (
             <>
               <div>
-                <StepHeader n={2} title="상품권 결제" desc="상품권을 새로 구매하거나 보유한 PIN을 등록하세요." />
-                <div className="ws-card space-y-5 border border-gray-200 bg-white p-4 sm:p-5">
-                  <div role="group" aria-label="상품권 이용 방법" className="grid grid-cols-2 gap-2">
-                    {([
-                      { key: "buy", title: "상품권 구매", note: settings.gift_card_purchase_enabled ? "테스트 구매" : "구매 준비 중", icon: Ico.Cart },
-                      { key: "owned", title: "보유 상품권", note: "PIN 등록", icon: Ico.Gift },
-                    ] as const).map(({ key, title, note, icon: Icon }) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setGiftMode(key)}
-                        aria-pressed={giftMode === key}
-                        className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-gray-200 px-1 text-gray-700 transition hover:border-accent-200 aria-pressed:border-accent-400 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 aria-pressed:ring-1 aria-pressed:ring-accent-400"
-                      >
-                        <Icon size={20} />
-                        <span className="text-sm font-extrabold">{title}</span>
-                        <span className="text-xs">{note}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <GiftBrandPicker brands={settings.gift_card_brands} selected={brand} onChange={setBrand} />
-                  {giftMode === "buy" ? (
-                    <div className="space-y-3">
-                      <h3 className="text-sm font-bold text-gray-900">상품권 구매 금액</h3>
-                      <div className="grid grid-cols-2 gap-2">
-                        {settings.gift_card_purchase_amounts.map((a) => (
-                          <button
-                            key={a}
-                            type="button"
-                            aria-pressed={buyAmount === a}
-                            onClick={() => setBuyAmount(a)}
-                            className="min-h-11 rounded-full border border-gray-200 bg-white px-1 text-[13px] font-bold text-gray-700 transition hover:border-accent-300 aria-pressed:border-accent-400 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 last:odd:col-span-2"
-                          >
-                            {won(a)}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="rounded-xl bg-gray-50 px-4 py-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-gray-700">총 구매 금액</span>
-                          <button type="button" onClick={() => setBuyAmount(0)} disabled={!buyAmount} className="min-h-10 px-1 text-[13px] font-medium text-gray-600 hover:text-accent-700 disabled:opacity-50">초기화</button>
-                        </div>
-                        <div className="text-right text-2xl font-black text-gray-900" aria-live="polite">{won(buyAmount)}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setBuyConfirm(true)}
-                        disabled={!brandLabel || !buyAmount || pending || !settings.gift_card_purchase_enabled}
-                        className="brand-primary flex h-12 w-full items-center justify-center gap-2 text-base disabled:opacity-40"
-                      >
-                        <Ico.Cart size={18} />
-                        {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
-                      </button>
-                      <p className="text-[13px] leading-relaxed text-gray-600">
-                        {settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "보유 상품권에서 발급받은 PIN을 등록해 주세요."}
-                      </p>
+                <StepHeader n={2} title="상품권 구매" desc="구매하실 상품권 종류와 금액을 선택하세요." />
+                <div className="ws-card space-y-4 border border-gray-200 bg-white p-4 sm:p-5">
+                  <GiftBrandSelect brands={settings.gift_card_brands} value={brand} onChange={setBrand} />
+                  <div role="group" aria-label="구매 금액 선택">
+                    <div className="mb-2 text-sm font-bold text-gray-900">구매 금액 선택</div>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-2">
+                      {buyAmounts.map((a) => (
+                        <button
+                          key={a}
+                          type="button"
+                          aria-pressed={buyAmount === a}
+                          onClick={() => setBuyAmount(a)}
+                          className="min-h-11 rounded-xl border border-gray-200 bg-white px-1 text-[13px] font-bold tabular-nums text-gray-700 transition hover:border-accent-300 aria-pressed:border-accent-500 aria-pressed:bg-accent-50 aria-pressed:text-accent-700 aria-pressed:ring-1 aria-pressed:ring-accent-500"
+                        >
+                          {won(a)}
+                        </button>
+                      ))}
                     </div>
-                  ) : (
-                    <form className="space-y-3" onSubmit={(e) => {
-                      e.preventDefault();
-                      if (brandLabel && pin.length === 19 && !pending) applyPin();
-                    }}>
-                      <label className="block text-sm font-bold text-gray-900">
-                        <span className="mb-2 block">보유 상품권 PIN 번호</span>
-                        <input
-                          value={pin}
-                          onChange={(e) => setPin(formatPinInput(e.target.value))}
-                          aria-label="상품권 PIN 번호"
-                          placeholder="XXXX-XXXX-XXXX-XXXX"
-                          className="h-12 w-full min-w-0 rounded-xl border border-gray-200 bg-gray-50 px-3 font-mono text-base font-medium text-gray-900 placeholder:text-gray-500 focus:border-accent-400 focus:outline-none"
-                          autoComplete="off"
-                          spellCheck={false}
-                        />
-                      </label>
-                      <p className="text-[13px] leading-relaxed text-gray-600">{BRAND_NAME}에서 발급한 영문·숫자 16자리를 입력하세요. 서비스 결제 시 결제 금액만큼 차감됩니다.</p>
-                      <button type="submit" disabled={!brandLabel || pin.length < 19 || pending} className="brand-primary h-12 w-full text-base disabled:opacity-40">
-                        {busy === "pin" ? "확인 중..." : "PIN 등록하고 적용하기"}
-                      </button>
-                    </form>
-                  )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setBuyConfirm(true)}
+                    disabled={!brandLabel || !buyAmount || pending || !settings.gift_card_purchase_enabled}
+                    className="brand-primary flex h-12 w-full items-center justify-center gap-2 text-base disabled:opacity-40"
+                  >
+                    <Ico.Cart size={20} />
+                    {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
+                  </button>
+                  <p className="text-[13px] leading-relaxed text-gray-600">
+                    {settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "지금은 아래에서 발급받은 PIN만 사용할 수 있습니다."}
+                  </p>
                 </div>
               </div>
 
               <div>
-                <StepHeader n={3} title="사용할 상품권" desc="여러 장을 함께 사용할 수 있습니다. 남은 잔액은 다음 결제에 사용할 수 있어요." />
+                <StepHeader n={3} title="상품권 사용하기" desc="보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요." />
+                <GiftPinForm
+                  pin={pin}
+                  onPinChange={setPin}
+                  onSubmit={applyPin}
+                  disabled={pending}
+                  busy={busy === "pin"}
+                  submitLabel="상품권 사용하기"
+                  notes={[
+                    `${BRAND_NAME}에서 발급한 PIN만 사용할 수 있으며 대소문자를 구분하지 않습니다.`,
+                    "여러 장을 함께 쓸 수 있고, 남은 잔액은 다음 결제에 사용할 수 있습니다.",
+                    "잔액을 모두 쓴 상품권은 다시 사용할 수 없습니다.",
+                  ]}
+                />
 
                 {/* 적용 현황 */}
                 <div className="mt-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
@@ -583,7 +517,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     <span className="text-xs text-gray-500">{applied.length}장</span>
                   </div>
                   {applied.length === 0 ? (
-                    <p className="text-[13px] text-gray-500">{ownedUsable.length ? "아래 보유 상품권을 눌러 적용하세요." : "상품권을 구매하거나 보유 PIN을 등록해 주세요."}</p>
+                    <p className="text-[13px] text-gray-500">{ownedUsable.length ? "아래 보유 상품권을 눌러 적용하세요." : "상품권을 구매하거나 PIN 번호를 입력해 주세요."}</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {applied.map((c) => (
@@ -673,27 +607,14 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
       {/* 내역 */}
       <section>
-        <div className="grid grid-cols-2 sm:flex">
-          {(
-            [
-              ["orders", "결제 내역", data.orders.length],
-              ["cards", "상품권 등록 내역", data.giftCards.length],
-            ] as const
-          ).map(([k, l, n]) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setHistoryTab(k)}
-              aria-pressed={historyTab === k}
-              className={cn(
-                "min-h-11 border px-1 text-sm font-bold sm:min-w-[150px] sm:px-5 transition first:rounded-tl-xl last:rounded-tr-xl",
-                historyTab === k ? "border-accent-200 bg-accent-50 text-accent-700" : "border-gray-200 bg-gray-100 text-gray-500 hover:text-accent-700"
-              )}
-            >
-              {l} <span className="ml-1 text-xs opacity-60">{n}</span>
-            </button>
-          ))}
-        </div>
+        <HistoryTabs
+          value={historyTab}
+          onChange={setHistoryTab}
+          tabs={[
+            { key: "orders", label: "결제 내역", count: data.orders.length },
+            { key: "cards", label: "상품권 등록 내역", count: data.giftCards.length },
+          ]}
+        />
         <div className="overflow-x-auto rounded-b-2xl border border-gray-200 bg-white sm:rounded-tr-2xl">
           {historyTab === "orders" ? (
             data.orders.length === 0 ? (
@@ -894,7 +815,6 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                   const p = purchased;
                   setApplied((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, { id: p.id, brand: p.brand, brand_label: p.brand_label, balance: p.balance, face_value: p.face_value, pin_masked: p.pin_masked }]));
                   setPurchased(null);
-                  setGiftMode("owned");
                   notify(true, "구매한 상품권을 이번 결제에 적용했습니다.");
                 }}
                 className="h-11 brand-primary text-sm"

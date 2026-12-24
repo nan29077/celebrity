@@ -1,6 +1,8 @@
 import { Card, LinkButton } from "@/components/ui";
 import { MockCheckout } from "@/components/mock-checkout";
 import { TossCheckout } from "@/components/toss-checkout";
+import { MembershipCheckout } from "@/components/membership-checkout";
+import { getMembershipOptions, membershipDeposit } from "@/lib/payment/membership";
 import { formatKRW } from "@/lib/money";
 import { paymentMode } from "@/lib/payment/provider";
 import { getServicePaymentSettings } from "@/lib/service-payment/core";
@@ -25,6 +27,10 @@ export function Checkout({ db, user, payment, orderName, next }: {
   }
   // 최고관리자의 광고 예산은 회사 내부 금액이라 결제하지 않고 등록한다.
   if (user.role === "admin" && mode !== "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} internal />;
+  const { bankEnabled, brands } = getMembershipOptions(db, payment);
+  if (bankEnabled || brands.length) {
+    return <MembershipCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} bankEnabled={bankEnabled} brands={brands} deposit={membershipDeposit(payment)} />;
+  }
   if (mode === "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} />;
   if (mode === "toss") {
     return <TossCheckout clientKey={process.env.CELEBRITY_TOSS_CLIENT_KEY!} paymentId={payment.id} amount={payment.amount} orderName={orderName} next={next} />;

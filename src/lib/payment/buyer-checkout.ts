@@ -45,7 +45,7 @@ export function cancelBuyerDeposit(db: Database, payment: Payment, reason: strin
   });
 }
 
-function pinLimited(db: Database, userId: string) {
+export function pinLimited(db: Database, userId: string) {
   const since = Date.now() - 10 * 60_000;
   return db.audit_logs.filter((l) => l.actor_id === userId && l.action === "gift_card_pin_failed" &&
     Date.parse(l.created_at) > since).length >= 5;

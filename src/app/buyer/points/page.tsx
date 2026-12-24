@@ -1,15 +1,41 @@
 import { requireBuyer } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { formatDateTime } from "@/lib/date";
+import { formatStamp } from "@/lib/date";
+import { statusLabel, statusTone } from "@/lib/labels";
+import type { Database, Payment } from "@/lib/schema";
+import { giftCardBrandLabel } from "@/lib/service-payment/catalog";
 import { formatKRW, formatPoint } from "@/lib/money";
 import { chargeBuyerPointsAction } from "@/lib/actions/point-actions";
 import { getPointChargeOptions } from "@/lib/payment/point-charge";
 import { paymentMode } from "@/lib/payment/provider";
 import { SubmitButton } from "@/components/form";
-import { Card, EmptyState, Input, Label, PageHeader, StatCard } from "@/components/ui";
+import { Card, Input, Label, PageHeader, StatCard } from "@/components/ui";
 import { Charge } from "./charge";
+import { PointHistory, type ChargeRow } from "./history";
 
 const PRESETS = [10000, 30000, 50000, 100000];
+
+const METHODS: Record<string, string> = { bank: "가상계좌", buy: "상품권 구매", pin: "상품권 사용" };
+const PROVIDERS: Record<string, string> = { toss: "토스페이먼츠", manual: "계좌이체" };
+
+function chargeRow(db: Database, p: Payment): ChargeRow {
+  const method = String(p.metadata_json.charge_method ?? "");
+  const gift = method === "buy" || method === "pin";
+  const card = gift ? db.gift_cards?.find(g => g.id === p.metadata_json.gift_card_id) : undefined;
+  const due = method === "bank" && typeof p.metadata_json.due_date === "string" ? p.metadata_json.due_date : null;
+  const waiting = p.status === "pending";
+  const expired = p.metadata_json.cancel_reason === "expired" || (waiting && !!due && Date.parse(due) <= Date.now());
+  return {
+    id: p.id,
+    date: formatStamp(p.paid_at ?? p.created_at),
+    method: METHODS[method] ?? PROVIDERS[p.provider] ?? "테스트 충전",
+    gift,
+    amount: p.amount,
+    status: expired ? "기한 만료" : waiting ? "입금 대기" : p.status === "paid" ? "충전 완료" : statusLabel(p.status),
+    tone: expired ? "gray" : statusTone(p.status),
+    note: card ? `${giftCardBrandLabel(card.brand)} (PIN: ${card.pin_masked})` : waiting && due && !expired ? `입금 기한 ${formatStamp(due)}` : "-",
+  };
+}
 
 export default async function BuyerPoints(props: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await props.searchParams;
@@ -17,8 +43,12 @@ export default async function BuyerPoints(props: { searchParams: Promise<{ error
   const db = getDb();
   const options = getPointChargeOptions(db, buyer.id);
   const wallet = db.buyer_wallets.find(w => w.buyer_id === buyer.id);
-  const history = db.buyer_point_transactions.filter(tx => tx.buyer_id === buyer.id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const points = db.buyer_point_transactions.filter(tx => tx.buyer_id === buyer.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map(tx => ({ id: tx.id, date: formatStamp(tx.created_at), memo: tx.memo || "포인트 변경", amount: tx.amount, balance: tx.balance_after }));
+  const charges = db.payments.filter(p => p.user_id === buyer.id && p.payment_type === "point_charge")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .map(p => chargeRow(db, p));
   return (
     <section className="space-y-6">
       <PageHeader title="포인트 충전·내역" description="보유 포인트와 할인 잔액, 사용 내역을 확인하세요." />
@@ -26,35 +56,14 @@ export default async function BuyerPoints(props: { searchParams: Promise<{ error
         <StatCard label="보유 포인트" value={formatPoint(wallet?.point_balance ?? 0)} accent="pink" />
         <StatCard label="할인 잔액" value={formatKRW(wallet?.discount_balance ?? 0)} accent="yellow" />
       </div>
-      <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+      {options.enabled ? <Charge options={options} /> : (
         <Card>
-          <div className="mb-1 flex items-center gap-2">
-            <h2 className="text-lg font-bold">포인트 충전</h2>
-            {options.enabled && <span className="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-bold text-accent-700">테스트</span>}
-          </div>
+          <h2 className="mb-1 text-lg font-bold">포인트 충전</h2>
           <p className="mb-5 text-sm text-gray-600">1P는 1원입니다. 숏폼 구매와 맞춤 의뢰에 쓸 수 있어요.</p>
-          {options.enabled ? <Charge options={options} /> : <PaymentForm error={error} />}
+          <PaymentForm error={error} />
         </Card>
-        <Card>
-          <h2 className="mb-3 text-lg font-bold">포인트 내역</h2>
-          {history.length === 0 ? <EmptyState title="포인트 내역이 없습니다." /> : (
-            <ul className="divide-y divide-gray-100 text-sm">
-              {history.map(tx => (
-                <li key={tx.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 py-4 first:pt-1 last:pb-0">
-                  <div className="font-semibold [overflow-wrap:anywhere]">
-                    {tx.memo || "포인트 변경"}
-                    <p className="mt-1 text-xs font-normal text-gray-600">{formatDateTime(tx.created_at, { dateStyle: "short", timeStyle: "short" })}</p>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <strong className={tx.amount > 0 ? "text-accent-700" : ""}>{tx.amount > 0 ? "+" : ""}{formatPoint(tx.amount)}</strong>
-                    <p className="mt-1 text-xs text-gray-600">잔액 {formatPoint(tx.balance_after)}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+      )}
+      <PointHistory charges={charges} points={points} />
     </section>
   );
 }

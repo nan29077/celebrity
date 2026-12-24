@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "../auth";
 import { getDb, tx } from "../db";
-import { applyBuyerGift, cancelBuyerDeposit, prepareBuyerGift, requestBuyerDeposit } from "../payment/buyer-checkout";
+import { applyBuyerGift, cancelBuyerDeposit, prepareBuyerGift, requestBuyerDeposit, type BuyerGiftInput } from "../payment/buyer-checkout";
 import {
   getPointChargeOptions,
   isPendingBankCharge,
@@ -15,6 +15,7 @@ import { settlePointCharge } from "../payment/settle";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
 import type { Database, Profile } from "../schema";
 import { isValidPinFormat } from "../service-payment/catalog";
+import { findGiftCardByPin } from "../service-payment/core";
 import { audit, createPayment } from "../services";
 
 const amount = z.number().int().min(1_000).max(100_000_000);
@@ -24,7 +25,7 @@ const inputSchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal("bank"), amount, requestId }),
   z.object({ method: z.enum(["confirm", "cancel"]), id: z.string().min(1).max(128) }),
   z.object({ method: z.literal("buy"), brand, amount, requestId }),
-  z.object({ method: z.literal("pin"), brand, pin: z.string().max(64).regex(/^[A-Za-z0-9 -]+$/).refine(isValidPinFormat) }),
+  z.object({ method: z.literal("pin"), brand: brand.optional(), pin: z.string().max(64).regex(/^[A-Za-z0-9 -]+$/).refine(isValidPinFormat) }),
 ]);
 type Input = z.infer<typeof inputSchema>;
 type Result = { ok: false; message: string } | { ok: true; pending?: PendingCharge; credited?: number };
@@ -105,7 +106,17 @@ async function finishBank(db: Database, userId: string, input: Extract<Input, { 
   });
 }
 
-async function chargeGift(db: Database, userId: string, input: Extract<Input, { brand: string }>): Promise<Result> {
+async function chargeGift(db: Database, userId: string, data: Extract<Input, { method: "buy" | "pin" }>): Promise<Result> {
+  let input: BuyerGiftInput;
+  if (data.method === "buy") input = data;
+  else {
+    // 종류를 고르지 않으면 PIN에 등록된 종류를 쓴다. 없는 번호나 사용 중지된 종류도 같은 PIN 오류로 처리한다.
+    const { brands } = getPointChargeOptions(db, userId);
+    const found = findGiftCardByPin(db, data.pin)?.brand;
+    const known = data.brand ?? (brands.some((b) => b.key === found) ? found : brands[0]?.key);
+    if (!known) return unavailable();
+    input = { ...data, brand: known };
+  }
   const redemption = await prepareBuyerGift(db, userId, input);
   if (typeof redemption === "string") return error(redemption);
   return tx<Result>((current) => {
@@ -135,7 +146,7 @@ export async function pointChargeAction(input: Input): Promise<Result> {
   let result: Result;
   try {
     if (data.method === "bank") result = await issueBank(db, user, data);
-    else if ("brand" in data) result = await chargeGift(db, user.id, data);
+    else if (data.method === "buy" || data.method === "pin") result = await chargeGift(db, user.id, data);
     else result = await finishBank(db, user.id, data);
   } catch {
     return error("충전을 완료하지 못했습니다. 내역을 확인하고 다시 시도해 주세요.");

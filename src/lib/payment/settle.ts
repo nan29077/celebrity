@@ -3,6 +3,7 @@ import { audit, notify } from "../services";
 import type { Database, Payment } from "../schema";
 import { PAYMENT_TYPE_LABELS } from "../labels";
 import { applyPaymentEffects, paymentBlocked } from "./effects";
+import { isMembership } from "./membership";
 import { hasCheckout, pointChargePreview } from "./provider";
 
 const now = () => new Date().toISOString();
@@ -54,6 +55,14 @@ export function settlePointCharge(db: Database, payment: Payment, actorId: strin
   const result = completePayment(db, payment, { actorId, provider: payment.provider, providerPaymentId });
   if (result !== "paid") {
     throw new Error("포인트 충전 승인에 실패했습니다.");
+  }
+}
+
+/** 멤버십과 가입비의 테스트 입금·상품권 결제. 상품권 차감과 같은 트랜잭션에서만 호출한다. */
+export function settleMembership(db: Database, payment: Payment, provider: string, providerPaymentId: string): void {
+  if (!pointChargePreview() || !isMembership(payment) ||
+      completePayment(db, payment, { actorId: payment.user_id, provider, providerPaymentId }) !== "paid") {
+    throw new Error("멤버십 결제 승인에 실패했습니다.");
   }
 }
 
