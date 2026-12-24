@@ -74,6 +74,7 @@ export default async function BuyerCustomRequestsPage(
           포인트가 부족합니다. <Link href="/buyer/points" className="font-bold underline">충전하기</Link>
         </p>
       )}
+      {searchParams.error === "inactive" && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">지금은 활동하지 않는 크리에이터입니다. 다른 신청자를 선택해 주세요.</p>}
       {searchParams.error === "invalid" && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">이미 처리되었거나 선정할 수 없는 신청입니다.</p>}
 
       {/* 필터 탭 */}

@@ -1,4 +1,5 @@
 import { canSubmitWork } from "./participation-rules";
+import { isOverdue } from "./service-payment/core";
 import type { Database, Notification, Profile } from "./schema";
 
 // ===========================================================================
@@ -28,7 +29,7 @@ export const overdueReview = (since: string) => Date.now() - Date.parse(since) >
 /** 최고관리자가 처리할 일. 대시보드와 메뉴 숫자가 같은 기준을 쓴다. */
 export function adminTasks(db: Database): AdminTask[] {
   const orders = db.service_orders ?? [];
-  const deposits = orders.filter((o) => o.status === "awaiting_deposit");
+  const deposits = orders.filter((o) => o.status === "awaiting_deposit" && !isOverdue(o));
   const payouts = db.payout_requests.filter((p) => p.status === "requested" || p.status === "approved");
   const manual = db.payments.filter((p) => p.status === "pending" && p.provider === "manual" && p.payment_type !== "service_fee");
   const sum = (rows: { amount?: number; total_amount?: number }[]) => rows.reduce((n, r) => n + (r.amount ?? r.total_amount ?? 0), 0);
@@ -60,7 +61,7 @@ function creatorCounts(db: Database, id: string): Record<string, number> {
   return {
     "/creator/campaigns": work.filter((p) => canSubmitWork(p) || messages.has(p.id)).length,
     "/creator/requests": db.custom_video_requests.filter((r) => r.assigned_creator_id === id && (r.status === "in_progress" || r.status === "revision_requested")).length,
-    "/creator/service-payment": (db.service_orders ?? []).filter((o) => o.user_id === id && o.status === "awaiting_deposit").length,
+    "/creator/service-payment": (db.service_orders ?? []).filter((o) => o.user_id === id && o.status === "awaiting_deposit" && !isOverdue(o)).length,
   };
 }
 

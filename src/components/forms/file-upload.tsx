@@ -26,11 +26,19 @@ export function FileUpload({
   const [fileType, setFileType] = useState<string | null>(null);
   const [fileData, setFileData] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // 한 번에 보낼 수 있는 폼은 10MB다. 파일은 보낼 때 약 1.4배로 커진다.
+    if (file.size > 6 * 1024 * 1024) {
+      e.target.value = "";
+      setError("파일은 6MB까지 첨부할 수 있습니다. 더 큰 영상은 참고 링크에 주소를 넣어 주세요.");
+      return;
+    }
+    setError(null);
     setLoading(true);
     setFileName(file.name);
     setFileType(file.type);
@@ -96,6 +104,7 @@ export function FileUpload({
           />
         </label>
       )}
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-600">{error}</p>}
     </div>
   );
 }

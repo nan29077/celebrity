@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, Badge, LinkButton, PageHeader, Table, Td, Input, Select } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatKRW } from "@/lib/money";
 import { formatDateTime } from "@/lib/date";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/lib/schema";
@@ -108,17 +109,20 @@ export default async function OrderDetailPage(props: { params: Promise<{ id: str
               </div>
               <div>
                 <label htmlFor="tracking" className="mb-1 block text-sm font-medium text-gray-700">운송장 번호</label>
-                <Input id="tracking" name="tracking_no" placeholder="숫자만 입력" inputMode="numeric" />
+                <Input id="tracking" name="tracking_no" required placeholder="숫자만 입력" inputMode="numeric" />
               </div>
               <SubmitButton>발송 처리</SubmitButton>
             </form>
           )}
-          <form action={setOrderStatusAction} className="mt-4 flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
-            <input type="hidden" name="order_id" value={o.id} />
-            <input type="hidden" name="status" value="cancelled" />
-            <SubmitButton size="sm" variant="danger">주문 취소</SubmitButton>
-            <span className="text-xs text-gray-500">{o.buyer_id ? "결제한 포인트와 재고를 되돌립니다. 취소한 주문은 되돌릴 수 없습니다." : "취소한 주문은 되돌릴 수 없습니다."}</span>
-          </form>
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <ConfirmDialog
+              action={setOrderStatusAction}
+              fields={{ order_id: o.id, status: "cancelled" }}
+              label="주문 취소"
+              title="주문 취소"
+              description={o.buyer_id ? "결제한 금액과 재고를 되돌리고 구매자에게 알립니다. 취소한 주문은 되돌릴 수 없습니다." : "취소한 주문은 되돌릴 수 없습니다."}
+            />
+          </div>
         </Card>
       )}
     </div>

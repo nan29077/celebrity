@@ -18,7 +18,7 @@ export function CreatorSettingsForms({
   email: string;
   nickname: string;
   roleLabel: string;
-  referralCode: string;
+  referralCode?: string;
   phone: string | null;
   joinedAt: string;
 }) {
@@ -89,10 +89,12 @@ export function CreatorSettingsForms({
             <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">전화번호</dt>
             <dd className="text-gray-900">{phone ?? "미등록"}</dd>
           </div>
-          <div className="flex gap-4">
-            <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">추천 코드</dt>
-            <dd className="font-mono font-bold text-accent-600">{referralCode}</dd>
-          </div>
+          {referralCode && (
+            <div className="flex gap-4">
+              <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">추천 코드</dt>
+              <dd className="font-mono font-bold text-accent-600">{referralCode}</dd>
+            </div>
+          )}
           <div className="flex gap-4">
             <dt className="w-16 shrink-0 font-medium sm:w-28 text-gray-500">가입일</dt>
             <dd className="text-gray-500">{joinedAt}</dd>

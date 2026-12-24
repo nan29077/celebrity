@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { IconUpload, IconX, IconFilm, IconPlus } from "@/components/icons";
 
-interface PoolItem {
+export interface PoolItem {
   key: string;
   url: string;
   fileData: string;
@@ -12,6 +12,8 @@ interface PoolItem {
 }
 
 interface Props {
+  items: PoolItem[];
+  onChange: (update: (items: PoolItem[]) => PoolItem[]) => void;
   /** 배포 건수 N — 영상은 1~N개까지 등록 가능 */
   maxCount: number;
   /** 안내 문구 */
@@ -20,6 +22,25 @@ interface Props {
 
 let __seq = 0;
 const newKey = () => `pv_${Date.now()}_${__seq++}`;
+export const newPoolItem = (): PoolItem => ({ key: newKey(), url: "", fileData: "", fileName: "", fileType: "" });
+
+// 한 번에 보낼 수 있는 폼은 10MB다. 파일은 보낼 때 약 1.4배로 커진다.
+const MAX_DATA = 9_000_000;
+
+function isVideoUrl(value: string): boolean {
+  try {
+    return ["http:", "https:"].includes(new URL(value.trim()).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** 다음 단계로 갈 수 없으면 이유, 갈 수 있으면 null */
+export function poolProblem(items: PoolItem[]): string | null {
+  if (items.some((it) => it.url.trim() && !isVideoUrl(it.url))) return "영상 주소는 http 또는 https로 시작해야 합니다.";
+  if (items.reduce((n, it) => n + it.fileData.length, 0) > MAX_DATA) return "첨부 파일은 모두 합쳐 6MB까지 올릴 수 있습니다. 더 큰 영상은 주소로 등록해 주세요.";
+  return items.some((it) => it.url.trim() || it.fileData) ? null : "배포할 영상을 1개 이상 등록해 주세요.";
+}
 
 /**
  * 운영팀이 배포할 영상을 1~N개 직접 등록하는 입력.
@@ -28,10 +49,7 @@ const newKey = () => `pv_${Date.now()}_${__seq++}`;
  *   pool_video_count
  *   pool_video_{i}_url / _file_data / _file_name / _file_type
  */
-export function CampaignVideoPool({ maxCount, hint }: Props) {
-  const [items, setItems] = useState<PoolItem[]>([
-    { key: newKey(), url: "", fileData: "", fileName: "", fileType: "" },
-  ]);
+export function CampaignVideoPool({ items, onChange: setItems, maxCount, hint }: Props) {
   const cap = Math.max(1, maxCount || 1);
 
   const update = (key: string, patch: Partial<PoolItem>) =>
@@ -41,7 +59,7 @@ export function CampaignVideoPool({ maxCount, hint }: Props) {
     setItems((prev) =>
       prev.length >= cap
         ? prev
-        : [...prev, { key: newKey(), url: "", fileData: "", fileName: "", fileType: "" }]
+        : [...prev, newPoolItem()]
     );
 
   const remove = (key: string) =>

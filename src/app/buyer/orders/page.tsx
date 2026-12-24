@@ -23,7 +23,7 @@ export default async function BuyerOrdersPage() {
   const deposits = options.enabled ? payments.filter(p => p.status === "pending" && p.provider === "mock_virtual_account") : [];
   return (
     <section>
-      <PageHeader title="상품 주문 내역" description="라이브 방송에서 구매한 상품과 배송 상태를 확인하세요." />
+      <PageHeader title="상품 주문 내역" description="라이브 방송과 쇼츠에서 구매한 상품과 배송 상태를 확인하세요." />
       {deposits.map(p => {
         const input = p.metadata_json.order_input as { productId?: string } | undefined;
         const name = db.products.find(item => item.id === input?.productId)?.name ?? "라이브 상품";

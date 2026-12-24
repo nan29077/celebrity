@@ -1,10 +1,10 @@
 import { mailReady } from "@/lib/mail";
 import { mockAllowed, paymentMode } from "@/lib/payment/provider";
 import { requireAdmin } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { getDb, tx } from "@/lib/db";
 import { displayName } from "@/lib/schema";
 import { giftCardBrandLabel } from "@/lib/service-payment/catalog";
-import { ensureServicePaymentCollections, getServicePaymentSettings, isTestDeposit } from "@/lib/service-payment/core";
+import { canRefundGiftCard, ensureServicePaymentCollections, expireOverdueOrders, getServicePaymentSettings, isTestDeposit, isOverdue } from "@/lib/service-payment/core";
 import { AdminServicePaymentsClient, type AdminCardRow, type AdminOrderRow } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +17,14 @@ function kst(iso: string | null | undefined): string | null {
 export default async function AdminServicePaymentsPage(props: { searchParams?: Promise<{ q?: string }> }) {
   const searchParams = await props.searchParams;
   await requireAdmin();
-  const db = getDb();
+  let db = getDb();
   ensureServicePaymentCollections(db);
+  // 입금 기한이 지난 주문은 화면을 열 때 만료 처리한다.
+  if (db.service_orders.some(isOverdue)) {
+    tx((d) => void expireOverdueOrders(d));
+    db = getDb();
+    ensureServicePaymentCollections(db);
+  }
   const settings = getServicePaymentSettings(db);
   const nameOf = (id: string | null) => {
     if (!id) return "-";
@@ -57,6 +63,7 @@ export default async function AdminServicePaymentsPage(props: { searchParams?: P
     .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
     .map((g) => ({
       id: g.id,
+      refundable: canRefundGiftCard(db, g),
       brand_label: giftCardBrandLabel(g.brand),
       pin_masked: g.pin_masked,
       face_value: g.face_value,

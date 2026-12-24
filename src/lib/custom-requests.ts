@@ -80,7 +80,7 @@ export function publishCustomRequest(db: Database, origin: CustomRequest): void 
   origin.updatedAt = now();
 }
 
-export type SelectResult = "ok" | "invalid" | "points";
+export type SelectResult = "ok" | "invalid" | "points" | "inactive";
 
 /** 작업자 선정. 맞춤 의뢰는 제안 금액을 구매자 포인트에서 예치한다. */
 export function selectCreator(db: Database, actor: Profile, applicationId: string): SelectResult {
@@ -90,6 +90,9 @@ export function selectCreator(db: Database, actor: Profile, applicationId: strin
   // 관리자는 구매자 포인트를 대신 쓸 수 없다.
   const allowed = req.buyer_id === actor.id || (actor.role === "admin" && !req.custom_request_id);
   if (!allowed) return "invalid";
+  // 신청한 뒤 정지되거나 탈퇴한 크리에이터에게는 맡기지 않는다.
+  const creator = db.profiles.find((p) => p.id === app.creator_id);
+  if (creator?.status !== "active" || !creator.is_partner) return "inactive";
 
   if (req.custom_request_id) {
     const price = app.proposed_price ?? req.budget;

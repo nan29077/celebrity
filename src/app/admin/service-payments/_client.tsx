@@ -22,6 +22,7 @@ import {
   adminRefundServiceOrderAction,
   adminSaveServicePaymentSettingsAction,
   adminSetServiceProgressAction,
+  adminRefundGiftCardAction,
   adminVoidGiftCardAction,
 } from "@/lib/actions/service-payment-actions";
 import { CopyButton, Ico, InfoList, Modal, won } from "@/components/service-payment/ui";
@@ -55,6 +56,8 @@ export interface AdminOrderRow {
 
 export interface AdminCardRow {
   id: string;
+  /** 구매한 뒤 쓰지 않아 환불할 수 있는지 */
+  refundable: boolean;
   brand_label: string;
   pin_masked: string;
   face_value: number;
@@ -116,6 +119,7 @@ export function AdminServicePaymentsClient({
   const issueBrand = issueBrands.find((b) => b.key === issue.brand) ?? issueBrands[0];
   const [issued, setIssued] = useState<{ pin: string; pin_masked: string }[] | null>(null);
   const [voidTarget, setVoidTarget] = useState<AdminCardRow | null>(null);
+  const [refundTarget, setRefundTarget] = useState<AdminCardRow | null>(null);
 
   const [form, setForm] = useState({ ...settings, amountsText: settings.gift_card_purchase_amounts.join(", ") });
 
@@ -351,9 +355,14 @@ export function AdminServicePaymentsClient({
                         <td data-label="상태" className="px-4 py-2.5"><Pill tone={st.tone}>{st.label}</Pill></td>
                         <td data-label="유효기간" className="whitespace-nowrap px-4 py-2.5 text-xs text-gray-500">{c.expires_at?.slice(0, 10) ?? "-"}</td>
                         <td data-label="관리" className="px-4 py-2.5 text-right">
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                          {c.refundable && (
+                            <button type="button" onClick={() => setRefundTarget(c)} className="min-h-10 whitespace-nowrap rounded-full border border-gray-300 px-3 py-1 text-xs text-gray-700 hover:bg-accent-50">구매 환불</button>
+                          )}
                           {c.status !== "void" && (
                             <button type="button" onClick={() => setVoidTarget(c)} className="min-h-10 rounded-full border border-red-500/40 px-3 py-1 text-xs text-red-700 hover:bg-red-50">사용 중지</button>
                           )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -514,6 +523,21 @@ export function AdminServicePaymentsClient({
             <div className="flex items-center justify-between gap-3">
               {issued.length > 1 && <CopyButton text={issued.map((c) => c.pin).join("\n")} label="전체 복사" />}
               <button type="button" onClick={() => setIssued(null)} className="brand-primary ml-auto min-h-11 px-5 text-sm">확인</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* 구매 환불 확인 */}
+      <Modal open={!!refundTarget} onClose={() => setRefundTarget(null)} title="상품권 구매 환불">
+        {refundTarget && (
+          <div className="space-y-4 text-sm">
+            <p className="text-gray-600">
+              {refundTarget.brand_label} <span className="font-mono">{refundTarget.pin_masked}</span> {won(refundTarget.balance)} 구매를 환불합니다. 상품권은 바로 쓸 수 없게 되고 되돌릴 수 없습니다.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setRefundTarget(null)} className="h-11 rounded-xl border border-gray-200 font-semibold text-gray-600">닫기</button>
+              <button type="button" onClick={() => { const id = refundTarget.id; run(() => adminRefundGiftCardAction(id), () => setRefundTarget(null)); }} disabled={pending} className="h-11 rounded-xl bg-red-500 font-bold text-white disabled:opacity-40">환불</button>
             </div>
           </div>
         )}

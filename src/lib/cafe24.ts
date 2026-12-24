@@ -63,7 +63,7 @@ function toCafe24Body(s: Cafe24Settings, p: Product): Record<string, unknown> {
 }
 
 /**
- * 상품을 카페24에 등록한다. 실제 키가 없으면 mock 으로 동작.
+ * 상품을 카페24에 등록한다. 이미 실제로 등록한 상품이면 그 상품을 고친다. 실제 키가 없으면 mock 으로 동작.
  */
 export async function cafe24CreateProduct(
   settings: Cafe24Settings | undefined | null,
@@ -84,9 +84,10 @@ export async function cafe24CreateProduct(
   // ── 실제 연동 모드 ───────────────────────────────────────────────────
   const s = settings as Cafe24Settings;
   const base = `https://${s.mall_id}.cafe24api.com/api/v2/admin/products`;
+  const registered = product.cafe24_product_no && !product.cafe24_product_no.startsWith("MOCK-") ? product.cafe24_product_no : null;
   try {
-    const res = await fetch(base, {
-      method: "POST",
+    const res = await fetch(registered ? `${base}/${encodeURIComponent(registered)}` : base, {
+      method: registered ? "PUT" : "POST",
       headers: {
         Authorization: `Bearer ${s.access_token}`,
         "Content-Type": "application/json",
@@ -104,7 +105,7 @@ export async function cafe24CreateProduct(
       return { ok: false, mode: "real", cafe24_product_no: null, error: err, raw: data };
     }
     const productNo =
-      (data as { product?: { product_no?: number | string } })?.product?.product_no ?? null;
+      (data as { product?: { product_no?: number | string } })?.product?.product_no ?? registered;
     return {
       ok: true,
       mode: "real",

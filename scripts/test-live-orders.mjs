@@ -33,6 +33,10 @@ const cache = new Map([
     "lib/auth",
     {
       getCurrentUser: async () => current,
+      requireRole: async (...roles) => {
+        assert.ok(roles.includes(current.role));
+        return current;
+      },
       requireAdmin: () => requireRole("admin"),
       requireBuyer: () => requireRole("buyer"),
       requirePartner: () => requireRole("creator"),
@@ -624,6 +628,11 @@ test("a custom request holds the price, pays once, and a cancellation returns it
   assert.equal(tx((d) => cancelCustomRequest(d, admin, "qa-origin2")), true);
   assert.equal(tx((d) => cancelCustomRequest(d, admin, "qa-origin2")), false);
   assert.equal(purse(), points - 30000);
+  // 신청한 뒤 정지된 크리에이터는 고를 수 없고 포인트도 빠지지 않는다.
+  make(3);
+  tx((d) => { d.profiles.find((p) => p.id === worker.id).status = "suspended"; });
+  assert.equal(tx((d) => selectCreator(d, buyer, "qa-app3")), "inactive");
+  assert.equal(purse(), points - 30000);
 });
 test("a payout is held once, returned when rejected and closed when paid", async () => {
   const { requestPayoutAction } = load("lib/actions/payout-actions");
@@ -724,6 +733,116 @@ test("a buyer can charge with only a PIN", async () => {
   denied(await charge({ method: "pin", pin }));
   denied(await charge({ method: "pin", pin: "AAAABBBBCCCCDDDD" }));
   assert.equal(buyerBalance(), initialBalance + 30000);
+});
+const { createProductAction: addProduct, updateProductAction: editProduct, updateOrderShippingAction: ship, deleteProductAction: removeProduct } = load("./actions/commerce-actions");
+const redirected = async (run, url) => assert.equal((await run.then((r) => assert.fail(JSON.stringify(r)), (e) => e)).url, url);
+test("a product can be edited and restocked without losing a sale made meanwhile", async () => {
+  current = admin;
+  const form = (more) => fd({ name: "수정 테스트", price: 5000, stock: 3, commission_rate: 20, option_name: "색상", option_values: "검정,흰색", ...more });
+  denied(await addProduct({ ok: false }, form({ price: 0 })));
+  await redirected(addProduct({ ok: false }, form({ product_code: "QA-1" })), "/admin/products");
+  const saved = () => getDb().products.find((p) => p.product_code === "QA-1");
+  const { id, created_at } = saved();
+  tx((d) => { d.products.find((p) => p.id === id).stock = 1; }); // 수정 화면을 연 뒤 2개가 팔렸다.
+  await redirected(editProduct({ ok: false }, form({ product_id: id, stock_before: 3, stock: 13, price: 7000, commission_rate: 0, option_values: "검정" })), "/admin/products");
+  const p = saved();
+  assert.deepEqual([p.id, p.created_at, p.stock, p.price, p.commission_rate, p.options[0].values], [id, created_at, 11, 7000, 0, ["검정"]]);
+  denied(await editProduct({ ok: false }, form({ product_id: "없음", stock_before: 0 })));
+  tx((d) => { source(d).products.push(id); });
+  await removeProduct(fd({ product_id: id }));
+  assert.ok(!saved() && !source().products.includes(id));
+});
+test("the buyer is told the courier and tracking number once", async () => {
+  tx((d) => load("lib/services").addBuyerPointTx(d, { buyerId: buyer.id, type: "charge", amount: total }));
+  paid(await submit("points"));
+  current = admin;
+  const order = orders()[0];
+  const mine = () => getDb().notifications.filter((n) => n.user_id === buyer.id && n.text.includes("1234567890"));
+  for (let i = 0; i < 2; i++) await ship(fd({ order_id: order.id, courier: "CJ대한통운", tracking_no: "1234567890" }));
+  assert.equal(orders()[0].status, "shipped");
+  assert.equal(mine().length, 1);
+});
+test("a refunded signup fee can be paid again and rewards the referrer again", () => {
+  const { applyPaymentEffects, paymentBlocked } = load("lib/payment/effects");
+  const [friend, host] = getDb().profiles.filter((p) => p.role === "creator");
+  tx((d) => {
+    const me = d.profiles.find((p) => p.id === friend.id);
+    Object.assign(me, { status: "pending", referred_by_user_id: host.id });
+    d.referral_rewards = d.referral_rewards.filter((r) => r.referee_id !== friend.id);
+    d.wallet_transactions = d.wallet_transactions.filter((t) => !(t.type === "signup_referral" && t.related_id === friend.id && t.status === "cancelled"));
+    d.payments.push({ id: "qa-signup", user_id: friend.id, payment_type: "signup_fee", amount: 10000, status: "pending", provider: "mock", provider_payment_id: null, metadata_json: {}, created_at: new Date().toISOString(), paid_at: null });
+  });
+  const pay = (id) => tx((d) => {
+    const p = d.payments.find((x) => x.id === id);
+    assert.equal(paymentBlocked(d, p), null);
+    Object.assign(p, { status: "paid", paid_at: p.created_at });
+    applyPaymentEffects(d, p);
+  });
+  const rewards = () => getDb().referral_rewards.filter((r) => r.referee_id === friend.id).map((r) => r.status);
+  pay("qa-signup");
+  assert.deepEqual(rewards(), ["PENDING"]);
+  tx((d) => applyRefund(d, d.payments.find((p) => p.id === "qa-signup"), admin.id, "qa"));
+  assert.deepEqual(rewards(), ["CANCELLED"]);
+  const again = getDb().payments.filter((p) => p.user_id === friend.id && p.payment_type === "signup_fee" && p.status === "pending");
+  assert.deepEqual(again.map((p) => p.amount), [10000]);
+  pay(again[0].id);
+  assert.deepEqual(rewards(), ["CANCELLED", "PENDING"]);
+});
+test("only an unused purchased gift card is refunded, once", async () => {
+  const { purchaseGiftCardAction: buyCard, adminRefundGiftCardAction: refundCard } = load("./actions/service-payment-actions");
+  current = getDb().profiles.find((p) => p.id === source(initial).creator_id);
+  const cards = [];
+  for (let i = 0; i < 2; i++) cards.push((await buyCard({ brand, amount: settings(getDb()).gift_card_purchase_amounts[0] })).data);
+  denied(await refundCard(cards[0].id));
+  current = admin;
+  const card = (id) => getDb().gift_cards.find((c) => c.id === id);
+  assert.ok((await refundCard(cards[0].id)).ok);
+  denied(await refundCard(cards[0].id));
+  assert.deepEqual([card(cards[0].id).status, card(cards[0].id).balance], ["void", 0]);
+  assert.equal(getDb().payments.find((p) => p.id === card(cards[0].id).purchase_payment_id).status, "refunded");
+  tx((d) => {
+    const c = d.gift_cards.find((x) => x.id === cards[1].id);
+    c.balance -= 1000;
+    load("./service-payment/core").addGiftCardTx(d, { gift_card_id: c.id, user_id: c.owner_id, type: "use", amount: -1000, balance_after: c.balance, order_id: null, provider_tx_id: null });
+  });
+  denied(await refundCard(cards[1].id));
+  // 발행사 상품권은 구매 결제가 없어 환불 대상이 아니다.
+  await pinFor(10000);
+  current = admin;
+  denied(await refundCard(getDb().gift_cards.at(-1).id));
+});
+test("an own-video campaign needs a video, and rejected applicants do not fill it", async () => {
+  const { createCampaignAction: create } = load("./actions/campaign-actions");
+  const { joinCampaign } = load("lib/participation");
+  current = admin;
+  tx((d) => load("lib/services").addPointTx(d, { advertiserId: admin.id, type: "charge", amount: 10000000 }));
+  const form = (more) => fd({ title: "보유 영상 배포", campaign_type: "distribute_own_video", distribution_count: 2, video_production_count: 0, platforms: "youtube", ...more });
+  const count = getDb().ad_campaigns.length;
+  denied(await create({ ok: false }, form({ pool_video_count: 0 })));
+  denied(await create({ ok: false }, form({ pool_video_count: 1, pool_video_0_url: "javascript:alert(1)" })));
+  assert.equal(getDb().ad_campaigns.length, count);
+  await redirected(create({ ok: false }, form({ pool_video_count: 1, pool_video_0_url: "https://example.com/v.mp4" })), "/admin/campaigns");
+  const { id } = getDb().ad_campaigns.at(-1);
+  const [one, two, three] = getDb().profiles.filter((p) => p.role === "creator");
+  tx((d) => {
+    Object.assign(d.ad_campaigns.at(-1), { status: "recruiting", participation_limit: 1 });
+    d.campaign_participations.push({ id: "qa-out", campaign_id: id, creator_id: one.id, status: "deploy_rejected", participation_type: "deploy", applied_at: "", updated_at: "" });
+  });
+  const joined = tx((d) => joinCampaign(d, two, id, "deploy"));
+  assert.equal(joined.video?.video_url, "https://example.com/v.mp4");
+  assert.equal(tx((d) => joinCampaign(d, three, id, "deploy")).ok, false);
+});
+test("overdue deposits leave the menu counts", () => {
+  const { adminTasks } = load("lib/alerts");
+  const waiting = () => adminTasks(getDb()).find((t) => t.label === "이용대금 입금 확인").count;
+  const before = waiting();
+  const add = (id, deadline) => tx((d) => {
+    (d.service_orders ??= []).push({ id, order_no: id, user_id: buyer.id, method: "bank_transfer", items: [], total_amount: 1000, status: "awaiting_deposit", deposit_deadline: deadline, gift_card_usages: [] });
+  });
+  add("qa-late", "2020-01-01T00:00:00.000Z");
+  assert.equal(waiting(), before);
+  add("qa-open", new Date(Date.now() + 3600_000).toISOString());
+  assert.equal(waiting(), before + 1);
 });
 let failed = 0;
 for (const [title, run] of checks) {

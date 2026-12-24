@@ -9,7 +9,7 @@ import { genId } from "../crypto";
 import { changeOrderStatus } from "../product-orders";
 import { FREE_SHIPPING_FROM } from "../commerce";
 import { isLink, isWebUrl, wholeNumber } from "../input";
-import { audit } from "../services";
+import { audit, notify } from "../services";
 import { youtubeId } from "../youtube";
 import { cafe24CreateProduct } from "../cafe24";
 import type {
@@ -101,7 +101,7 @@ const productSchema = z.object({
   product_code: z.string().optional(),
   category_id: z.string().optional(),
   retail_price: z.coerce.number().int().min(0).default(0),
-  price: z.coerce.number().int().min(0, "판매가를 입력하세요."),
+  price: z.coerce.number().int().min(1, "판매가를 1원 이상 입력하세요."),
   supply_price: z.coerce.number().int().min(0).default(0),
   stock: z.coerce.number().int().min(0).default(0),
   summary: z.string().optional(),
@@ -125,11 +125,8 @@ const productSchema = z.object({
   sync_cafe24: z.string().optional(), // "on"이면 등록 즉시 카페24 동기화
 });
 
-export async function createProductAction(
-  _prev: ActionState,
-  fd: FormData
-): Promise<ActionState> {
-  const admin = await requireRole("admin");
+/** 등록과 수정이 함께 쓰는 입력 확인 */
+function readProduct(fd: FormData) {
   const parsed = productSchema.safeParse({
     name: fd.get("name"),
     product_code: fd.get("product_code") || undefined,
@@ -161,7 +158,7 @@ export async function createProductAction(
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
     for (const i of parsed.error.issues) fieldErrors[String(i.path[0])] = i.message;
-    return { ok: false, message: "입력값을 확인하세요.", fieldErrors };
+    return { error: { ok: false, message: "입력값을 확인하세요.", fieldErrors } as ActionState };
   }
   const d = parsed.data;
 
@@ -175,21 +172,17 @@ export async function createProductAction(
   const keywords = (d.keywords || "")
     .split(/[\n,]/).map((k) => k.trim()).filter(Boolean);
 
-  const productId = genId();
-  const defaultRate = getDb().settings.shorts_commerce_default_commission_rate ?? 10;
-
-  tx((db) => {
-    const code = (d.product_code || "").trim() || `CLB-${Date.now().toString().slice(-8)}`;
-    const product: Product = {
-      id: productId,
-      product_code: code,
-      cafe24_product_no: null,
+  return {
+    code: (d.product_code || "").trim(),
+    stock: d.stock,
+    commission: d.commission_rate,
+    sync: d.sync_cafe24 === "on",
+    fields: {
       name: d.name,
       category_id: d.category_id ?? null,
       retail_price: d.retail_price,
       price: d.price,
       supply_price: d.supply_price,
-      stock: d.stock,
       options,
       summary: d.summary ?? "",
       description: d.description ?? "",
@@ -206,7 +199,27 @@ export async function createProductAction(
       keywords,
       display_status: d.display_status,
       sell_status: d.sell_status,
-      commission_rate: d.commission_rate ?? defaultRate,
+    },
+  };
+}
+
+export async function createProductAction(
+  _prev: ActionState,
+  fd: FormData
+): Promise<ActionState> {
+  const admin = await requireRole("admin");
+  const input = readProduct(fd);
+  if ("error" in input) return input.error!;
+  const productId = genId();
+
+  tx((db) => {
+    const product: Product = {
+      ...input.fields,
+      id: productId,
+      product_code: input.code || `CLB-${Date.now().toString().slice(-8)}`,
+      cafe24_product_no: null,
+      stock: input.stock,
+      commission_rate: input.commission ?? db.settings.shorts_commerce_default_commission_rate ?? 10,
       cafe24_sync_status: "not_synced",
       cafe24_synced_at: null,
       cafe24_sync_error: null,
@@ -220,11 +233,46 @@ export async function createProductAction(
   });
 
   // 등록 즉시 카페24 동기화 (옵션 체크 시)
-  if (d.sync_cafe24 === "on") {
-    await syncProductToCafe24(productId);
-  }
+  if (input.sync) await syncProductToCafe24(productId);
 
   revalidatePath("/admin/products");
+  redirect("/admin/products");
+}
+
+export async function updateProductAction(
+  _prev: ActionState,
+  fd: FormData
+): Promise<ActionState> {
+  const admin = await requireRole("admin");
+  const input = readProduct(fd);
+  if ("error" in input) return input.error!;
+  const id = String(fd.get("product_id") || "");
+  // 화면을 연 뒤 팔린 수량을 되살리지 않도록 바꾼 만큼만 더하거나 뺀다.
+  const change = input.stock - wholeNumber(fd.get("stock_before"));
+  const saved = tx((db) => {
+    const p = db.products.find((x) => x.id === id);
+    if (!p) return false;
+    const before = { price: p.price, stock: p.stock, commission_rate: p.commission_rate, sell_status: p.sell_status };
+    // 화면에는 첫 번째 옵션만 있으므로 나머지 옵션은 그대로 둔다.
+    const options = [...input.fields.options, ...p.options.slice(1)];
+    Object.assign(p, input.fields, {
+      options,
+      product_code: input.code || p.product_code,
+      stock: Math.max(0, p.stock + change),
+      commission_rate: input.commission ?? p.commission_rate,
+      updated_at: now(),
+    });
+    audit(db, {
+      actorId: admin.id, action: "update_product", targetTable: "products", targetId: id, before,
+      after: { price: p.price, stock: p.stock, commission_rate: p.commission_rate, sell_status: p.sell_status },
+    });
+    return true;
+  });
+  if (!saved) return { ok: false, message: "삭제된 상품입니다." };
+  if (input.sync) await syncProductToCafe24(id);
+
+  revalidatePath("/admin/products");
+  revalidatePath("/live/[broadcastId]", "page");
   redirect("/admin/products");
 }
 
@@ -284,6 +332,7 @@ export async function deleteProductAction(fd: FormData): Promise<void> {
     for (const s of db.creator_shorts_links) {
       s.linked_product_ids = s.linked_product_ids.filter((pid) => pid !== id);
     }
+    for (const b of db.live_broadcasts ?? []) b.products = b.products.filter((pid) => pid !== id);
     audit(db, { actorId: admin.id, action: "delete_product", targetTable: "products", targetId: id });
   });
   revalidatePath("/admin/products");
@@ -430,9 +479,11 @@ export async function updateOrderShippingAction(fd: FormData): Promise<void> {
     o.status = "shipped";
     o.shipped_at = now();
     o.updated_at = now();
+    notify(db, o.buyer_id, `[${o.product_name}] 발송되었습니다. ${courier} ${trackingNo}`, "/buyer/orders");
     audit(db, { actorId: admin.id, action: "order_ship", targetTable: "product_orders", targetId: id });
   });
   revalidatePath("/admin/products/orders");
+  revalidatePath("/buyer/orders");
 }
 
 export async function setOrderStatusAction(fd: FormData): Promise<void> {

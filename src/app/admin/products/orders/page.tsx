@@ -82,7 +82,7 @@ export default async function AdminOrdersPage() {
                     <Select aria-label="택배사" name="courier" defaultValue={COURIERS[0]} className="lg:w-36">
                       {COURIERS.map((c) => <option key={c} value={c}>{c}</option>)}
                     </Select>
-                    <Input aria-label="운송장번호" name="tracking_no" inputMode="numeric" placeholder="운송장번호" className="lg:w-36" />
+                    <Input aria-label="운송장번호" name="tracking_no" inputMode="numeric" required placeholder="운송장번호" className="lg:w-36" />
                     <SubmitButton size="sm">발송</SubmitButton>
                   </form>
                 )}

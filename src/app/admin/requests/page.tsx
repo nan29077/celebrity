@@ -84,8 +84,8 @@ export default async function AdminRequestsPage() {
                   <p className="mt-0.5 text-sm text-gray-500 line-clamp-2">{r.requirements}</p>
                 </div>
                 <div className="flex w-full items-center justify-between sm:block sm:w-auto sm:text-right">
-                  <div className="text-sm text-gray-500">예산</div>
-                  <div className="text-lg font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
+                  <div className="text-sm text-gray-500">{r.escrow_amount ? "확정 작업비" : "예산"}</div>
+                  <div className="text-lg font-bold text-accent-600">{r.escrow_amount ? formatKRW(r.escrow_amount) : r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
                 </div>
               </div>
 
@@ -138,7 +138,9 @@ export default async function AdminRequestsPage() {
                         <strong>{nameOf(db, a.creator_id)}</strong> · {formatKRW(a.proposed_price ?? r.budget)}
                         <p className="break-words text-gray-600">{a.proposal_message}</p>
                       </div>
-                      {r.custom_request_id ? <span className="text-xs text-gray-600">구매자 선정 대기</span> : <SubmitButton size="sm">선정</SubmitButton>}
+                      {r.custom_request_id ? <span className="text-xs text-gray-600">구매자 선정 대기</span>
+                        : !db.profiles.some((p) => p.id === a.creator_id && p.status === "active" && p.is_partner) ? <span className="text-xs text-gray-600">지금은 활동하지 않는 회원</span>
+                        : <SubmitButton size="sm">선정</SubmitButton>}
                     </form>
                   ))}
                 </div>

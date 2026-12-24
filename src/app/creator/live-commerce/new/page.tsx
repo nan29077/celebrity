@@ -129,7 +129,7 @@ export default function NewLiveBroadcastPage() {
             </Link>
             <button
               type="button"
-              onClick={() => router.push("/creator/live-commerce")}
+              onClick={() => router.push("/creator/live-commerce?tab=scheduled")}
               className="brand-primary min-h-11 px-4 py-2.5 text-sm"
             >
               내 방송 목록으로

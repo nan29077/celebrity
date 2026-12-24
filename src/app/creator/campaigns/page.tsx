@@ -1,3 +1,4 @@
+import { countsAsEntry } from "@/lib/participation-rules";
 import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader } from "@/components/ui";
@@ -56,7 +57,7 @@ export default async function CreatorCampaignsPage(props: { searchParams: Promis
   // 캠페인별 참여 인원 수 집계
   const participationCounts: Record<string, number> = {};
   for (const p of (db.campaign_participations ?? [])) {
-    if (p.status === "cancelled") continue;
+    if (!countsAsEntry(p)) continue;
     participationCounts[p.campaign_id] = (participationCounts[p.campaign_id] ?? 0) + 1;
   }
 

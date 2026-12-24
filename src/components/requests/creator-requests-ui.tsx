@@ -180,6 +180,8 @@ function RequestCard({
   const statusLabel = STATUS_LABELS[r.status] ?? r.status;
   const statusColor = STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600";
   const application = myApplied.find((a) => a.request_id === r.id);
+  // 선정된 뒤에는 의뢰 예산이 아니라 합의한 금액을 받는다.
+  const price = r.escrow_amount ?? (application?.status === "accepted" ? application.proposed_price : null) ?? r.budget;
 
   return (
     <div className="ws-card border border-gray-200 bg-white p-5">
@@ -195,7 +197,7 @@ function RequestCard({
           <h3 className="font-bold text-gray-900 leading-tight">{r.title}</h3>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:text-right">
-          <div className="text-base font-bold text-accent-600">{r.budget ? formatKRW(r.budget) : "금액 제안"}</div>
+          <div className="text-base font-bold text-accent-600">{price ? formatKRW(price) : "금액 제안"}</div>
           <div className="text-xs text-gray-500">{r.duration_seconds}초</div>
         </div>
       </div>

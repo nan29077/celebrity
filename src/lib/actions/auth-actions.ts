@@ -66,11 +66,12 @@ export async function signupAction(
       return { ok: false, message: "이미 가입된 이메일입니다." };
     }
 
+    // 구매자에게는 추천 수당을 받아 출금할 지갑이 없으므로 추천인이 될 수 없다.
     // 추천인 확인 (추천인 제도가 비활성화 상태면 코드 무시)
     let referredBy: Profile | null = null;
     if (data.referral_code && db.settings.referral_system_enabled) {
       referredBy =
-        db.profiles.find((p) => p.role !== "advertiser" && p.status === "active" && p.referral_code === data.referral_code) ?? null;
+        db.profiles.find((p) => p.role !== "advertiser" && p.role !== "buyer" && p.status === "active" && p.referral_code === data.referral_code) ?? null;
       if (!referredBy) {
         return {
           ok: false,

@@ -16,7 +16,6 @@ export default async function BuyerSettingsPage() {
         email={user.email}
         nickname={user.nickname ?? ""}
         roleLabel={ROLE_LABELS.buyer}
-        referralCode={user.referral_code}
         phone={user.phone}
         joinedAt={formatDate(user.created_at)}
       />

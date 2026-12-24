@@ -99,12 +99,15 @@ export function addGiftCardTx(
   return t;
 }
 
+/** 입금 기한이 지났는데 아직 입금 대기인 주문인지 */
+export const isOverdue = (o: ServiceOrder) =>
+  o.status === "awaiting_deposit" && !!o.deposit_deadline && Date.parse(o.deposit_deadline) < Date.now();
+
 /** 입금 기한이 지난 입금대기 주문을 만료 처리. @returns 변경 건수 */
 export function expireOverdueOrders(db: Database): number {
-  const t = Date.now();
   let n = 0;
   for (const o of db.service_orders) {
-    if (o.status === "awaiting_deposit" && o.deposit_deadline && new Date(o.deposit_deadline).getTime() < t) {
+    if (isOverdue(o)) {
       o.status = "expired";
       o.updated_at = now();
       const pay = o.payment_id ? db.payments.find((p) => p.id === o.payment_id) : undefined;
@@ -255,4 +258,27 @@ export function isGiftCardUsable(card: GiftCard): boolean {
   if (card.status !== "active" || card.balance <= 0) return false;
   if (card.expires_at && new Date(card.expires_at).getTime() < Date.now()) return false;
   return true;
+}
+
+/** 구매한 뒤 한 번도 쓰지 않은 상품권인지 */
+export function canRefundGiftCard(db: Database, card: GiftCard): boolean {
+  return card.source === "purchased" && card.balance > 0 && card.balance === card.face_value &&
+    db.payments.some((p) => p.id === card.purchase_payment_id && p.payment_type === "gift_card_purchase" && p.status === "paid");
+}
+
+/** 쓰지 않은 상품권의 구매를 취소한다. 상품권은 다시 쓸 수 없게 된다. */
+export function refundGiftCard(db: Database, cardId: string, actorId: string): { ok: boolean; message: string } {
+  const card = db.gift_cards.find((g) => g.id === cardId);
+  if (!card || !canRefundGiftCard(db, card)) return { ok: false, message: "구매한 뒤 사용하지 않은 상품권만 환불할 수 있습니다." };
+  const payment = db.payments.find((p) => p.id === card.purchase_payment_id)!;
+  const amount = card.balance;
+  card.balance = 0;
+  card.status = "void";
+  card.updated_at = now();
+  addGiftCardTx(db, { gift_card_id: card.id, user_id: card.owner_id, type: "void", amount: -amount, balance_after: 0, order_id: null, provider_tx_id: payment.provider_payment_id });
+  payment.status = "refunded";
+  payment.metadata_json = { ...payment.metadata_json, refunded_at: now() };
+  notify(db, payment.user_id, `구매한 상품권 ${amount.toLocaleString("ko-KR")}원이 환불되었습니다. 해당 상품권은 더 이상 쓸 수 없습니다.`, "/creator/service-payment");
+  audit(db, { actorId, action: "payment_refunded", targetTable: "payments", targetId: payment.id, after: { amount, gift_card_id: card.id } });
+  return { ok: true, message: "상품권 구매를 환불했습니다." };
 }

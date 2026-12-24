@@ -309,7 +309,10 @@ export function createSignupReferralReward(db: Database, refereeId: string): voi
   const referrer = db.profiles.find((p) => p.id === referee?.referred_by_user_id);
   if (!referee || !referrer) return;
   // 예전에는 가입할 때도 수당을 만들었다. 이미 있으면 다시 만들지 않는다.
-  if (db.wallet_transactions.some((t) => t.type === "signup_referral" && t.related_id === refereeId)) return;
+  // 환불로 취소한 수당은 다시 결제하면 새로 만든다.
+  const rewards = db.referral_rewards.filter((r) => r.referee_id === refereeId);
+  if (rewards.some((r) => r.status !== "CANCELLED")) return;
+  if (rewards.length === 0 && db.wallet_transactions.some((t) => t.type === "signup_referral" && t.related_id === refereeId)) return;
   createReferralRewardRecord(db, referrer.id, refereeId, db.settings.fees[referee.role]?.referral_reward_amount ?? 0);
 }
 

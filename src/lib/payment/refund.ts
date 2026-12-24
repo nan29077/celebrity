@@ -1,7 +1,8 @@
+import { genId } from "../crypto";
 import { addBuyerPointTx, addPointTx, addWalletTx, audit, cancelWalletTx, ensureBuyerWallet, ensurePointWallet, notify } from "../services";
 import type { Database, Payment } from "../schema";
 import { restoreGifts } from "./membership";
-import { hasCheckout } from "./provider";
+import { hasCheckout, paymentMode } from "./provider";
 
 // 결제 완료 건의 환불 규칙. 결제로 생긴 효과를 되돌리고 원장에 남긴다.
 // 실제 돈은 토스 결제면 취소 API로, 계좌 입금이면 관리자가 직접 돌려준다.
@@ -12,7 +13,8 @@ const now = () => new Date().toISOString();
 export function refundBlocked(db: Database, payment: Payment): string | null {
   if (payment.status !== "paid") return "결제가 완료된 건만 환불할 수 있습니다.";
   if (payment.payment_type === "live_product") return "상품 주문에서 취소해 주세요.";
-  if (payment.payment_type === "service_fee" || payment.payment_type === "gift_card_purchase") return "서비스 이용대금에서 취소해 주세요.";
+  if (payment.payment_type === "service_fee") return "서비스 이용대금에서 취소해 주세요.";
+  if (payment.payment_type === "gift_card_purchase") return "서비스 이용대금의 상품권 목록에서 환불해 주세요.";
   const user = db.profiles.find((p) => p.id === payment.user_id);
   if (!user) return "회원 정보를 찾을 수 없습니다.";
   switch (payment.payment_type) {
@@ -57,6 +59,11 @@ export function applyRefund(db: Database, payment: Payment, adminId: string, rea
       break;
     case "signup_fee":
       user.status = "pending";
+      // 다시 결제하고 가입할 수 있도록 새 결제 건을 만든다.
+      db.payments.push({
+        id: genId(), user_id: user.id, payment_type: "signup_fee", amount: payment.amount, status: "pending",
+        provider: paymentMode(), provider_payment_id: null, metadata_json: {}, created_at: now(), paid_at: null,
+      });
       revokeReferral(db, user.id, payment.paid_at ?? payment.created_at);
       break;
     case "subscription":

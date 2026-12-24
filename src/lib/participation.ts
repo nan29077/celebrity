@@ -3,7 +3,7 @@ import { allocateVideoForParticipation, hasVideoPool, isDistributionUnlocked, re
 import { isWebUrl } from "./input";
 import { addPointTx, audit, notify } from "./services";
 import { computeCampaignCost } from "./queries";
-import { WORK_DAYS, canCancel, canSubmitWork, typeOf } from "./participation-rules";
+import { WORK_DAYS, canCancel, canSubmitWork, countsAsEntry, typeOf } from "./participation-rules";
 import type { AdCampaign, CampaignParticipation, CampaignVideo, Database, ParticipationType, Profile, StoryBrief } from "./schema";
 
 // ===========================================================================
@@ -28,8 +28,7 @@ export function slotLimit(campaign: AdCampaign, type: ParticipationType): number
 /** 선발되어 자리를 차지하고 있는 인원 */
 export function selectedCount(db: Database, campaign: AdCampaign, type: ParticipationType): number {
   return (db.campaign_participations ?? []).filter((p) =>
-    p.campaign_id === campaign.id && typeOf(p) === type && !["applied", "cancelled"].includes(p.status)
-      && (!["deploy_rejected", "video_rejected"].includes(p.status) || canSubmitWork(p))
+    p.campaign_id === campaign.id && typeOf(p) === type && p.status !== "applied" && countsAsEntry(p)
   ).length;
 }
 
@@ -56,7 +55,7 @@ export function joinCampaign(
   if (entries.some((p) => p.creator_id === creator.id && typeOf(p) === type)) {
     return fail(400, "이미 해당 유형으로 참여 신청했습니다.");
   }
-  if (campaign.participation_limit && entries.length >= campaign.participation_limit) {
+  if (campaign.participation_limit && entries.filter(countsAsEntry).length >= campaign.participation_limit) {
     return fail(400, "참여 인원이 마감되었습니다.");
   }
   if (isSlotFull(db, campaign, type)) return fail(400, "모집이 마감되었습니다.");

@@ -9,7 +9,7 @@ import { PLATFORM_LABELS, type SocialPlatform } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { formatPoint } from "@/lib/money";
 import { FileUpload } from "./file-upload";
-import { CampaignVideoPool } from "./campaign-video-pool";
+import { CampaignVideoPool, newPoolItem, poolProblem, type PoolItem } from "./campaign-video-pool";
 import {
   IconVideo as Video,
   IconUpload as Upload,
@@ -302,6 +302,7 @@ export function NewCampaignForm({
   const [distributions, setDistributions] = useState<Record<string, number>>({
     youtube: 10, instagram: 0, tiktok: 0, facebook: 0,
   });
+  const [poolVideos, setPoolVideos] = useState<PoolItem[]>(() => [newPoolItem()]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [targetKeywords, setTargetKeywords] = useState("");
@@ -346,7 +347,8 @@ export function NewCampaignForm({
 
   void categories;
 
-  const showVideoUpload = type === "distribute_own_video";
+  const usesPool = type === "distribute_own_video" || type === "distribute_existing_video";
+  const poolError = usesPool ? poolProblem(poolVideos) : null;
 
   // 영상 길이 구간별 캠페인 집행 단가 (구간 미지정/없을 시 기존 플랫 단가로 폴백)
   const perCreation = useMemo(() => {
@@ -517,8 +519,8 @@ export function NewCampaignForm({
           )}
 
           {/* ── STEP 2: 캠페인 설정 ────────────────────────────────── */}
-          {step === 2 && (
-            <div className="space-y-5">
+          {/* 첨부한 파일과 배포할 영상이 제출할 때까지 남아 있도록 다른 단계에서는 숨기기만 한다. */}
+          <div className="space-y-5" hidden={step !== 2}>
               <SectionHeader sub="캠페인 유형, 플랫폼, 배포 건수, 일정을 설정해 주세요.">
                 캠페인 설정
               </SectionHeader>
@@ -730,33 +732,36 @@ export function NewCampaignForm({
                 </Field>
               </div>
 
-              {(showVideoUpload || type === "distribute_existing_video") && (
+              {usesPool && (
                 <SubCard label="배포할 영상 등록">
                   <CampaignVideoPool
+                    items={poolVideos}
+                    onChange={setPoolVideos}
                     maxCount={deployCount}
                     hint={`배포 건수(${deployCount}건)까지 영상을 등록할 수 있습니다. 등록한 영상은 신청한 크리에이터에게 1개씩 배타 분배됩니다.`}
                   />
                 </SubCard>
               )}
-              {!showVideoUpload && type !== "distribute_existing_video" && (
+              {!usesPool && (
                 <Field label="참고 파일 첨부 (선택)" hint="이미지 또는 영상 파일을 첨부할 수 있습니다.">
                   <FileUpload name="attachment" accept="image/*,video/*" label="파일 업로드" hint="이미지 또는 동영상 (선택)" />
                 </Field>
               )}
               {!datesValid && <p role="alert" className="text-sm font-semibold text-red-600">시작일은 오늘 이후, 종료일은 시작일 이후로 선택하세요.</p>}
+              {poolError && <p className="text-sm font-semibold text-gray-600">{poolError}</p>}
               <NavRow
                 onPrev={goPrev}
                 onNext={goNext}
                 nextDisabled={
                   !datesValid ||
+                  !!poolError ||
                   platforms.length === 0 ||
                   !distValid ||
                   (needsDeployment && deployCount < 1) ||
                   (needsVideoProduction && videoProductionCount < 1)
                 }
               />
-            </div>
-          )}
+          </div>
 
           {/* ── STEP 3: 영상 브리프 ────────────────────────────────── */}
           {step === 3 && (
@@ -955,6 +960,7 @@ export function NewCampaignForm({
                     { label: "캠페인 유형", value: CAMPAIGN_TYPE_LABELS[type as keyof typeof CAMPAIGN_TYPE_LABELS] || type },
                     { label: "플랫폼", value: platforms.map((p) => PLATFORM_LABELS[p]).join(", ") || "—" },
                     ...(needsDeployment ? [{ label: "배포 건수", value: `${deployCount}건` }] : []),
+                    ...(usesPool ? [{ label: "배포할 영상", value: `${Math.min(deployCount, poolVideos.filter((v) => v.url.trim() || v.fileData).length)}개` }] : []),
                     ...(needsVideoProduction ? [{ label: "영상제작 건수", value: `${videoProductionCount}건` }] : []),
                     ...(briefProductName ? [{ label: "제품/서비스명", value: briefProductName }] : []),
                     { label: "최소 팔로워", value: MIN_FOLLOWERS_OPTIONS.find((o) => o.value === creatorMinFollowers)?.label || "—" },
@@ -1023,7 +1029,7 @@ export function NewCampaignForm({
                 <Button type="button" variant="outline" onClick={goPrev}>← 이전</Button>
                 <Button
                   type="submit"
-                  disabled={!allTermsAgreed || insufficient || !distValid}
+                  disabled={!allTermsAgreed || insufficient || !distValid || !!poolError}
                   className="w-full"
                 >
                   캠페인 등록하기

@@ -16,6 +16,11 @@ export function canSubmitWork(p: CampaignParticipation): boolean {
   return p.status === "video_rejected" && !!(p.video_url || p.video_file_data);
 }
 
+/** 선발되지 않았거나 그만둔 신청은 참여 인원에 넣지 않는다. */
+export function countsAsEntry(p: CampaignParticipation): boolean {
+  return p.status !== "cancelled" && (!["deploy_rejected", "video_rejected"].includes(p.status) || canSubmitWork(p));
+}
+
 /** 아직 결과물을 내지 않았으면 크리에이터가 스스로 그만둘 수 있다. */
 export function canCancel(p: CampaignParticipation): boolean {
   return p.status === "applied" || canSubmitWork(p);

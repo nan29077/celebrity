@@ -17,6 +17,7 @@ import { campaignPayouts, computeCampaignCost } from "../queries";
 import { reviewParticipation } from "../review-participation";
 import { cancelParticipation, completeCampaign, joinCampaign, submitWork } from "../participation";
 import { formatDate } from "../date";
+import { isWebUrl } from "../input";
 import { PLATFORM_LABELS, type AdCampaign, type CampaignType, type SocialPlatform } from "../schema";
 import type { ActionState } from "@/components/form";
 
@@ -177,6 +178,11 @@ export async function createCampaignAction(
     if (poolVideos.length === 0 && d.uploaded_video_url) {
       poolVideos.push({ url: d.uploaded_video_url, file_data: "", file_name: "", file_type: "" });
     }
+    if (poolVideos.some((v) => (v.url && !isWebUrl(v.url)) || (v.file_data && !v.file_data.startsWith("data:video/")))) {
+      return { ok: false, message: "배포할 영상은 http 또는 https 주소이거나 영상 파일이어야 합니다." };
+    }
+    // 영상이 없으면 예산만 쓰고 아무도 배포를 신청할 수 없다.
+    if (poolVideos.length === 0) return { ok: false, message: "배포할 영상을 1개 이상 등록하세요." };
     // 배포 건수(N)를 초과하는 영상은 잘라낸다 (영상은 1~N개)
     if (d.distribution_count > 0 && poolVideos.length > d.distribution_count) {
       poolVideos.length = d.distribution_count;

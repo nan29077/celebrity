@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, Table, Td, Badge, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatKRW } from "@/lib/money";
 import { categoryPath } from "@/lib/commerce";
 import { cafe24StatusSummary } from "@/lib/cafe24";
@@ -84,6 +85,7 @@ export default async function AdminProductsPage() {
                   <Badge tone={p.sell_status === "selling" ? "blue" : "gray"}>
                     {PRODUCT_SELL_LABELS[p.sell_status]}
                   </Badge>
+                  {p.sell_status === "selling" && p.stock < 1 && <Badge tone="red">재고 없음</Badge>}
                 </div>
               </Td>
               <Td>
@@ -101,7 +103,8 @@ export default async function AdminProductsPage() {
                 )}
               </Td>
               <Td>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <LinkButton href={`/admin/products/${p.id}/edit`} size="sm" variant="outline">수정</LinkButton>
                   <form action={syncProductToCafe24Action}>
                     <input type="hidden" name="product_id" value={p.id} />
                     <SubmitButton size="sm" variant="outline">카페24 연동</SubmitButton>
@@ -112,10 +115,14 @@ export default async function AdminProductsPage() {
                       {p.display_status === "displayed" ? "숨김" : "진열"}
                     </SubmitButton>
                   </form>
-                  <form action={deleteProductAction}>
-                    <input type="hidden" name="product_id" value={p.id} />
-                    <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                  </form>
+                  <ConfirmDialog
+                    action={deleteProductAction}
+                    fields={{ product_id: p.id }}
+                    label="삭제"
+                    className="min-h-9 px-3.5 py-1.5"
+                    title="상품 삭제"
+                    description={`${p.name} 상품을 삭제합니다. 연결한 쇼츠와 라이브에서도 빠지며 되돌릴 수 없습니다. 이미 받은 주문은 남습니다.`}
+                  />
                 </div>
               </Td>
             </tr>

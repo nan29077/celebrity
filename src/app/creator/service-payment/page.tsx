@@ -9,6 +9,7 @@ import {
   activeVirtualAccount,
   ensureServicePaymentCollections,
   expireOverdueOrders,
+  isOverdue,
   getServicePaymentSettings,
   isGiftCardUsable,
   isTestDeposit,
@@ -31,11 +32,7 @@ export default async function CreatorServicePaymentPage() {
   // 입금 기한이 지난 본인 주문은 조회 시점에 만료 처리
   let db = getDb();
   ensureServicePaymentCollections(db);
-  const t = Date.now();
-  const hasOverdue = db.service_orders.some(
-    (o) => o.user_id === user.id && o.status === "awaiting_deposit" && o.deposit_deadline && new Date(o.deposit_deadline).getTime() < t
-  );
-  if (hasOverdue) {
+  if (db.service_orders.some((o) => o.user_id === user.id && isOverdue(o))) {
     tx((d) => {
       ensureServicePaymentCollections(d);
       expireOverdueOrders(d);

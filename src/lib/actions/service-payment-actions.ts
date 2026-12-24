@@ -36,6 +36,7 @@ import {
   isGiftCardUsable,
   markOrderDeposited,
   planGiftCardUsage,
+  refundGiftCard,
   refundOrder,
 } from "../service-payment/core";
 
@@ -824,6 +825,17 @@ export async function adminVoidGiftCardAction(cardId: string): Promise<ServicePa
     addGiftCardTx(db, { gift_card_id: c.id, user_id: c.owner_id, type: "void", amount: 0, balance_after: c.balance, order_id: null, provider_tx_id: null });
     audit(db, { actorId: admin.id, action: "gift_card_voided", targetTable: "gift_cards", targetId: c.id });
     return { ok: true, message: "상품권 사용이 중지되었습니다." };
+  });
+  revalidateAll();
+  return r;
+}
+
+export async function adminRefundGiftCardAction(cardId: string): Promise<ServicePaymentResult> {
+  const admin = await currentAdmin();
+  if (!admin) return { ok: false, message: "관리자 권한이 필요합니다." };
+  const r = tx((db) => {
+    ensureServicePaymentCollections(db);
+    return refundGiftCard(db, cardId, admin.id);
   });
   revalidateAll();
   return r;

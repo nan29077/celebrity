@@ -157,8 +157,8 @@ export function RequestDetailModal({
         {/* Info grid */}
         <div className="rounded-xl bg-gray-50 p-4 space-y-2 text-sm">
           <div className="flex justify-between">
-            <span className="text-gray-500">예산/보상</span>
-            <span className="font-bold text-accent-600">{request.budget ? formatKRW(request.budget) : "금액 제안"}</span>
+            <span className="text-gray-500">{request.escrow_amount ? "확정 작업비" : "예산/보상"}</span>
+            <span className="font-bold text-accent-600">{request.escrow_amount ? formatKRW(request.escrow_amount) : request.budget ? formatKRW(request.budget) : "금액 제안"}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">플랫폼</span>
