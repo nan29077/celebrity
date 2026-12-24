@@ -20,6 +20,8 @@ const ACTIONS: Record<string, string> = {
   accept_application: "의뢰 작업자 선정", approve_delivery: "의뢰 결과물 승인", revision_delivery: "의뢰 수정 요청", ai_story_received: "AI스토리 의뢰 접수",
   create_product: "상품 등록", update_product: "상품 수정", delete_product: "상품 삭제", cafe24_sync: "카페24 연동",
   order_create: "상품 주문", order_ship: "상품 발송", order_status: "주문 상태 변경",
+  add_product_category: "상품 카테고리 추가", toggle_product_category: "상품 카테고리 사용 변경", update_cafe24: "카페24 설정 변경", update_ai_story: "AI스토리 설정 변경",
+  delete_live: "라이브 방송 삭제",
   request_payout: "출금 신청", payout_approve: "출금 승인", payout_reject: "출금 반려", payout_paid: "출금 지급완료",
   view_resident_id: "주민등록번호 열람", discard_resident_id: "주민등록번호 폐기", release_wallet_tx: "수익 지급가능 처리",
   pay_referral_reward: "추천 수당 지급", cancel_referral_reward: "추천 수당 취소",
@@ -36,7 +38,7 @@ const TARGETS: Record<string, string> = {
   profiles: "회원", settings: "정책 설정", payments: "결제", payout_requests: "출금 신청", wallet_transactions: "수익 내역", buyer_wallets: "구매자 잔액",
   referral_rewards: "추천 수당", ad_campaigns: "광고", campaign_participations: "광고 참여", categories: "카테고리", inquiries: "문의",
   custom_requests: "맞춤 의뢰", custom_video_requests: "제작 의뢰", shorts_market_items: "숏폼", shorts_market_purchases: "숏폼 구매",
-  videos: "독점 영상", video_purchases: "독점 영상 구매", products: "상품", product_orders: "상품 주문", gift_cards: "상품권",
+  videos: "독점 영상", video_purchases: "독점 영상 구매", products: "상품", product_categories: "상품 카테고리", live_broadcasts: "라이브 방송", product_orders: "상품 주문", gift_cards: "상품권",
   service_orders: "서비스 이용대금", user_virtual_accounts: "가상계좌", social_accounts: "SNS 채널", creator_youtube_channels: "운영 채널",
 };
 

@@ -155,6 +155,7 @@ body { font-family: Pretendard, "Malgun Gothic", system-ui, sans-serif; }
     font: 550 13px/21px Pretendard, sans-serif;
   }
   .ws-records td .ws-value { display: flow-root; min-width: 0; }
+  :is(.ws-content, .guide-table) .ws-records tbody tr > td:has(> .ws-value:empty) { display: none; }
   .ws-records :is(.truncate, .truncate .ws-value) { overflow: visible; white-space: normal; max-width: none; }
   .ws-records .ws-value > .flex { justify-content: flex-end; align-items: center; }
   .ws-records .ws-value > .flex-col { align-items: flex-end; }

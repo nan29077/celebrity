@@ -90,3 +90,9 @@ export function roomTotals(broadcastId: string): { viewers: number; messages: nu
   `).get({ id: broadcastId });
   return { viewers: Number(row?.viewers ?? 0), messages: Number(row?.messages ?? 0) };
 }
+
+/** 지운 방송의 채팅과 시청 기록을 함께 지운다. */
+export function clearRoom(broadcastId: string): void {
+  sql().prepare("DELETE FROM live_messages WHERE broadcast_id = ?").run(broadcastId);
+  sql().prepare("DELETE FROM live_viewers WHERE broadcast_id = ?").run(broadcastId);
+}

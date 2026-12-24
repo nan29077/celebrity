@@ -114,7 +114,7 @@ export function ShortsForm({ item }: { item?: ShortsMarketItem }) {
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </Select>
-        <p className="mt-1 text-xs text-gray-500">최소 1,000원 ~ 최대 500,000원</p>
+        <p className="mt-1 text-xs text-gray-500">3,000원부터 50,000원까지 고를 수 있습니다.</p>
       </div>
 
       {/* 에러 / 성공 메시지 */}

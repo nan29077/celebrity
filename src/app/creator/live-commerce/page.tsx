@@ -4,8 +4,10 @@ import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { roomTotals } from "@/lib/live-room";
 import { LIVE_BROADCAST_STATUS_LABELS, type Database, type LiveBroadcast } from "@/lib/schema";
-import { updateLiveBroadcastStatusAction } from "@/lib/actions/live-actions";
+import { deleteLiveBroadcastAction, updateLiveBroadcastStatusAction } from "@/lib/actions/live-actions";
 import { Plus } from "lucide-react";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { SubmitButton } from "@/components/form";
 import { EmptyState, LinkButton, PageHeader, Card } from "@/components/ui";
 import { CopyButton, ShareButton, ChatModalButton } from "./LiveCommerceClientButtons";
 
@@ -59,7 +61,7 @@ export default async function LiveCommercePage(
     liveBroadcasts.length > 0 ? "live" :
     scheduledBroadcasts.length > 0 ? "scheduled" : "ended";
 
-  const activeTab = searchParams.tab ?? defaultTab;
+  const activeTab = TABS.find((t) => t.key === searchParams.tab)?.key ?? defaultTab;
 
   const tabBroadcasts =
     activeTab === "live"      ? liveBroadcasts :
@@ -210,28 +212,23 @@ export default async function LiveCommercePage(
                   </Link>
 
                   {/* 상태 변경 */}
-                  <div className="sm:ml-auto">
-                    {b.status === "scheduled" && (
-                      <form action={async () => {
-                        "use server";
-                        await updateLiveBroadcastStatusAction(b.id, "live");
-                      }}>
-                        <button type="submit" className="min-h-11 w-full rounded-lg bg-red-50 border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-500/30 transition">
-                          방송 시작
-                        </button>
-                      </form>
-                    )}
-                    {b.status === "live" && (
-                      <form action={async () => {
-                        "use server";
-                        await updateLiveBroadcastStatusAction(b.id, "ended");
-                      }}>
-                        <button type="submit" className="min-h-11 w-full rounded-lg bg-gray-50 border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition">
-                          방송 종료
-                        </button>
-                      </form>
-                    )}
-                  </div>
+                  {b.status === "scheduled" && (
+                    <form action={updateLiveBroadcastStatusAction} className="sm:ml-auto">
+                      <input type="hidden" name="id" value={b.id} />
+                      <input type="hidden" name="status" value="live" />
+                      <SubmitButton className="w-full !rounded-lg px-3 py-1.5 text-xs">방송 시작</SubmitButton>
+                    </form>
+                  )}
+                  {b.status === "live" && (
+                    <ConfirmDialog action={updateLiveBroadcastStatusAction} fields={{ id: b.id, status: "ended" }}
+                      label="방송 종료" title="방송 종료" confirm="종료하기" className="rounded-lg px-3 py-1.5 text-xs sm:ml-auto"
+                      description="종료하면 채팅과 상품 구매가 바로 닫힙니다. 종료한 방송은 다시 시작할 수 없습니다." />
+                  )}
+                  {b.status !== "live" && !db.product_orders.some((o) => o.broadcast_id === b.id) && (
+                    <ConfirmDialog action={deleteLiveBroadcastAction} fields={{ id: b.id }}
+                      label="방송 삭제" title="방송 삭제" confirm="삭제하기" className={`rounded-lg px-3 py-1.5 text-xs ${b.status === "ended" ? "sm:ml-auto" : ""}`}
+                      description={`"${b.title}" 방송과 채팅 기록을 지웁니다. 지운 방송은 되돌릴 수 없습니다.`} />
+                  )}
                 </div>
               </Card>
             );

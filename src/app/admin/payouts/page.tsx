@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { Card, PageHeader, Table, Td, PayoutBadge, EmptyState, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ReasonDialog } from "@/components/reason-dialog";
+import { formatDate } from "@/lib/date";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { payoutTax } from "@/lib/payout";
@@ -87,6 +88,7 @@ export default async function AdminPayoutsPage() {
                       <ReasonDialog action={processPayoutAction} fields={{ id: p.id, decision: "reject" }} label="반려" title="출금 반려 사유"
                         description="신청 금액은 크리에이터의 지급 가능 수익으로 돌아갑니다." placeholder="예: 예금주 이름이 회원 정보와 다릅니다." confirm="반려하기" className="min-h-10 px-3 py-1" />
                     )}
+                    {p.status === "paid" && <span className="text-xs text-gray-600">{p.processed_at ? `${formatDate(p.processed_at)} 지급` : "지급 완료"}</span>}
                     {p.status === "rejected" && p.admin_memo && <span className="whitespace-normal text-xs text-gray-600">사유: {p.admin_memo}</span>}
                   </div>
                 </Td>

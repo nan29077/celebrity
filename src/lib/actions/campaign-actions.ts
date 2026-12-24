@@ -248,7 +248,7 @@ export async function createCampaignAction(
       attachment_file_data: d.attachment_file_data ?? null,
       attachment_file_name: d.attachment_file_name ?? null,
       attachment_file_type: d.attachment_file_type ?? null,
-      platform_distributions: Object.keys(platformDistributions).length > 0 ? platformDistributions : undefined,
+      platform_distributions: d.distribution_count > 0 && Object.keys(platformDistributions).length > 0 ? platformDistributions : undefined,
       brand_name: d.brand_name ?? null,
       industry: d.industry ?? null,
       website_url: d.website_url ?? null,

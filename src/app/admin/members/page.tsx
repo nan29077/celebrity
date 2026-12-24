@@ -10,6 +10,7 @@ import { nameOf } from "@/lib/queries";
 import { statusLabel, statusTone } from "@/lib/labels";
 import { setMemberStatusAction } from "@/lib/actions/admin-actions";
 import { AdminFilters } from "../filters";
+import { AdminSearch, matches, searchText } from "../search";
 
 const toneClass: Record<string, string> = {
   gray:   "bg-gray-100 text-gray-600",
@@ -31,16 +32,17 @@ const TABS: { key: Tab; label: string }[] = [
 
 export default async function AdminMembersPage(
   props: {
-    searchParams: Promise<{ tab?: string }>;
+    searchParams: Promise<{ tab?: string; q?: string | string[] }>;
   }
 ) {
   await requireAdmin();
   const searchParams = await props.searchParams;
   const db = getDb();
-  const tab = (searchParams.tab ?? "all") as Tab;
+  const tab: Tab = TABS.find((t) => t.key === searchParams.tab)?.key ?? "all";
+  const query = searchText(searchParams.q);
 
   const allMembers = db.profiles
-    .filter((p) => p.role === "creator" || p.role === "buyer")
+    .filter((p) => (p.role === "creator" || p.role === "buyer") && matches(query, p.name, p.nickname, p.email, p.phone, p.referral_code))
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const filtered = allMembers.filter((m) => {
@@ -61,12 +63,13 @@ export default async function AdminMembersPage(
       <PageHeader title="회원 관리" description="회원 조회, 상태 변경, 상세 정보 확인" />
 
       <AdminFilters label="회원 유형" options={TABS.map(({ key, label }) => ({
-        label, count: counts[key], active: tab === key, href: `/admin/members?tab=${key}`,
+        label, count: counts[key], active: tab === key, href: `/admin/members?${new URLSearchParams({ tab: key, ...(query && { q: query }) })}`,
       }))} />
+      <AdminSearch path="/admin/members" query={query} placeholder="이름, 이메일, 연락처, 추천코드" keep={{ tab }} />
 
       {/* 회원 목록 */}
       {filtered.length === 0 ? (
-        <EmptyState title="해당 회원이 없습니다" />
+        <EmptyState title={query ? `"${query}" 검색 결과가 없습니다` : "해당 회원이 없습니다"} />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
           <div className="overflow-x-auto">

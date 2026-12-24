@@ -29,7 +29,7 @@ const secret = (fd: FormData, name: string, saved?: string) => String(fd.get(nam
 // 최고관리자 — 상품 카테고리 관리
 // ===========================================================================
 export async function addProductCategoryAction(fd: FormData): Promise<void> {
-  await requireRole("admin");
+  const admin = await requireRole("admin");
   const name = String(fd.get("name") || "").trim();
   const parentId = String(fd.get("parent_id") || "").trim() || null;
   if (!name) return;
@@ -47,17 +47,20 @@ export async function addProductCategoryAction(fd: FormData): Promise<void> {
       is_active: true,
     };
     db.product_categories.push(cat);
+    audit(db, { actorId: admin.id, action: "add_product_category", targetTable: "product_categories", targetId: cat.id, after: { name } });
   });
   revalidatePath("/admin/products/categories");
   revalidatePath("/admin/products/new");
 }
 
 export async function toggleProductCategoryAction(fd: FormData): Promise<void> {
-  await requireRole("admin");
+  const admin = await requireRole("admin");
   const id = String(fd.get("id") || "");
   tx((db) => {
     const cat = db.product_categories.find((c) => c.id === id);
-    if (cat) cat.is_active = !cat.is_active;
+    if (!cat) return;
+    cat.is_active = !cat.is_active;
+    audit(db, { actorId: admin.id, action: "toggle_product_category", targetTable: "product_categories", targetId: id, after: { is_active: cat.is_active } });
   });
   revalidatePath("/admin/products/categories");
 }
@@ -88,6 +91,7 @@ export async function saveCafe24SettingsAction(
     db.settings.shorts_commerce_default_commission_rate = rate;
     db.settings.updated_at = now();
     db.settings.updated_by = admin.id;
+    audit(db, { actorId: admin.id, action: "update_cafe24", targetTable: "settings", after: { enabled: db.settings.cafe24.enabled, mall_id: mallId, default_commission_rate: rate } });
   });
   revalidatePath("/admin/products/cafe24");
   return { ok: true, message: "카페24 연동 설정이 저장되었습니다." };
@@ -525,6 +529,7 @@ export async function saveAiStorySettingsAction(
     };
     db.settings.updated_at = now();
     db.settings.updated_by = admin.id;
+    audit(db, { actorId: admin.id, action: "update_ai_story", targetTable: "settings", after: { enabled: db.settings.ai_story.enabled, api_base: apiBase } });
   });
   revalidatePath("/admin/ai-story");
   return { ok: true, message: "AI스토리 연동 설정이 저장되었습니다." };

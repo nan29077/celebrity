@@ -24,7 +24,7 @@ export default async function ExclusiveVideosPage() {
       <main className="market-wrap market-main">
         <MarketHero market="shorts"><MarketTabs current="videos" /></MarketHero>
         <section>
-          <h1 className="market-heading"><Film size={22} />독점 영상 <span>{videos.length}개</span></h1>
+          <h2 className="market-heading"><Film size={22} />독점 영상 <span>{videos.length}개</span></h2>
           <p className="mb-4 break-keep text-sm text-gray-600">한 명에게만 판매하는 영상입니다. 구매하면 목록에서 바로 내려갑니다.</p>
           {videos.length === 0 ? (
             <p className="rounded-2xl border border-gray-200 bg-white p-10 text-center text-sm text-gray-600">지금 판매 중인 독점 영상이 없습니다.</p>
@@ -37,7 +37,7 @@ export default async function ExclusiveVideosPage() {
                     {!v.ready && <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-xs font-bold text-white">원본 준비 중</span>}
                   </div>
                   <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-                    <h2 className="line-clamp-2 text-sm font-bold leading-snug group-hover:text-accent-700 sm:text-base">{v.title}</h2>
+                    <h3 className="line-clamp-2 text-sm font-bold leading-snug group-hover:text-accent-700 sm:text-base">{v.title}</h3>
                     <p className="line-clamp-1 text-xs text-gray-500 sm:text-sm">{v.creator}</p>
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-1 pt-2">
                       <span className="text-xs text-gray-500">{PLATFORM_LABELS[v.platform]} · {v.seconds}초</span>

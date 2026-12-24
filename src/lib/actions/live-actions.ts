@@ -6,6 +6,9 @@ import { genId } from "@/lib/crypto";
 import { displayName } from "@/lib/schema";
 import type { LiveBroadcast, LiveBroadcastStatus } from "@/lib/schema";
 import { cleanText } from "@/lib/input";
+import { clearRoom } from "@/lib/live-room";
+import { isSellable } from "@/lib/commerce";
+import { audit } from "@/lib/services";
 import { youtubeId } from "@/lib/youtube";
 import { revalidatePath } from "next/cache";
 
@@ -36,7 +39,7 @@ export async function createLiveBroadcastAction(formData: FormData) {
     youtube_url: youtubeUrl.trim(),
     embed_url: embedUrl(videoId),
     status: "scheduled",
-    products: productIds,
+    products: [],
     broadcast_url: `/live/${id}`,
     created_at: now,
     updated_at: now,
@@ -44,6 +47,7 @@ export async function createLiveBroadcastAction(formData: FormData) {
 
   tx((db) => {
     if (!db.live_broadcasts) db.live_broadcasts = [];
+    broadcast.products = db.products.filter((p) => productIds.includes(p.id) && isSellable(p)).map((p) => p.id);
     db.live_broadcasts.push(broadcast);
   });
 
@@ -51,22 +55,41 @@ export async function createLiveBroadcastAction(formData: FormData) {
   return { success: true, id, broadcast_url: `/live/${id}` };
 }
 
-export async function updateLiveBroadcastStatusAction(id: string, status: LiveBroadcastStatus) {
+/** 예정된 방송은 시작만, 진행 중인 방송은 종료만 할 수 있다. */
+const NEXT_STATUS: Partial<Record<LiveBroadcastStatus, LiveBroadcastStatus>> = { scheduled: "live", live: "ended" };
+
+export async function updateLiveBroadcastStatusAction(fd: FormData): Promise<void> {
   const user = await requirePartner();
-  if (!["scheduled", "live", "ended"].includes(status)) return { error: "방송 상태를 확인해 주세요." };
+  const id = String(fd.get("id") ?? "");
+  const status = fd.get("status");
   tx((db) => {
     const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
-    if (b) {
-      b.status = status;
-      if (status === "live") b.started_at ??= new Date().toISOString();
-      b.ended_at = status === "ended" ? new Date().toISOString() : undefined;
-      b.updated_at = new Date().toISOString();
-    }
+    if (!b || NEXT_STATUS[b.status] !== status) return;
+    const now = new Date().toISOString();
+    b.status = status as LiveBroadcastStatus;
+    if (status === "live") b.started_at = now;
+    else b.ended_at = now;
+    b.updated_at = now;
   });
   revalidatePath("/creator/live-commerce");
   revalidatePath(`/live/${id}`);
   revalidatePath("/live-market");
-  return { success: true };
+}
+
+/** 방송 중이거나 주문이 있는 방송은 거래 기록이 남아야 하므로 지울 수 없다. */
+export async function deleteLiveBroadcastAction(fd: FormData): Promise<void> {
+  const user = await requirePartner();
+  const id = String(fd.get("id") ?? "");
+  const deleted = tx((db) => {
+    const b = db.live_broadcasts?.find((b) => b.id === id && b.creator_id === user.id);
+    if (!b || b.status === "live" || db.product_orders.some((o) => o.broadcast_id === id)) return false;
+    db.live_broadcasts = db.live_broadcasts.filter((x) => x !== b);
+    audit(db, { actorId: user.id, action: "delete_live", targetTable: "live_broadcasts", targetId: id, before: { title: b.title } });
+    return true;
+  });
+  if (deleted) clearRoom(id);
+  revalidatePath("/creator/live-commerce");
+  revalidatePath("/live-market");
 }
 
 export async function updateLiveBroadcastInfoAction(
@@ -104,7 +127,8 @@ export async function addProductToBroadcastAction(broadcastId: string, productId
   const user = await requirePartner();
   tx((db) => {
     const b = db.live_broadcasts?.find((b) => b.id === broadcastId && b.creator_id === user.id);
-    if (b && !b.products.includes(productId)) {
+    const product = db.products.find((p) => p.id === productId);
+    if (b && product && isSellable(product) && !b.products.includes(productId)) {
       b.products = [...b.products, productId];
       b.updated_at = new Date().toISOString();
     }

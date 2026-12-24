@@ -58,7 +58,6 @@ const M: Record<string, LabelDef> = {
   deploy_rejected: { label: "배포 반려", tone: "red" },
 
   // wallet tx status
-  available_balance: { label: "지급가능", tone: "green" },
   requested: { label: "출금신청", tone: "yellow" },
 
   // verified
@@ -113,7 +112,9 @@ export const CAMPAIGN_TYPE_LABELS: Record<string, string> = {
   story_creation: "동화 제작 의뢰",
 };
 
-/** 출금 신청의 상태. 같은 paid라도 결제가 아니라 이체를 마쳤다는 뜻이다. */
+/** 수익 내역과 출금 신청의 상태. 영상이나 결제와 같은 코드를 쓰지만 뜻이 다르다. */
+const PAYOUT_LABELS: Record<string, string> = { pending: "지급대기", available: "지급가능", paid: "지급완료" };
+
 export function payoutLabel(status: string): string {
-  return status === "paid" ? "지급완료" : statusLabel(status);
+  return PAYOUT_LABELS[status] ?? statusLabel(status);
 }

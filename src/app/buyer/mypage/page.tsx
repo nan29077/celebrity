@@ -20,6 +20,7 @@ export default async function BuyerMypagePage() {
   const purchases = buyerPurchases(db, user.id);
   const totalSpent = purchases.filter((p) => p.status !== "refunded").reduce((sum, p) => sum + p.amount, 0);
   const totalDownloads = purchases.reduce((sum, p) => sum + (p.download_count ?? 0), 0);
+  const productOrders = db.product_orders.filter((o) => o.buyer_id === user.id);
   const customRequests = (db.custom_requests ?? []).filter((r) => r.buyerId === user.id);
 
   // 최근 구매 영상 (실제 데이터)
@@ -33,13 +34,14 @@ export default async function BuyerMypagePage() {
       <Metrics items={[
         [Wallet, "보유 포인트", formatPoint(points), "/buyer/points"],
         [TicketPercent, "할인 잔액", formatKRW(discount), "/buyer/points#discount"],
-        [ShoppingBag, "누적 결제금액", formatKRW(totalSpent), "/buyer/purchases"],
+        [ShoppingBag, "영상 구매금액", formatKRW(totalSpent), "/buyer/purchases"],
         [Download, "영상 열람", totalDownloads + "회", "/buyer/purchases"],
       ]} />
       <div className="dash-charts">
         <Trend title="영상 구매 금액" unit="원" rows={purchases} />
         <Shortcuts title="내 활동" items={[
           ["구매한 영상", purchases.length + "건", "/buyer/purchases"],
+          ["상품 주문", productOrders.length + "건", "/buyer/orders"],
           ["영상 제작 의뢰", customRequests.length + "건", "/buyer/custom-requests"],
           ["찜한 영상", "", "/buyer/wishlist"],
           ["문의하기", "", "/buyer/inquiries"],
@@ -61,7 +63,7 @@ export default async function BuyerMypagePage() {
         </div>
       </section>
       <div className="flex flex-wrap items-center gap-x-4 px-1 text-sm text-gray-600 [&_a]:py-3">
-        <span className="mr-auto w-full sm:w-auto">{user.email} · BRONZE</span>
+        <span className="mr-auto w-full sm:w-auto">{user.email}</span>
         <Link href="/live-market">라이브 마켓</Link>
         <Link href="/terms">이용약관</Link>
         <Link href="/guide">이용 가이드</Link>

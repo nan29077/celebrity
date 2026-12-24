@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { LinkButton, PageHeader } from "@/components/ui";
 import { requirePartner } from "@/lib/auth";
+import { isSellable } from "@/lib/commerce";
 import { getDb } from "@/lib/db";
 import { addProductToBroadcastAction, removeProductFromBroadcastAction } from "@/lib/actions/live-actions";
 
@@ -20,8 +21,9 @@ export default async function BroadcastProductsPage(
   );
   if (!broadcast) notFound();
 
-  const allProducts = (db.products ?? []).filter((p) => p.display_status === "displayed" || true);
+  // 판매를 멈춘 상품은 새로 추가할 수 없지만, 이미 연결했다면 이유와 함께 보여 준다.
   const linkedIds = new Set(broadcast.products);
+  const allProducts = db.products.filter((p) => isSellable(p) || linkedIds.has(p.id));
   const linkedProducts = allProducts.filter((p) => linkedIds.has(p.id));
   const availableProducts = allProducts.filter((p) => !linkedIds.has(p.id));
 
@@ -62,6 +64,7 @@ export default async function BroadcastProductsPage(
                     <MediaImage product src={p.main_image_url} alt={p.name} className="h-12 w-12 rounded-xl sm:h-14 sm:w-14 object-cover shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-gray-900 line-clamp-2">{p.name}</p>
+                      {!isSellable(p) && <p className="text-xs font-semibold text-red-700">판매를 멈춘 상품이라 방송에 보이지 않습니다.</p>}
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         {discount > 0 && <span className="text-xs font-bold text-red-700">{discount}%</span>}
                         <span className="text-sm font-bold text-accent-700">{p.price.toLocaleString()}원</span>
@@ -103,13 +106,7 @@ export default async function BroadcastProductsPage(
 
           {allProducts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-gray-200 bg-white py-10 text-center">
-              <p className="text-sm text-gray-500">등록된 상품이 없습니다.</p>
-              <Link
-                href="/admin/products/new"
-                className="inline-block mt-3 rounded-xl bg-accent-600 px-4 py-2 text-xs font-semibold text-white hover:bg-accent-700 transition"
-              >
-                상품 등록하러 가기
-              </Link>
+              <p className="text-sm text-gray-500">지금 판매 중인 상품이 없습니다. 운영팀이 상품을 등록하면 여기에 보입니다.</p>
             </div>
           ) : (
             <div className="space-y-2">

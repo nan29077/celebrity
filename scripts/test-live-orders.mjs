@@ -959,6 +959,27 @@ test("signing up needs consent, and an account closes only when nothing is owed"
   assert.ok(withdrawalBlocks(getDb(), creator).some((text) => text.includes("출금")));
   assert.ok(tx((d) => withdrawAccount(d, admin.id)));
 });
+test("a broadcast only moves forward, and one with orders or on air cannot be deleted", async () => {
+  const { updateLiveBroadcastStatusAction: move, deleteLiveBroadcastAction: remove } = load("./actions/live-actions");
+  const host = getDb().profiles.find((p) => p.email === "creator@celebrity.test");
+  const base = { creator_id: host.id, creator_name: host.name, description: "", youtube_url: "", embed_url: "", products: [], broadcast_url: "", created_at: "", updated_at: "" };
+  tx((d) => void d.live_broadcasts.push({ ...base, id: "qa-a", title: "가", status: "scheduled" }, { ...base, id: "qa-b", title: "나", status: "ended" }));
+  tx((d) => void d.product_orders.push({ ...d.product_orders[0], id: "qa-order", broadcast_id: "qa-b" }));
+  const find = (id) => getDb().live_broadcasts.find((b) => b.id === id);
+  current = host;
+  await move(fd({ id: "qa-a", status: "ended" }));
+  assert.equal(find("qa-a").status, "scheduled");
+  await move(fd({ id: "qa-a", status: "live" }));
+  await remove(fd({ id: "qa-a" }));
+  assert.equal(find("qa-a").status, "live");
+  await move(fd({ id: "qa-a", status: "ended" }));
+  await move(fd({ id: "qa-a", status: "live" }));
+  assert.equal(find("qa-a").status, "ended");
+  await remove(fd({ id: "qa-a" }));
+  assert.equal(find("qa-a"), undefined);
+  await remove(fd({ id: "qa-b" }));
+  assert.ok(find("qa-b"));
+});
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };

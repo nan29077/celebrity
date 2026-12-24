@@ -73,7 +73,7 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
                       c.video_production_count ? "제작 " + c.video_production_count + "건" : "",
                       c.distribution_count ? "배포 " + c.distribution_count + "건" : "",
                       wishes(c.id) ? "찜 " + wishes(c.id) + "명" : ""].filter(Boolean).join(" · ")}
-                    {c.platform_distributions && Object.keys(c.platform_distributions).length > 0 && (
+                    {c.distribution_count > 0 && c.platform_distributions && Object.keys(c.platform_distributions).length > 0 && (
                       <span className="ml-1 text-gray-500">
                         ({Object.entries(c.platform_distributions)
                           .filter(([, v]) => v > 0)
