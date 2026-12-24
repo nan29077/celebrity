@@ -39,7 +39,7 @@ export function PublicHeader({ home, join = "/signup" }: { home: string | null; 
   }, [open]);
 
   return (
-    <header ref={header} className={s.header} onKeyDown={e => {
+    <header ref={header} className={s.header} data-home={path === "/" ? "" : undefined} onKeyDown={e => {
       if (open && e.key === "Escape") {
         setOpen(false);
         menu.current?.focus();

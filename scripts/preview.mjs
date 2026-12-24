@@ -132,7 +132,7 @@ async function tunnel() {
   const preview = connect(pipe);
   await once(preview, "connect");
   const child = spawn("cloudflared.exe", ["tunnel", "--no-autoupdate", "--url", `http://127.0.0.1:${port}`], {
-    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
   });
   const controller = new AbortController();
   let origin;

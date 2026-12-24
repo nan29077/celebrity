@@ -123,17 +123,7 @@ export function defaultSettings(): AppSettings {
     advertiser_commission_basis: "agency_spend",
     extra_creation_creator_payout: 15000,
     extra_creation_advertiser_charge: 20000,
-    site_banners: [
-      {
-        id: "banner-1",
-        title: `영상 제작 부업, ${BRAND_NAME}에서 시작하세요`,
-        subtitle: "숏폼 영상 제작부터 배포, 판매까지 한 곳에서",
-        cta_label: "지금 시작하기",
-        cta_href: "/signup",
-        gradient: "from-purple-600 to-pink-500",
-        is_active: true,
-      },
-    ],
+    site_banners: [],
     site_announcement: null,
     site_howto_blocks: [
       { step: 1, role: "creator" as const, title: "회원가입", description: "크리에이터로 가입하세요." },

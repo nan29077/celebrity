@@ -1,16 +1,31 @@
-// wide.webp 기준 건물 중심과 각 층의 중심 높이 (%). 계절별로 지붕과 층고가 다르다.
+// wide.webp에서 건물 중심, 방 너비, 장식 포함 외곽 너비, 각 층의 중심 높이 (%).
 export const themes = [
-  { id: "spring", name: "벚꽃 골목", center: 50, width: 26, tint: "#fff3f5", levels: [15, 27, 36.5, 46, 55.5, 64.5, 73.5, 85] },
-  { id: "summer", name: "여름 바닷가", center: 54, width: 23, tint: "#eafaff", levels: [12, 24, 34, 43, 52, 60, 68, 81] },
-  { id: "autumn", name: "단풍 서가", center: 51.5, width: 24, tint: "#fff3e8", levels: [7, 16, 28, 38, 48, 57, 66, 80] },
-  { id: "winter", name: "눈꽃 마을", center: 51.5, width: 21, tint: "#eeefff", levels: [7, 17, 28, 38, 49, 58, 68, 82] },
-  { id: "modern", name: "시티 갤러리", center: 49.6, width: 26, tint: "#f2f6f9", levels: [15, 27, 37, 46, 54, 62, 71, 82] },
-  { id: "candy", name: "딸기 봉봉", center: 49.5, width: 22.5, tint: "#fff0f5", levels: [10, 24, 34, 44, 53, 62, 71, 84] },
-  { id: "hanok", name: "한옥 사랑채", center: 50, width: 25, tint: "#fff8ed", levels: [17, 29, 39, 47, 55, 63, 71, 83] },
-  { id: "garden", name: "초록 온실", center: 51, width: 25, tint: "#eff7e9", levels: [12, 24, 34, 43, 52, 61, 69, 82] },
-  { id: "night", name: "별밤 아케이드", center: 50, width: 23, tint: "#f5eeff", levels: [10, 22, 32, 41, 49, 57, 65, 77] },
-  { id: "maker", name: "코발트 공방", center: 50, width: 23, tint: "#fff6eb", levels: [15, 27, 36, 45, 54, 62, 70, 82] },
+  { id: "spring", name: "벚꽃 골목", center: 50, width: 26, exterior: 32, tint: "#fff3f5", levels: [15, 27, 36.5, 46, 55.5, 64.5, 73.5, 85] },
+  { id: "summer", name: "여름 바닷가", center: 54, width: 23, exterior: 28, tint: "#eafaff", levels: [12, 24, 34, 43, 52, 60, 68, 81] },
+  { id: "autumn", name: "단풍 서가", center: 51.5, width: 24, exterior: 28, tint: "#fff3e8", levels: [15.5, 27, 37, 47, 56.5, 65, 73.5, 83] },
+  { id: "winter", name: "눈꽃 마을", center: 51.5, width: 21, exterior: 29, tint: "#eeefff", levels: [7, 17, 28, 38, 49, 58, 68, 82] },
+  { id: "modern", name: "시티 갤러리", center: 49.6, width: 26, exterior: 31, tint: "#f2f6f9", levels: [15, 27, 37, 46, 54, 62, 71, 82] },
+  { id: "candy", name: "딸기 봉봉", center: 49.5, width: 22.5, exterior: 26, tint: "#fff0f5", levels: [10, 24, 34, 44, 53, 62, 71, 84] },
+  { id: "hanok", name: "한옥 사랑채", center: 50, width: 25, exterior: 31, tint: "#fff8ed", levels: [17, 29, 39, 47, 55, 63, 71, 83] },
+  { id: "garden", name: "초록 온실", center: 51, width: 25, exterior: 32, tint: "#eff7e9", levels: [12, 24, 34, 43, 52, 61, 69, 82] },
+  { id: "night", name: "별밤 아케이드", center: 50, width: 23, exterior: 26, tint: "#f5eeff", levels: [10, 22, 32, 41, 49, 57, 65, 77] },
+  { id: "maker", name: "코발트 공방", center: 50, width: 23, exterior: 28, tint: "#fff6eb", levels: [15, 27, 36, 45, 54, 62, 70, 82] },
 ];
+
+// 세로 그림의 건물 중심, 장식 포함 너비, 각 층의 중심 높이 (%).
+const portrait = { center: 35.7, exterior: 55, levels: [20.5, 30, 38.5, 47, 55.5, 64, 73, 84] };
+export const mobileTowers: Record<string, typeof portrait> = {
+  spring: { ...portrait, exterior: 51 },
+  summer: portrait,
+  autumn: portrait,
+  winter: { ...portrait, exterior: 56 },
+  modern: portrait,
+  candy: portrait,
+  hanok: portrait,
+  garden: { center: 35.5, exterior: 55, levels: [17.5, 27.5, 36.5, 45, 54, 62.5, 71.5, 82.5] },
+  night: { center: 36, exterior: 55, levels: [18.5, 28, 36.5, 45, 54, 62.5, 71, 83] },
+  maker: { center: 35.5, exterior: 54, levels: [17, 28, 36.5, 45, 54, 62.5, 71, 82.5] },
+};
 
 export function getTowerTheme(id?: string) {
   return themes.find(theme => theme.id === id) ?? themes[0];

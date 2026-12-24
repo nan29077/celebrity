@@ -16,24 +16,24 @@
 .password button { position: absolute; bottom: 0; right: 0; height: 46px; width: 46px; display: grid; place-items: center; color: #887c83; }
 .link { margin-top: 18px; text-align: center; color: #776d76; font-size: 14px; }
 .link a { padding: 12px 5px; font-weight: 690; color: #dc275b; }
-.demo { border-top: 1px solid #ede6ec; margin-top: 24px; padding-top: 22px; }
-.demo h2 { font-size: 16px; display: flex; align-items: center; gap: 9px; font-weight: 730; margin-bottom: 13px; }
+.demo { border-bottom: 1px solid #ede6ec; margin-bottom: 18px; padding-bottom: 16px; }
+.demo h2 { font-size: 15px; display: flex; align-items: center; gap: 9px; font-weight: 730; margin-bottom: 10px; }
 .demo h2 span { color: #cb2350; background: #fff0f4; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
-.demo form, .tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 9px; }
+.demo form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .demo button, .tabs button { display: flex; align-items: center; gap: 8px; border: 1px solid #e8e1e7; background: #fdfbfc; color: #433344; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 625; }
-.demo button:last-child { grid-column: 1/-1; }
-.demo button svg:first-child { color: #ec3766; }
-.demo button svg:last-child { color: #948994; margin-left: auto; }
+.demo button { flex-direction: column; justify-content: center; gap: 6px; padding: 10px 2px; font-size: 13px; }
+.demo button svg { color: #ec3766; }
+.demo [role=alert] { margin-bottom: 8px; color: #b51c43; font-size: 13px; }
 .demo button:hover, .tabs button:is(:hover,[aria-pressed=true]) { border-color: #ef3865; color: #d82356; background: #fff2f5; }
-.tabs { gap: 6px; margin: 7px 0; }
+.tabs { display: grid; grid-template-columns: repeat(2,1fr); gap: 6px; margin: 7px 0; }
 .tabs button { justify-content: center; padding: 10px 0; min-height: 44px; border-radius: 99px; }
 .form fieldset p { color: #776875; font-size: 13px; }
 @media(max-width:500px) {
   .backdrop { padding: 16px 12px max(16px,env(safe-area-inset-bottom)); }
   .card { padding: 26px 20px; border-radius: 22px; }
   .card h1 { font-size: 22px; line-height: 1.35; }
-  .demo button { gap: 6px; padding: 12px 8px; font-size: 13px; }
-  .demo button svg:last-child { display: none; }
+  .demo form { gap: 5px; }
+  .demo button { font-size: 12px; }
 }
 @media (max-width: 1023px), (pointer: coarse) {
   .form input:not([type=hidden]), .form select { font-size: 16px; }

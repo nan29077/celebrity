@@ -37,19 +37,51 @@ function checkCard(response, origin, path = "") {
 
 const direct = await request("/", local);
 assert.equal(direct.status, 200);
-const defaultUrl = direct.body.toString().match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+const home = direct.body.toString();
+assert.doesNotMatch(home, /영상 제작 부업, (크레비오|셀러브리티)에서 시작하세요/);
+// 과거에 장기 캐시된 개발용 page.js가 새 스타일과 섞이지 않는지 확인한다.
+const pageScript = home.match(/<script [^>]*src="(\/_next\/static\/chunks\/app\/page\.js\?[^"]+)"/)?.[1];
+assert.ok(pageScript, "미리보기 메인 스크립트 주소에 버전 누락");
+const script = await request(pageScript.replaceAll("&amp;", "&"), local);
+assert.equal(script.status, 200);
+assert.match(script.headers["cache-control"] ?? "", /no-store/);
+const mobileArt = home.match(/<source [^>]*srcSet="(\/building\/[a-z]+\/mobile\.webp)"/i)?.[1];
+assert.ok(mobileArt, "모바일 빌딩 그림 누락");
+assert.equal((await request(mobileArt, local)).headers["content-type"], "image/webp");
+const section = home.match(/<nav [^>]*aria-label="서비스 정보"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+assert.ok(section);
+assert.equal(section.match(/<(?:button|a)\b/g)?.length, 4);
+for (const label of ["이용약관", "개인정보처리방침", "사업자 정보", "서비스 소개서"]) assert.ok(section.includes(label));
+assert.doesNotMatch(section, /video-request/);
+const defaultUrl = home.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
 assert.ok(defaultUrl);
 checkCard(direct, defaultUrl);
 checkCard(await request("/", tunnel, { "x-forwarded-proto": "https" }), "https://" + tunnel);
-const login = await request("/login?ref=test", local, { "x-forwarded-host": tunnel });
-checkCard(login, "https://" + tunnel, "/login");
-assert.doesNotMatch(login.body.toString(), /계정별 테스트 로그인/);
+const localLogin = await request("/login", local);
+const tunnelLogin = await request("/login?ref=test", tunnel, { "x-forwarded-proto": "https", "cf-ray": "test" });
+const forwarded = await request("/login", local, { "x-forwarded-host": tunnel });
+checkCard(tunnelLogin, "https://" + tunnel, "/login");
+checkCard(forwarded, "https://" + tunnel, "/login");
+for (const response of [localLogin, tunnelLogin, forwarded]) {
+  assert.equal(response.status, 200);
+  const html = response.body.toString();
+  const form = html.match(/<form\b[^>]*>[\s\S]*?<\/form>/g)?.find(item => item.includes('name="account"'));
+  if (process.env.CELEBRITY_DEMO_LOGIN === "0") {
+    assert.equal(form, undefined);
+    continue;
+  }
+  assert.ok(form, "테스트 로그인 버튼 누락");
+  assert.doesNotMatch(form, /<input(?![^>]*type="hidden")/);
+  for (const role of ["creator", "buyer", "admin"]) assert.ok(form.includes(`value="${role}"`));
+}
 const proxied = await request("/login", local, { "cf-ray": "test" });
 assert.equal(proxied.status, 200);
 assert.doesNotMatch(proxied.body.toString(), /계정별 테스트 로그인/);
+const unknown = await request("/login", tunnel + ".example.org");
+assert.doesNotMatch(unknown.body.toString(), /계정별 테스트 로그인/);
 checkCard(await request("/", tunnel + ".example.org"), defaultUrl);
 const image = await request("/crevio-share.jpg", tunnel);
 assert.equal(image.status, 200);
 assert.equal(image.headers["content-type"], "image/jpeg");
 assert.deepEqual(image.body, await readFile(new URL("../public/crevio-share.jpg", import.meta.url)));
-console.log("로컬·터널 공유 태그, 공유 이미지, 외부 테스트 로그인 차단 확인 완료");
+console.log("미리보기 캐시, 모바일 빌딩, 하단 4개 링크, 공유 카드와 테스트 로그인 허용 범위 확인 완료");

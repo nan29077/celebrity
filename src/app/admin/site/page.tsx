@@ -2,7 +2,7 @@ import { ThemePicker } from "./theme-picker";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { floors } from "@/app/tower-data";
 import { requireAdmin } from "@/lib/auth";
-import { bannerTitle } from "@/lib/site-content";
+import { siteBanners } from "@/lib/site-content";
 import { getDb } from "@/lib/db";
 import { PageHeader, LinkButton, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
@@ -39,7 +39,7 @@ export default async function SiteManagementPage() {
   await requireAdmin();
   const db = getDb();
   const s = db.settings;
-  const banners      = s.site_banners ?? [];
+  const banners      = siteBanners(s);
   const howtoBlocks  = s.site_howto_blocks ?? [];
   const revenueStats = s.site_revenue_stats ?? [];
 
@@ -121,7 +121,7 @@ export default async function SiteManagementPage() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-gray-900 truncate">
-                    {bannerTitle(b)}
+                    {b.title}
                   </div>
                   <div className="text-xs text-gray-500 truncate">{b.subtitle}</div>
                   <div className="text-xs text-gray-500">CTA: {b.cta_label} → {b.cta_href}</div>

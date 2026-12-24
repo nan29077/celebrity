@@ -1,13 +1,8 @@
-import { BRAND_NAME } from "./brand";
 import type { AppSettings, SiteBanner } from "./schema";
 
 export const BRAND_GRADIENT = "linear-gradient(135deg, #d8453b 0%, #c81d55 100%)";
 
-/** 이름을 바꾸기 전에 저장된 기본 배너의 옛 서비스명을 새 이름으로 보여 준다. */
-export function bannerTitle(b: SiteBanner): string {
-  return b.id === "banner-1" ? b.title.replace("셀러브리티", BRAND_NAME) : b.title;
-}
-
+/** 기존 DB에 남은 초기 홍보 배너만 빼고 관리자가 등록한 배너는 유지한다. */
 export function siteBanners(settings: AppSettings): SiteBanner[] {
-  return (settings.site_banners ?? []).filter((b) => b.is_active).map((b) => ({ ...b, title: bannerTitle(b) }));
+  return (settings.site_banners ?? []).filter((b) => b.id !== "banner-1");
 }

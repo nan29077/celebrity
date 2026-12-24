@@ -1,6 +1,10 @@
+const development = process.env.NODE_ENV === "development";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // 이전 미리보기에서 1년 캐시된 page.js 등과 다른 주소로 개발 파일을 요청한다.
+  ...(development && { deploymentId: "crevio-preview" }),
   // 개발 중에도 모바일 하단 탭과 테마 선택 버튼을 가리지 않는다.
   devIndicators: false,
   allowedDevOrigins: ["localhost", "127.0.0.1", "[::1]", "*.trycloudflare.com"],
@@ -18,6 +22,8 @@ const nextConfig = {
 
   experimental: {
     cpus: 3,
+    // Windows 미리보기에서 상품 상세와 조회 API마다 별도 콘솔이 뜨지 않게 한다.
+    workerThreads: process.platform === "win32" && development,
     serverActions: {
       bodySizeLimit: "10mb",
     },
@@ -58,7 +64,7 @@ const nextConfig = {
       },
       {
         source: "/_next/static/(.*)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        headers: [{ key: "Cache-Control", value: development ? "no-store" : "public, max-age=31536000, immutable" }],
       },
     ];
   },

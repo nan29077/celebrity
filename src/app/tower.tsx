@@ -7,7 +7,7 @@ import { BRAND_EN, BRAND_NAME } from "@/lib/brand";
 import { PublicHeader } from "@/components/layout/public-header";
 import type { AppSettings, ShortsMarketFooterSettings } from "@/lib/schema";
 import { HomeLinks } from "./home-links";
-import { floors, getTowerTheme } from "./tower-data";
+import { floors, getTowerTheme, mobileTowers } from "./tower-data";
 import s from "./tower.module.css";
 
 function Sparkles() {
@@ -27,6 +27,7 @@ export function Tower({ home, announcement, config, business, children }: {
   const [level, setLevel] = useState(7);
   const dialog = useRef<HTMLDialogElement>(null);
   const theme = getTowerTheme(config?.theme);
+  const mobile = mobileTowers[theme.id] ?? mobileTowers.spring;
   const floor = floors[level];
   const info = config?.introductions[floor.image] ?? floor;
   const artwork = "/building/" + theme.id + "/";
@@ -45,7 +46,11 @@ export function Tower({ home, announcement, config, business, children }: {
       {announcement && <p className={s.announcement}>{announcement}</p>}
       <main>
         <section className={s.hero} aria-label={BRAND_NAME + " 빌딩"}
-          style={{ "--center": theme.center + "%", "--facade": theme.width } as CSSProperties}>
+          style={{
+            "--wide-center": theme.center + "%", "--facade": theme.width, "--exterior": theme.exterior,
+            "--portrait-center": mobile.center + "%", "--portrait-width": mobile.exterior,
+            "--wide": `url(${artwork}wide.webp)`, "--portrait": `url(${artwork}mobile.webp)`,
+          } as CSSProperties}>
           <div className={s.intro}>
             <p className={s.kicker}>{BRAND_EN} TOWER</p>
             <h1>콘텐츠가<Sparkles /><br /><em>수익</em>이 되는 곳</h1>
@@ -56,10 +61,14 @@ export function Tower({ home, announcement, config, business, children }: {
             </div>
           </div>
           <div className={s.scene}>
-            <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 " + BRAND_NAME + " 빌딩"} />
+            <picture>
+              <source media="(max-aspect-ratio: 4/5)" srcSet={artwork + "mobile.webp"} />
+              <img className={s.landscape} src={artwork + "wide.webp"} alt={theme.name + " 테마의 " + BRAND_NAME + " 빌딩"} />
+            </picture>
             <div role="group" aria-label="층별 서비스 소개">
               {floors.map((f, i) => (
-                <button key={f.image} className={s.floor} style={{ top: theme.levels[i] + "%" }}
+                <button key={f.image} className={s.floor}
+                  style={{ "--level": theme.levels[i] + "%", "--portrait-level": mobile.levels[i] + "%" } as CSSProperties}
                   onClick={() => showFloor(i)} aria-haspopup="dialog">
                   <span className={s.room} />
                   <span className={s.line} />

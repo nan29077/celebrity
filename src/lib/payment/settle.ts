@@ -34,7 +34,7 @@ function completePayment(db: Database, payment: Payment, approval: Approval): Se
   return "paid";
 }
 
-/** 일반 결제창에서 전용 충전 건이나 예전 구매자 모의 결제를 승인하지 않는다. */
+/** 일반 결제창에서 전용 충전 건이나 예전 구매자 테스트 결제를 승인하지 않는다. */
 export function settlePayment(paymentId: string, approval: Approval): SettleResult {
   return tx((db) => {
     const payment = db.payments.find((p) => p.id === paymentId);

@@ -2,33 +2,48 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100svh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   overflow-wrap: anywhere;
   color: var(--ink);
   background: white;
   letter-spacing: -.028em;
   word-break: keep-all;
 }
-.site main { display: grid; grid-template-rows: 1fr; flex: 1 0 auto; }
+.site > header, .site > nav { flex: none; }
+.site main { display: grid; grid-template-rows: minmax(0,1fr); flex: 1; min-height: 0; }
 .site button, .site a { touch-action: manipulation; transition: color .18s, background .18s, transform .18s, box-shadow .18s; }
 .announcement { text-align: center; padding: 10px; background: #fff0f5; color: #97274c; font-weight: 600; }
 .hero {
-  --height: clamp(492px,34vw,650px);
-  /* 가장 왼쪽에 중심이 있는 테마(49.5%)도 화면 양끝까지 원본 그림으로 채운다. */
-  --art: clamp(118vw,calc(300dvh - 240px),145vw);
   --axis: 57%;
-  --span: calc(var(--art) * var(--facade) / 100);
+  /* 가로 그림은 3:1. 화면에 표시된 그림 크기를 기준으로 방과 메뉴를 맞춘다. */
+  --center: var(--wide-center);
+  --landscape: var(--wide);
+  --ratio: 3;
+  --art-height: 100cqh;
+  --span: calc(var(--art-height) * .03 * var(--facade));
   --tower-left: calc(var(--axis) - var(--span) / 2);
   --sign-width: clamp(162px,14.5vw,245px);
   position: relative; isolation: isolate;
-  min-height: var(--height); display: grid; grid-template-columns: var(--tower-left) 1fr; align-items: center;
+  container-type: size;
   overflow: hidden; background: var(--tint);
 }
-.scene { position: absolute; inset: 0; z-index: -1; }
-.landscape { position: absolute; height: 100%; width: var(--art); max-width: none; left: var(--axis); transform: translateX(calc(-1 * var(--center))); user-select: none; pointer-events: none; }
+.scene { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); height: var(--art-height); z-index: -1; }
+.landscape { position: absolute; height: 100%; width: auto; max-width: none; left: var(--axis); transform: translateX(calc(-1 * var(--center))); user-select: none; pointer-events: none; }
+/* 가로로 긴 화면에서는 건물을 늘리지 않고 그림 양끝의 풍경만 이어 붙인다. */
+@container (min-aspect-ratio: 2/1) or (max-aspect-ratio: 1/1) {
+  .scene::before, .scene::after {
+    content: ""; position: absolute; left: var(--axis); height: 100%; aspect-ratio: var(--ratio);
+    background: var(--landscape) center / cover; pointer-events: none; z-index: -1;
+    transform: translateX(calc(-100% - var(--center))) scaleX(-1);
+  }
+  .scene::after { transform: translateX(calc(100% - var(--center))) scaleX(-1); }
+}
 /* 층별 버튼과 같은 건물 경계를 기준으로 왼쪽 공간에 문구를 가운데 정렬한다. */
-.intro { justify-self: center; max-width: calc(100% - 8vw); padding-bottom: 20px; }
+.intro {
+  position: absolute; top: 50%; left: calc(var(--tower-left) / 2); transform: translate(-50%, -50%);
+  width: max-content; max-width: calc(var(--tower-left) - 6vw); padding-bottom: 20px;
+}
 .kicker { color: var(--rose); font-weight: 790; display: flex; align-items: center; }
 .kicker::before { content: ""; width: 1.55em; height: 2px; background: currentColor; }
 .intro .kicker {
@@ -62,6 +77,7 @@
 .primary:hover, .tour:hover { transform: translateY(-3px); box-shadow: 0 8px 20px #94244626; }
 .floor {
   display: flex; position: absolute; align-items: center;
+  top: var(--level);
   left: var(--tower-left);
   right: calc((100% - var(--axis) - var(--span) / 2 - var(--sign-width)) / 2);
   transform: translateY(-50%); height: min(7.4%,3.7vw); text-align: left;
@@ -92,16 +108,14 @@
 }
 .legalLinks :is(a,button):hover { text-decoration: underline; }
 .legalLinks :is(a,button):focus-visible { outline-color: white; outline-offset: -1px; }
-.legalLinks > div { display: flex; align-items: center; gap: inherit; }
 .legalLinks span[aria-hidden] { opacity: .7; font-weight: 400; }
 /* 빌딩 아래에 배너나 통계가 있으면 링크가 내용을 가리지 않도록 별도 줄을 둔다. */
 .site main:has(.hero + *) + .legalLinks {
   position: static; margin-top: 0; padding-block: 8px max(8px,env(safe-area-inset-bottom));
   background: #271e2b;
 }
-.brochure { gap: 6px; white-space: nowrap; }
-@media (min-width: 641px) {
-  .legalLinks > div:last-child > span { display: none; }
+.brochure { gap: 5px; white-space: nowrap; }
+@media (min-width: 981px) and (aspect-ratio > 13/10) {
   .legalLinks .brochure {
     border: 1px solid #ffffffa6; border-radius: 50px; padding-inline: 1.1em;
     background: #271e2b59; font-weight: 700;
@@ -137,44 +151,109 @@
   .floor { height: 7.35%; }
   .sign { padding-inline: 1em .75em; }
 }
-@media (max-width: 980px), (max-width: 1100px) and (max-aspect-ratio: 1/1) {
-  .hero { --height: 465px; --axis: 37%; }
-  /* 모바일에서는 원본 비율로 높이만 맞춘다. 여분은 좌우에서 잘라내고 층의 높이는 그대로 유지한다. */
-  .landscape { width: auto; height: 100%; }
+@container (max-aspect-ratio: 8/5) {
+  .intro { max-width: calc(var(--tower-left) - 4vw); }
+  .intro h1 { font-size: min(4.2vw, 76px); }
+  .sub { padding-inline: .6em; font-size: clamp(12px, 1.12vw, 20px); }
+  .actions > * { gap: 6px; padding-inline: .7em; font-size: clamp(13px, 1.12vw, 20px); }
+  .floor { --sign-width: clamp(140px, 13.5vw, 228px); }
+  .sign { font-size: clamp(13px, 1.06vw, 18px); }
+}
+@media (max-width: 980px), (max-aspect-ratio: 13/10) {
+  /* 그림 바깥 장식까지 왼쪽 칸에 넣고 오른쪽에는 터치할 공간을 따로 둔다. */
+  .hero {
+    --edge: clamp(6px, 2vw, 22px);
+    --menu: clamp(110px, 31.5vw, 188px);
+    --free: calc(100cqw - var(--menu) - var(--edge) * 2);
+    --axis: calc((100cqw - var(--menu) - var(--edge)) / 2);
+    --art-height: min(100cqh, var(--free) / (.03 * var(--exterior)));
+  }
   .intro { display: none; }
-  .floor { left: 0; right: 4%; height: min(7.9%, 54px); }
-  .room { width: 66%; flex-shrink: 1; }
-  .line { min-width: 10px; }
-  .sign { flex-shrink: 0; width: clamp(125px,32.5vw,176px); font-size: clamp(12px,3vw,15px); padding: 0 .6em 0 .86em; }
-  .sign b { margin-right: .5em; width: 1.8em; }
-  .sign svg { width: 1em; }
-  .line::before { width: 9px; height: 9px; border-width: 2px; }
-  .legalLinks { gap: clamp(5px,1.4vw,12px); font-size: clamp(11px,3.25vw,15px); padding-top: 25px; }
+  .floor { height: 7.85%; right: var(--edge); justify-content: space-between; }
+  .line, .sign svg { display: none; }
+  .floor .sign {
+    gap: .42em; width: var(--menu); height: min(88%, 50px); padding: 0 .43em; border-radius: .82em;
+    font-size: clamp(11px,min(3.25vw + 1px, 4.5cqh),16px); font-weight: 720;
+    background: #fffaf8f5; box-shadow: 0 3px 12px #40122d29, inset 0 0 0 1px #ffffffc9;
+  }
+  .sign b {
+    display: grid; place-items: center; width: 2em; height: min(80%, 2em);
+    border: 0; border-radius: .55em; margin: 0; font-size: .95em; background: #ffe1e6; color: #ad1746;
+  }
+  .floor:is(:hover,:focus-visible) .sign b { background: #ffffff30; }
+  .legalLinks {
+    gap: clamp(6px,3vw,30px); padding: 22px 0 env(safe-area-inset-bottom);
+    font-size: clamp(11.5px,3.5vw,15px); font-weight: 650;
+    background: linear-gradient(transparent, #140d20ac 52%, #140d20d1);
+    text-shadow: 0 1px 3px #160e22;
+  }
+  .legalLinks :is(a,button) { min-height: min(44px, 10dvh - 3px); white-space: nowrap; letter-spacing: -.04em; }
+  .legalLinks span[aria-hidden], .legalLinks .downloadText, .brochure svg { display: none; }
   .info { padding: 24px 22px 14px; }
   .info .kicker { justify-content: start; }
   .info h2 { font-size: 22px; }
   .info h2 + p { font-size: 15px; }
 }
+@media (4/5 < aspect-ratio <= 13/10) {
+  .hero::before {
+    content: ""; position: absolute; z-index: -2; inset: -24px;
+    background: var(--landscape) center / 100% 100%; filter: blur(24px);
+  }
+  .scene { mask-image: linear-gradient(transparent, black 3%, black 97%, transparent); }
+}
+/* picture 요소의 세로 그림 선택 조건과 동일하다. */
+@media (max-aspect-ratio: 4/5) {
+  .hero {
+    --landscape: var(--portrait);
+    --ratio: 2 / 3;
+    --center: var(--portrait-center);
+    --art-height: min(105cqh, var(--free) * 150 / var(--portrait-width));
+    --span: calc(var(--art-height) * var(--portrait-width) / 150);
+    background: #271e2b;
+  }
+  .scene { top: min(50%, var(--art-height) / 2); }
+  /* 긴 기기에서만 그림 하단의 보도를 같은 가로 위치로 이어서 링크 아래까지 채운다. */
+  .scene picture::after {
+    content: ""; position: absolute; pointer-events: none;
+    top: calc(100% - 1px); left: var(--axis);
+    width: calc(var(--art-height) * 2 / 3); height: max(0px, 100cqh - var(--art-height) + 1px);
+    transform: translateX(calc(-1 * var(--center))) scaleY(-1);
+    background: var(--portrait) center bottom / 100% 1400%;
+  }
+  .floor { top: var(--portrait-level); }
+  .floor .sign { height: min(76%, 54px); }
+}
 @media (max-width: 760px) {
-  .hero { --axis: 35%; }
-  .floor { right: 2%; }
   .site .policy { margin: auto 0 0; max-width: none; max-height: 86dvh; border-radius: 24px 24px 0 0; }
   .articles section h2 { font-size: 17px; }
   .company > div { grid-template-columns: 6.5em 1fr; font-size: 14px; }
 }
 @media (max-width: 640px) {
-  .hero { --height: 460px; }
-  /* 첫 줄만 그림 위에 놓아 낮은 화면에서도 1층을 누를 수 있게 한다. */
-  .legalLinks {
-    position: relative; flex-direction: column; gap: 0; margin-top: -64px;
-    padding-block: 20px env(safe-area-inset-bottom); font-size: clamp(13px,3.5vw,15px);
-    background: linear-gradient(transparent, #271e2bbf 38px, #271e2b 64px);
-  }
-  .legalLinks > span { display: none; }
-  .legalLinks > div { gap: clamp(8px,3vw,16px); }
+  .legalLinks { justify-content: space-evenly; gap: 0; }
 }
 @media (max-width: 370px) {
-  .hero { --axis: 31%; }
   .info { padding-inline: 17px; }
   .info .primary { padding-inline: 12px; font-size: 14px; }
+}
+@container (max-height: 540px) {
+  .intro { padding-bottom: 0; }
+  .intro h1 { font-size: min(4.8vw, 10cqh); }
+  .intro .kicker { font-size: 11px; }
+  .sub, .actions > * { font-size: 14px; }
+  .actions { margin-top: 14px; }
+  .actions > * { height: 42px; }
+  .sign { font-size: clamp(12px, 3.8cqh, 15px); line-height: 1; }
+}
+@container (max-height: 360px) {
+  .intro .kicker, .sub { display: none; }
+  .sign { font-size: clamp(11px, 4cqh, 13px); }
+  .sign svg { width: 1em; height: 1em; }
+  .line::before { width: 8px; height: 8px; border-width: 2px; }
+}
+@media (max-height: 540px) and (min-width: 981px) {
+  .legalLinks {
+    position: static; margin: 0; padding: 0 0 env(safe-area-inset-bottom);
+    background: #271e2b; font-size: clamp(11px, 2.05vw, 14px);
+  }
+  .legalLinks :is(a,button) { min-height: clamp(32px, 10dvh, 44px); }
 }

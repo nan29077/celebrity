@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { Fragment, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
@@ -69,26 +68,20 @@ export function HomeLinks({ business }: { business: ShortsMarketFooterSettings }
   return (
     <>
       <nav className={s.legalLinks} aria-label="서비스 정보">
-        <div>
-          {labels.map((label, index) => (
-            <Fragment key={label}>
-              {index > 0 && <span aria-hidden="true">/</span>}
-              <button type="button" aria-haspopup="dialog" onClick={event => {
-                trigger.current = event.currentTarget;
-                setPanel(label);
-              }}>{label}</button>
-            </Fragment>
-          ))}
-        </div>
-        <span aria-hidden="true">/</span>
-        <div>
-          <Link href="/video-request">맞춤 영상 의뢰</Link>
-          <span aria-hidden="true">/</span>
-          <a className={s.brochure} href="/crevio-service-brochure.pdf" download="크레비오-서비스-소개서.pdf" type="application/pdf">
-            <Download aria-hidden="true" size="1.12em" />
-            서비스 소개서 다운로드<span className="sr-only"> (PDF)</span>
-          </a>
-        </div>
+        {labels.map((label, index) => (
+          <Fragment key={label}>
+            {index > 0 && <span aria-hidden="true">/</span>}
+            <button type="button" aria-haspopup="dialog" onClick={event => {
+              trigger.current = event.currentTarget;
+              setPanel(label);
+            }}>{label}</button>
+          </Fragment>
+        ))}
+        <a className={s.brochure} href="/crevio-service-brochure.pdf" download="크레비오-서비스-소개서.pdf"
+          type="application/pdf" aria-label="서비스 소개서 다운로드 (PDF)">
+          <Download aria-hidden="true" size="1.12em" />
+          서비스 소개서<span className={s.downloadText}>다운로드</span>
+        </a>
       </nav>
       {panel && (
         <Dialog label={panel} onClose={close} className={s.policy}>

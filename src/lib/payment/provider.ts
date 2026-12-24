@@ -24,7 +24,7 @@ export function paymentMode(): PaymentMode {
   return mockAllowed() ? "mock" : "manual";
 }
 
-/** 구매자의 모의 충전은 운영 서버의 테스트 결제 허용 설정과 무관하게 개발 서버에서만 제공한다. */
+/** 구매자 테스트 충전은 운영 서버의 결제 설정과 무관하게 개발 서버에서만 제공한다. */
 export function pointChargePreview(): boolean {
   return process.env.NODE_ENV === "development" && paymentMode() === "mock";
 }

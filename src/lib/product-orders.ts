@@ -153,7 +153,7 @@ function refundLiveOrder(db: Database, order: ProductOrder, actorId: string) {
     card.updated_at = now();
     addGiftCardTx(db, { ...entry, type: "refund", amount, balance_after: card.balance });
     if (card.purchase_payment_id === payment.id) {
-      // 주문과 함께 구매한 모의 상품권은 구매까지 취소한다.
+      // 주문과 함께 구매한 상품권은 구매까지 취소한다.
       card.status = "void";
       card.balance = 0;
       addGiftCardTx(db, { ...entry, type: "void", amount: -amount, balance_after: 0 });

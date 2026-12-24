@@ -134,7 +134,7 @@ function companyAccount(user: Profile, settings: ServicePaymentSettings): UserVi
 
 async function ensureVirtualAccount(user: Profile, settings: ServicePaymentSettings): Promise<UserVirtualAccount | null> {
   const provider = getVirtualAccountProvider();
-  // 모의 가상계좌는 실제로 없는 번호다. 운영에서는 관리자가 등록한 회사 계좌로 안내한다.
+  // 테스트 가상계좌는 실제로 없는 번호다. 운영에서는 관리자가 등록한 회사 계좌로 안내한다.
   if (provider.name === "mock" && !mockAllowed()) return companyAccount(user, settings);
   const existing = activeVirtualAccount(snapshot(), user.id, provider.name);
   if (existing) return existing;

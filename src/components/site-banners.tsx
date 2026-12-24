@@ -5,7 +5,7 @@ import type { AppSettings } from "@/lib/schema";
 
 /** 최고관리자가 사이트 관리에서 켠 배너와 공개하기로 한 통계 */
 export function SiteBanners({ settings }: { settings: AppSettings }) {
-  const banners = siteBanners(settings);
+  const banners = siteBanners(settings).filter((b) => b.is_active);
   const stats = settings.site_stats_public ? (settings.site_revenue_stats ?? []).filter((s) => s.value.trim()) : [];
   if (!banners.length && !stats.length) return null;
   return (

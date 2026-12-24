@@ -10,7 +10,7 @@ import { getGiftCardProvider, type IssuedGiftCard } from "./gift-card-provider";
 import { getPointChargeOptions } from "./point-charge";
 import { getVirtualAccountProvider } from "./virtual-account-provider";
 
-// 구매자 충전과 라이브 주문에서 같은 모의 발급·사용 절차를 거친다.
+// 구매자 충전과 라이브 주문에서 같은 발급·사용 절차를 거친다.
 // 비동기 공급자 호출은 쓰기 잠금 밖에서, 잔액과 주문 반영은 동일한 tx 안에서 한다.
 export async function requestBuyerDeposit(db: Database, user: Profile, amount: number) {
   const provider = getVirtualAccountProvider();

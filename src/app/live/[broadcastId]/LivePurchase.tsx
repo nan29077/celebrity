@@ -64,11 +64,11 @@ function PaymentOptions({ options, method, onSelect, total }: {
             </Select>
           </div>
           <div role="group" aria-label="상품권 결제 방법" className="grid grid-cols-2 gap-2">
-            <Button type="button" aria-pressed={method === "buy"} variant={method === "buy" ? "secondary" : "outline"} onClick={() => onSelect("buy")}>모의 구매</Button>
+            <Button type="button" aria-pressed={method === "buy"} variant={method === "buy" ? "secondary" : "outline"} onClick={() => onSelect("buy")}>상품권 구매</Button>
             <Button type="button" aria-pressed={method === "pin"} variant={method === "pin" ? "secondary" : "outline"} onClick={() => onSelect("pin")}>보유 PIN</Button>
           </div>
           {method === "buy" ? (
-            <p className="break-keep text-sm leading-relaxed text-gray-600">실제 결제 없이 {won(total)} 상당의 상품권을 모의 구매해 주문에 바로 사용합니다.</p>
+            <p className="break-keep text-sm leading-relaxed text-gray-600">{won(total)} 상품권을 구매해 주문에 바로 사용합니다. 실제 금액은 청구되지 않습니다.</p>
           ) : (
             <div>
               <Label htmlFor="gift-pin" required>테스트 상품권 PIN</Label>
@@ -94,7 +94,7 @@ export interface PurchaseSource {
   closed?: string;
 }
 
-/** 방송과 쇼츠의 상품 구매. 포인트 또는 현재 사용 가능한 모의 결제 수단을 사용한다. */
+/** 방송과 쇼츠에서 포인트 또는 사용 가능한 결제 수단으로 상품을 구매한다. */
 export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   source: PurchaseSource;
   product: Product;
@@ -205,7 +205,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
           {method === "points" && buyer.points < total
             ? <Link href="/buyer/points" className={button}>포인트 충전하기</Link>
             : <SubmitButton className="w-full" size="lg">
-                {method === "bank" ? "가상계좌 발급하기" : method === "buy" ? "상품권 모의 구매 후 결제" : method === "pin" ? "보유 상품권으로 결제" : "구매하기"}
+                {method === "bank" ? "가상계좌 발급하기" : method === "buy" ? "상품권 구매 후 결제" : method === "pin" ? "보유 상품권으로 결제" : "구매하기"}
               </SubmitButton>}
         </fieldset>
       </form>
