@@ -1,4 +1,5 @@
 import { genId } from "./crypto";
+import { marketQuote, type MarketQuote } from "./market-checkout";
 import { percentOf } from "./money";
 import { addBuyerPointTx, addPointTx, addWalletTx, audit, ensureBuyerWallet, ensurePointWallet, ensureWallet, notify } from "./services";
 import { displayName, type Database, type Profile, type ShortsMarketItem, type ShortsMarketPaymentSource, type Video } from "./schema";
@@ -37,17 +38,20 @@ export const shortsOnSale = (db: Database, item: ShortsMarketItem | undefined): 
 export const videoOnSale = (db: Database, video: Video | undefined): video is Video =>
   video?.status === "available" && !video.paused && sellerOpen(db, video.creator_id);
 
-/** 역할별 지갑에서 결제한다. 구매자는 할인 잔액을 먼저 쓰고 나머지를 포인트로 낸다. 실패하면 이유를 돌려준다. */
-function pay(db: Database, user: Profile, price: number, title: string, relatedId: string):
+/** 구매자가 확인한 금액과 결제 직전의 판매가·잔액을 대조한 뒤 역할별 지갑에서 차감한다. */
+function pay(db: Database, user: Profile, price: number, title: string, relatedId: string, confirmed: MarketQuote | null):
   { paid_from: ShortsMarketPaymentSource; discount_used: number } | string {
   const memo = `영상 구매: ${title}`;
   if (user.role === "buyer") {
     const wallet = ensureBuyerWallet(db, user.id);
-    const discount = Math.min(Math.max(0, wallet.discount_balance), price);
-    const rest = price - discount;
-    if (wallet.point_balance < rest) return `포인트가 부족합니다. (보유 ${won(wallet.point_balance)}P / 필요 ${won(rest)}P)`;
+    const { discount, points, remaining } = marketQuote(price, wallet, !!confirmed?.discount);
+    if (!confirmed || confirmed.price !== price || confirmed.discount !== discount ||
+        confirmed.points !== points || confirmed.remaining !== remaining) {
+      return "판매가나 잔액이 변경되었습니다. 금액을 다시 확인해 주세요.";
+    }
+    if (remaining < 0) return `포인트가 부족합니다. (보유 ${won(wallet.point_balance)}P / 필요 ${won(points)}P)`;
     wallet.discount_balance -= discount;
-    addBuyerPointTx(db, { buyerId: user.id, type: "spend", amount: -rest, memo: discount ? `${memo} (할인 ${won(discount)}원 적용)` : memo });
+    addBuyerPointTx(db, { buyerId: user.id, type: "spend", amount: -points, memo: discount ? `${memo} (할인 ${won(discount)}원 적용)` : memo });
     return { paid_from: "buyer_point", discount_used: discount };
   }
   if (user.role === "admin") {
@@ -75,7 +79,7 @@ function payCreator(db: Database, creatorId: string, price: number, title: strin
   return { platform_fee: fee, creator_payout: price - fee };
 }
 
-export function buyShorts(db: Database, user: Profile, itemId: string): PurchaseResult {
+export function buyShorts(db: Database, user: Profile, itemId: string, confirmed: MarketQuote | null = null): PurchaseResult {
   const item = db.shorts_market_items?.find((i) => i.id === itemId);
   if (!shortsOnSale(db, item)) return { ok: false, message: "존재하지 않거나 구매할 수 없는 영상입니다." };
   if (item.creator_id === user.id) return { ok: false, message: "본인이 등록한 영상은 구매할 수 없습니다." };
@@ -83,7 +87,7 @@ export function buyShorts(db: Database, user: Profile, itemId: string): Purchase
   const already = db.shorts_market_purchases.find((p) => p.item_id === itemId && p.buyer_id === user.id && p.status === "completed");
   if (already) return { ok: true, id: already.id };
   if (!shortsReady(item)) return { ok: false, message: "원본 파일을 준비 중인 영상입니다. 원본이 등록된 뒤 구매할 수 있습니다." };
-  const paid = pay(db, user, item.price, item.title, item.id);
+  const paid = pay(db, user, item.price, item.title, item.id, confirmed);
   if (typeof paid === "string") return { ok: false, message: paid };
   const purchase = {
     id: genId(), item_id: item.id, buyer_id: user.id, buyer_name: user.name, creator_id: item.creator_id,
@@ -97,7 +101,7 @@ export function buyShorts(db: Database, user: Profile, itemId: string): Purchase
 }
 
 /** 독점 영상은 한 명에게만 판다. */
-export function buyVideo(db: Database, user: Profile, videoId: string): PurchaseResult {
+export function buyVideo(db: Database, user: Profile, videoId: string, confirmed: MarketQuote | null = null): PurchaseResult {
   const video = db.videos.find((v) => v.id === videoId);
   if (!video) return { ok: false, message: "영상을 찾을 수 없습니다." };
   const already = db.video_purchases.find((p) => p.video_id === videoId && p.buyer_id === user.id && p.status === "completed");
@@ -105,7 +109,7 @@ export function buyVideo(db: Database, user: Profile, videoId: string): Purchase
   if (!videoOnSale(db, video)) return { ok: false, message: "이미 판매되었거나 판매가 중지된 영상입니다." };
   if (video.creator_id === user.id) return { ok: false, message: "본인이 등록한 영상은 구매할 수 없습니다." };
   if (!videoReady(video)) return { ok: false, message: "원본을 준비 중인 영상입니다. 원본이 등록된 뒤 구매할 수 있습니다." };
-  const paid = pay(db, user, video.price, video.title, video.id);
+  const paid = pay(db, user, video.price, video.title, video.id, confirmed);
   if (typeof paid === "string") return { ok: false, message: paid };
   const purchase = {
     id: genId(), buyer_id: user.id, video_id: video.id, payment_id: null, amount: video.price,

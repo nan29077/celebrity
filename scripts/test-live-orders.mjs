@@ -498,12 +498,14 @@ test("an undelivered order's commission cannot be released by hand", async () =>
 });
 test("paused items, taken down items and suspended sellers cannot sell", async () => {
   const { buyShorts, shortsOnSale } = load("lib/market-purchase");
+  const { marketBalance, marketQuote } = load("lib/market-checkout");
   const id = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file).id;
   const item = (d) => d.shorts_market_items.find((i) => i.id === id);
   const seller = (d) => d.profiles.find((p) => p.id === item(d).creator_id);
   const blocked = () => {
     assert.equal(shortsOnSale(getDb(), item(getDb())), false);
-    assert.equal(tx((d) => buyShorts(d, d.profiles.find((p) => p.id === buyer.id), id)).ok, false);
+    const quote = marketQuote(item(getDb()).price, marketBalance(getDb(), buyer), true);
+    assert.equal(tx((d) => buyShorts(d, buyer, id, quote)).ok, false);
   };
   assert.ok(shortsOnSale(getDb(), item(getDb())));
   tx((d) => void (item(d).paused = true));
@@ -560,14 +562,68 @@ test("a price policy change does not alter the reward or the budget of an open c
   assert.ok(tx((d) => completeCampaign(d, admin, "qa-campaign")));
   assert.equal(budget(), start - cost.perDist);
 });
-test("a short is charged once, discount first, and a refund restores both sides once", () => {
+test("market points match the quote, with no automatic discount, for shorts and exclusive videos", async () => {
+  const { marketBalance, marketQuote } = load("lib/market-checkout");
+  const { purchaseMarketAction } = load("lib/actions/shorts-market-actions");
+  const { refundMarketPurchase } = load("lib/market-purchase");
+  const { addBuyerPointTx } = load("lib/services");
+  const item = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file);
+  const videoId = "qa-point-checkout";
+  const balance = () => marketBalance(getDb(), buyer);
+  const discount = balance().discount_balance;
+  assert.ok(discount >= 3000);
+  tx((d) => {
+    d.shorts_market_items.find((i) => i.id === item.id).price = 3000;
+    const video = d.videos.find((v) => v.status === "available" && !v.paused);
+    d.videos.push({ ...video, id: videoId, price: 3000, original_video_url: "/uploads/qa-clip.mp4" });
+    addBuyerPointTx(d, { buyerId: buyer.id, type: "charge", amount: 32000 - initialBalance });
+  });
+  for (const [kind, id] of [["shorts", item.id], ["video", videoId]]) {
+    const quote = marketQuote(3000, balance(), false);
+    assert.deepEqual(quote, { price: 3000, discount: 0, points: 3000, remaining: 29000 });
+    const result = await purchaseMarketAction(kind, id, quote);
+    assert.ok(result.ok, result.message);
+    assert.equal((await purchaseMarketAction(kind, id, quote)).ok, true);
+    assert.deepEqual(balance(), { point_balance: 29000, discount_balance: discount });
+    const order = (kind === "shorts" ? getDb().shorts_market_purchases : getDb().video_purchases).at(-1);
+    assert.equal(order.discount_used, 0);
+    assert.equal(tx((d) => refundMarketPurchase(d, admin.id, order.id, "확인")), null);
+    assert.equal(buyerBalance(), 32000);
+  }
+});
+test("a short with insufficient points requires a top-up or explicit discount and rejects changed totals", async () => {
+  const { marketBalance, marketQuote } = load("lib/market-checkout");
+  const { purchaseMarketAction } = load("lib/actions/shorts-market-actions");
+  const { refundMarketPurchase } = load("lib/market-purchase");
+  const id = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file).id;
+  const buy = (quote) => purchaseMarketAction("shorts", id, quote);
+  const balance = () => marketBalance(getDb(), buyer);
+  tx((d) => { d.shorts_market_items.find((i) => i.id === id).price = 3000; });
+  const before = balance();
+  const short = marketQuote(3000, before, false);
+  assert.equal(short.remaining, -2100);
+  assert.equal((await buy(short)).ok, false);
+  const free = marketQuote(3000, before, true);
+  assert.equal(free.points, 0);
+  for (const stale of [null, { ...free, price: 1 }, { ...free, remaining: 0 }, { ...free, discount: 3100 }]) {
+    assert.equal((await buy(stale)).ok, false);
+  }
+  assert.deepEqual(balance(), before);
+  assert.equal((await buy(free)).ok, true);
+  assert.deepEqual(balance(), { ...before, discount_balance: before.discount_balance - 3000 });
+  const purchaseId = getDb().shorts_market_purchases.at(-1).id;
+  assert.equal(tx((d) => refundMarketPurchase(d, admin.id, purchaseId, "확인")), null);
+  assert.deepEqual(balance(), before);
+});
+test("an optional partial discount is charged once and a refund restores both sides once", () => {
   const { buyShorts, refundMarketPurchase } = load("lib/market-purchase");
+  const { marketQuote } = load("lib/market-checkout");
   const { addBuyerPointTx } = load("lib/services");
   const id = getDb().shorts_market_items.find((i) => i.status === "approved" && i.original_file).id;
   const item = (d = getDb()) => d.shorts_market_items.find((i) => i.id === id);
   const seller = () => getDb().wallets.find((w) => w.user_id === item().creator_id)?.available_balance ?? 0;
   const purse = () => getDb().buyer_wallets.find((w) => w.buyer_id === buyer.id);
-  const buy = () => tx((d) => buyShorts(d, buyer, id));
+  const buy = () => tx((d) => buyShorts(d, buyer, id, marketQuote(item(d).price, purse(), true)));
   tx((d) => { item(d).price = 50000; });
   const before = [purse().point_balance, purse().discount_balance, seller()];
   assert.equal(buy().ok, false);

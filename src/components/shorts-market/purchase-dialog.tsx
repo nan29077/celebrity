@@ -6,10 +6,10 @@ import { CircleCheck, ShoppingBag } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { OpenVideoButton } from "@/components/open-video-button";
 import { purchaseMarketAction } from "@/lib/actions/shorts-market-actions";
+import { marketQuote, type MarketBalance } from "@/lib/market-checkout";
 import type { MarketKind } from "@/lib/market-purchase";
+import { formatKRW, formatPoint } from "@/lib/money";
 import type { Role } from "@/lib/schema";
-
-const won = (n: number) => n.toLocaleString("ko-KR") + "원";
 
 export interface PurchaseItem {
   kind: MarketKind;
@@ -24,14 +24,13 @@ export interface PurchaseItem {
 }
 
 /** 숏폼과 독점 영상의 구매 버튼과 결제 창 */
-export function PurchaseButton({ item, role, own, manageHref, purchaseId, discount }: {
+export function PurchaseButton({ item, role, own, manageHref, purchaseId, balance }: {
   item: PurchaseItem;
   role: Role | null;
   own: boolean;
   manageHref: string;
   purchaseId: string | null;
-  /** 구매자의 할인 잔액 */
-  discount: number;
+  balance: MarketBalance | null;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -44,20 +43,24 @@ export function PurchaseButton({ item, role, own, manageHref, purchaseId, discou
             <ShoppingBag size={17} />구매하기
           </button>
         ) : <Link href="/login" className="brand-primary">로그인하고 구매하기</Link>}
-      {open && <PurchaseDialog item={item} role={role} purchaseId={purchaseId} discount={Math.min(discount, item.price)} onClose={() => setOpen(false)} />}
+      {open && <PurchaseDialog item={item} role={role} purchaseId={purchaseId} balance={balance} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function PurchaseDialog({ item, role, purchaseId, discount, onClose }: {
-  item: PurchaseItem; role: Role | null; purchaseId: string | null; discount: number; onClose: () => void;
+function PurchaseDialog({ item, role, purchaseId, balance, onClose }: {
+  item: PurchaseItem; role: Role | null; purchaseId: string | null; balance: MarketBalance | null; onClose: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [useDiscount, setUseDiscount] = useState(false);
+  const quote = balance && marketQuote(item.price, balance, useDiscount);
+  const shortfall = quote && quote.remaining < 0;
+  const payLabel = !quote ? "결제하기" : quote.points > 0 ? formatPoint(quote.points) + "로 결제하기" : "전액 할인으로 구매하기";
 
   function handlePurchase() {
     startTransition(async () => {
-      const result = await purchaseMarketAction(item.kind, item.id);
+      const result = await purchaseMarketAction(item.kind, item.id, quote);
       setError(result.ok ? null : result.message ?? "구매에 실패했습니다.");
     });
   }
@@ -84,23 +87,49 @@ function PurchaseDialog({ item, role, purchaseId, discount, onClose }: {
         <p className="mt-2 text-sm font-semibold">{item.file ? "구매하면 원본 영상 파일을 내려받을 수 있습니다." : "구매하면 원본 영상 주소를 열 수 있습니다."}</p>
         {item.kind === "video" && <p className="mt-1 text-sm text-gray-600">한 명에게만 판매하는 영상이라 구매하면 바로 판매가 끝납니다.</p>}
       </div>
-      <dl className="mt-4 space-y-2 text-sm text-gray-600">
-        {discount > 0 && <>
-          <div className="flex justify-between"><dt>판매가</dt><dd>{won(item.price)}</dd></div>
-          <div className="flex justify-between"><dt>할인 잔액 사용</dt><dd>-{won(discount)}</dd></div>
-        </>}
-        <div className="flex flex-wrap items-center justify-between">
-          <dt>결제 금액</dt>
-          <dd className="text-2xl font-extrabold text-accent-700">{won(item.price - discount)}</dd>
+      {balance && quote && (
+        <div className="mt-4 border-b border-gray-100 pb-3 text-sm text-gray-600">
+          <div className="flex justify-between"><span>판매가</span><span>{formatKRW(item.price)}</span></div>
+          {balance.discount_balance > 0 && item.price > 0 && (
+            <label className="mt-1 flex min-h-10 cursor-pointer items-center gap-2">
+              <input type="checkbox" className="size-4 accent-accent-600" disabled={pending} checked={useDiscount}
+                onChange={e => { setUseDiscount(e.target.checked); setError(null); }} />
+              보유 할인 적용
+              <span className="ml-auto text-xs">{useDiscount ? "−" + formatKRW(quote.discount) : formatKRW(Math.min(item.price, balance.discount_balance)) + " 가능"}</span>
+            </label>
+          )}
         </div>
+      )}
+      <dl className="mt-3 space-y-1.5 text-sm text-gray-600 tabular-nums" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between">
+          <dt className="font-semibold text-gray-900">결제 금액</dt>
+          <dd className="text-2xl font-extrabold text-accent-700">{quote ? formatPoint(quote.points) : formatKRW(item.price)}</dd>
+        </div>
+        {balance && quote && <>
+          <div className="flex justify-between text-xs text-gray-500">
+            <dt>현재 잔여 포인트</dt><dd>{formatPoint(balance.point_balance)}</dd>
+          </div>
+          {shortfall ? (
+            <div className="flex justify-between text-xs font-semibold text-accent-700">
+              <dt>부족한 포인트</dt><dd>{formatPoint(-quote.remaining)}</dd>
+            </div>
+          ) : (
+            <div className="flex justify-between text-xs text-gray-500">
+              <dt>결제 후 잔여 포인트</dt><dd>{formatPoint(quote.remaining)}</dd>
+            </div>
+          )}
+        </>}
       </dl>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-      {error && role === "buyer" && <Link href="/buyer/points" className="inline-block py-2 text-sm font-semibold text-accent-700">포인트 충전하기</Link>}
       <div className="mt-5 flex gap-2">
-        <button onClick={onClose} className="flex-1 rounded-full border border-gray-200 font-medium text-gray-600">취소</button>
-        <button onClick={handlePurchase} disabled={pending} className="brand-primary flex-1 disabled:opacity-60">
-          {pending ? "처리 중..." : "결제하기"}
-        </button>
+        <button onClick={onClose} className="w-1/3 rounded-full border border-gray-200 font-medium text-gray-600">취소</button>
+        {shortfall ? (
+          <Link href="/buyer/points" className="brand-primary">포인트 충전하기</Link>
+        ) : (
+          <button onClick={handlePurchase} disabled={pending} className="brand-primary disabled:opacity-60">
+            {pending ? "처리 중..." : payLabel}
+          </button>
+        )}
       </div>
     </Dialog>
   );

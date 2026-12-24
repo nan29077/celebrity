@@ -10,6 +10,7 @@ import { youtubeId } from "../youtube";
 import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
 import { audit, notify } from "../services";
 import { buyShorts, buyVideo, type MarketKind } from "../market-purchase";
+import type { MarketQuote } from "../market-checkout";
 import { displayName } from "../schema";
 import type {
   Database,
@@ -224,13 +225,13 @@ export async function rejectShortsMarketAction(
 }
 
 /** 숏폼 또는 독점 영상 구매. 결제 규칙은 market-purchase.ts에 있다. */
-export async function purchaseMarketAction(kind: MarketKind, id: string): Promise<ActionState> {
+export async function purchaseMarketAction(kind: MarketKind, id: string, confirmed: MarketQuote | null): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: "로그인이 필요합니다." };
   if (user.status !== "active") return { ok: false, message: "이용이 제한된 계정입니다." };
-  const result = tx((db) => (kind === "video" ? buyVideo : buyShorts)(db, user, String(id)));
-  if (!result.ok) return { ok: false, message: result.message };
+  const result = tx((db) => (kind === "video" ? buyVideo : buyShorts)(db, user, String(id), confirmed));
   revalidatePath("/shorts-market", "layout");
+  if (!result.ok) return { ok: false, message: result.message };
   revalidatePath("/buyer", "layout");
   revalidatePath("/creator", "layout");
   return { ok: true, message: "구매가 완료되었습니다." };

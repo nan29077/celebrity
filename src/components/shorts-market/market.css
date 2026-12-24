@@ -68,7 +68,8 @@
 }
 .market-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rule); padding-top: 18px; }
 .market-buy strong { display: block; font-weight: 820; font-size: clamp(20px,2.1vw,28px); letter-spacing: -.04em; }
-.market-buy .brand-primary { flex: 1; max-width: 220px; min-width: max-content; }
+.market-buy > .brand-primary { flex: 1; max-width: 220px; min-width: max-content; }
+.market-buy dialog .brand-primary { flex: 1; padding-inline: 10px; }
 @media (max-width: 1023px) {
   .market-rail, .market-top { margin-inline: -4px; padding: 5px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #decfd6 transparent; scroll-snap-type: x proximity; }
   .market-rail { flex-wrap: nowrap; }

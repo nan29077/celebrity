@@ -6,6 +6,7 @@ import { MarketShell } from "@/components/shorts-market/Market";
 import { PurchaseButton } from "@/components/shorts-market/purchase-dialog";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { marketBalance } from "@/lib/market-checkout";
 import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
 import { marketVideo, videoOnSale } from "@/lib/market-purchase";
 import { formatKRW } from "@/lib/money";
@@ -26,7 +27,6 @@ export default async function ExclusiveVideoPage(props: { params: Promise<{ id: 
   const v = marketVideo(db, video);
   const wished = !!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id);
   const youtube = youtubeId(v.preview ?? "");
-  const discount = user ? db.buyer_wallets.find((w) => w.buyer_id === user.id)?.discount_balance ?? 0 : 0;
 
   return (
     <MarketShell theme={db.settings.tower?.theme} role={user?.role}>
@@ -65,7 +65,7 @@ export default async function ExclusiveVideoPage(props: { params: Promise<{ id: 
               <div><span className="text-sm text-gray-600">판매가</span><strong>{formatKRW(v.price)}</strong></div>
               <PurchaseButton
                 item={{ kind: "video", id: v.id, title: v.title, description: v.description, price: v.price, file: isUploadPath(video.original_video_url), ready: v.ready }}
-                role={user?.role ?? null} own={user?.id === v.creatorId} manageHref="/creator/videos" purchaseId={purchase?.id ?? null} discount={discount}
+                role={user?.role ?? null} own={user?.id === v.creatorId} manageHref="/creator/videos" purchaseId={purchase?.id ?? null} balance={marketBalance(db, user)}
               />
             </div>
           </article>

@@ -3,20 +3,21 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { PurchaseButton } from "@/components/shorts-market/purchase-dialog";
+import type { MarketBalance } from "@/lib/market-checkout";
 import { toggleWishlistAction } from "@/lib/actions/buyer-actions";
 import { ArrowLeft, Eye, Heart } from "lucide-react";
 import type { Role, ShortsMarketItem } from "@/lib/schema";
 
 function formatPrice(n: number) { return n.toLocaleString("ko-KR") + "원"; }
 
-export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wished, discount }: {
+export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wished, balance }: {
   item: ShortsMarketItem;
   hasFile: boolean;
   own: boolean;
   role: Role | null;
   purchaseId: string | null;
   wished: boolean;
-  discount: number;
+  balance: MarketBalance | null;
 }) {
   // 조회수는 한 탭에서 영상마다 한 번만 센다. 판매자 본인은 세지 않는다.
   useEffect(() => {
@@ -91,7 +92,7 @@ export function ShortsDetailClient({ item, hasFile, own, role, purchaseId, wishe
             <div><span className="text-sm text-gray-600">판매가</span><strong>{formatPrice(item.price)}</strong></div>
             <PurchaseButton
               item={{ kind: "shorts", id: item.id, title: item.title, description: item.description, price: item.price, file: hasFile, ready: hasFile }}
-              role={role} own={own} manageHref="/creator/shorts-market" purchaseId={purchaseId} discount={discount}
+              role={role} own={own} manageHref="/creator/shorts-market" purchaseId={purchaseId} balance={balance}
             />
           </div>
         </article>

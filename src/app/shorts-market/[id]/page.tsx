@@ -2,6 +2,7 @@ import { MarketShell } from "@/components/shorts-market/Market";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { marketBalance } from "@/lib/market-checkout";
 import { shortsOnSale } from "@/lib/market-purchase";
 import { ShortsDetailClient } from "./_detail-client";
 
@@ -26,7 +27,7 @@ export default async function ShortsMarketDetailPage({
         own={user?.id === item.creator_id}
         role={user?.role ?? null}
         purchaseId={purchase?.id ?? null}
-        discount={user ? db.buyer_wallets.find((w) => w.buyer_id === user.id)?.discount_balance ?? 0 : 0}
+        balance={marketBalance(db, user)}
         wished={!!user && (db.buyer_wishlists ?? []).some((w) => w.buyer_id === user.id && w.video_id === id)}
       />
     </MarketShell>
