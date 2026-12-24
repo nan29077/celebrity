@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useActionState } from "react";
 import { Card, Field, Input, Select, Textarea, Badge, Button, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
+import { MediaImage } from "@/components/media-image";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { saveShortsLinkAction, deleteShortsLinkAction } from "@/lib/actions/commerce-actions";
 import { recommendProducts } from "@/lib/recommend";
@@ -118,12 +119,7 @@ export function ShortsCommercePanel({
           (on ? "border-accent-600 bg-accent-600/5 ring-2 ring-accent-600/30" : "border-gray-200 hover:bg-gray-50")
         }
       >
-        {p.main_image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={p.main_image_url} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
-        ) : (
-          <div className="h-16 w-16 shrink-0 rounded-lg bg-gray-100" />
-        )}
+        <MediaImage product src={p.main_image_url} className="h-16 w-16 shrink-0 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold text-gray-900">{p.name}</div>
           <div className="mt-0.5 text-sm font-bold text-accent-600">{formatKRW(p.price)}</div>
@@ -320,10 +316,7 @@ export function ShortsCommercePanel({
                       <div className="flex flex-wrap gap-2">
                         {linkedProducts.map((p) => (
                           <span key={p.id} className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 px-2 py-1 text-xs">
-                            {p.main_image_url && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.main_image_url} alt="" className="h-5 w-5 rounded object-cover" />
-                            )}
+                            <MediaImage product src={p.main_image_url} className="h-5 w-5 rounded object-cover" />
                             <span className="font-medium text-gray-800">{p.name}</span>
                             <span className="text-accent-600">{formatKRW(p.price)}</span>
                           </span>

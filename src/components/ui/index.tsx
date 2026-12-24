@@ -2,7 +2,7 @@ import { Inbox } from "lucide-react";
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { statusLabel, statusTone, type BadgeTone } from "@/lib/labels";
+import { payoutLabel, statusLabel, statusTone, type BadgeTone } from "@/lib/labels";
 
 // ===========================================================================
 // 경량 UI 프리미티브 (shadcn 스타일, Tailwind 기반)
@@ -225,6 +225,11 @@ export function Badge({
 /** 상태값 문자열 -> 한글 뱃지 */
 export function StatusBadge({ status }: { status: string }) {
   return <Badge tone={statusTone(status)}>{statusLabel(status)}</Badge>;
+}
+
+/** 출금 신청은 같은 paid라도 결제가 아니라 이체를 마친 상태다. */
+export function PayoutBadge({ status }: { status: string }) {
+  return <Badge tone={statusTone(status)}>{payoutLabel(status)}</Badge>;
 }
 
 // --- Table --------------------------------------------------------------

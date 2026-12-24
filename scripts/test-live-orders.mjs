@@ -51,6 +51,8 @@ const cache = new Map([
       },
     },
   ],
+  ["next/headers", { cookies: async () => assert.fail("No session here") }],
+  ["nodemailer", {}],
   ["node:fs", { mkdirSync() {} }],
   ["lib/payment/toss", { cancelToss: async () => assert.fail("Toss disabled") }],
 ]);
@@ -930,6 +932,32 @@ test("overdue deposits leave the menu counts", () => {
   assert.equal(waiting(), before);
   add("qa-open", new Date(Date.now() + 3600_000).toISOString());
   assert.equal(waiting(), before + 1);
+});
+test("signing up needs consent, and an account closes only when nothing is owed", async () => {
+  const { signupAction } = load("./actions/auth-actions");
+  const { withdrawAccount, withdrawalBlocks } = load("./withdrawal");
+  const join = { email: "qa-close@example.com", password: "password12", name: "탈퇴 확인", role: "buyer" };
+  const refused = await signupAction({ ok: false }, fd(join));
+  assert.equal(refused.ok, false);
+  assert.ok(refused.fieldErrors.agree);
+  assert.ok(!getDb().profiles.some((p) => p.email === join.email));
+  const user = { ...structuredClone(buyer), id: "qa-close", email: join.email, status: "active" };
+  tx((d) => {
+    d.profiles.push(user);
+    d.buyer_wallets.push({ id: "qa-close-w", buyer_id: user.id, point_balance: 0, discount_balance: 500 });
+    d.payments.push({ id: "qa-close-p", user_id: user.id, payment_type: "point_charge", amount: 1000, status: "pending", provider: "mock", metadata_json: {} });
+  });
+  const { addBuyerPointTx } = load("./services");
+  tx((d) => void addBuyerPointTx(d, { buyerId: user.id, type: "charge", amount: 1000 }));
+  assert.match(tx((d) => withdrawAccount(d, user.id)), /1,000P/);
+  tx((d) => void addBuyerPointTx(d, { buyerId: user.id, type: "spend", amount: -1000 }));
+  assert.equal(tx((d) => withdrawAccount(d, user.id)), null);
+  assert.equal(getDb().profiles.find((p) => p.id === user.id).status, "withdrawn");
+  assert.equal(getDb().payments.find((p) => p.id === "qa-close-p").status, "cancelled");
+  // 출금할 수익이 남은 크리에이터와 최고관리자는 바로 탈퇴할 수 없다.
+  const creator = getDb().profiles.find((p) => p.email === "creator@celebrity.test");
+  assert.ok(withdrawalBlocks(getDb(), creator).some((text) => text.includes("출금")));
+  assert.ok(tx((d) => withdrawAccount(d, admin.id)));
 });
 let failed = 0;
 for (const [title, run] of checks) {

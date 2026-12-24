@@ -1,7 +1,7 @@
 import { requirePartner } from "@/lib/auth";
 import { formatDate, formatStamp } from "@/lib/date";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, StatCard, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
+import { Card, PageHeader, StatCard, Table, Td, PayoutBadge, EmptyState, Badge } from "@/components/ui";
 import { formatKRW } from "@/lib/money";
 import { WALLET_TX_TYPE_LABELS } from "@/lib/labels";
 import { isPurchase, walletTxLabel } from "@/lib/queries";
@@ -113,7 +113,7 @@ export default async function CreatorWalletPage(
                 <Td className={t.amount >= 0 ? "text-green-700" : "text-red-700"}>
                   {t.amount >= 0 ? "+" : ""}{formatKRW(t.amount)}
                 </Td>
-                <Td><StatusBadge status={t.status} /></Td>
+                <Td><PayoutBadge status={t.status} /></Td>
                 <Td className="text-gray-600">{t.memo ?? "-"}</Td>
                 <Td className="text-xs text-gray-500">{formatStamp(t.created_at)}</Td>
               </tr>
@@ -131,7 +131,7 @@ export default async function CreatorWalletPage(
                 <Td>{formatKRW(p.amount)}</Td>
                 <Td className="font-semibold">{formatKRW(payoutTax(p)?.net ?? p.amount)}</Td>
                 <Td className="text-xs text-gray-600">{p.bank_name} {p.bank_account_number}</Td>
-                <Td><StatusBadge status={p.status} />{p.status === "rejected" && p.admin_memo && <span className="mt-1 block whitespace-normal text-xs text-red-700">사유: {p.admin_memo}</span>}</Td>
+                <Td><PayoutBadge status={p.status} />{p.status === "rejected" && p.admin_memo && <span className="mt-1 block whitespace-normal text-xs text-red-700">사유: {p.admin_memo}</span>}</Td>
                 <Td className="text-xs text-gray-500">{formatDate(p.requested_at)}</Td>
               </tr>
             ))}

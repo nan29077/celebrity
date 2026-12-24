@@ -1,13 +1,16 @@
 "use server";
 
 import { accounts, canUseDemo } from "../demo";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { tx, getDb } from "../db";
 import { genId, genReferralCode, hashPassword, verifyPassword } from "../crypto";
 import { loginFailed, loginSucceeded, loginWait } from "../login-limit";
+import { requireUser } from "../auth";
 import { setSession, clearSession } from "../session";
 import { audit, createReferralRewardRecord } from "../services";
+import { withdrawAccount } from "../withdrawal";
 import { sendVerification } from "../verification";
 import { paymentMode } from "../payment/provider";
 import type { Payment, Profile } from "../schema";
@@ -49,6 +52,10 @@ export async function signupAction(
 
   const data = parsed.data;
   const role = data.role;
+  if (formData.get("agree") !== "on") {
+    const message = "서비스 이용약관과 개인정보 처리 안내에 동의해 주세요.";
+    return { ok: false, message, fieldErrors: { agree: message } };
+  }
 
   // 추천인 제도를 쓰는 동안 크리에이터 가입에는 추천인 코드가 필요하다
   if (role === "creator" && !data.referral_code && getDb().settings.referral_system_enabled) {
@@ -100,6 +107,7 @@ export async function signupAction(
       status: needsSignupFee ? "pending" : "active",
       avatar_url: null,
       subscription_active_until: null,
+      terms_agreed_at: now(),
       created_at: now(),
       updated_at: now(),
     };
@@ -208,6 +216,28 @@ export async function loginAction(
   await setSession(user);
   if (user.status === "pending") redirect("/payment/activate");
   redirect(roleHome(user.role));
+}
+
+// --- 회원 탈퇴 ----------------------------------------------------------
+export async function withdrawAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  // 비밀번호가 없는 테스트 계정이 닫히면 계정별 테스트 로그인을 쓸 수 없다.
+  if (!user.password_hash) return { ok: false, message: "테스트 계정은 탈퇴할 수 없습니다." };
+  if (formData.get("agree") !== "on") return { ok: false, message: "안내 내용을 확인하고 동의해 주세요." };
+  const key = `withdraw:${user.id}`;
+  const wait = loginWait(key);
+  if (wait) return { ok: false, message: `비밀번호를 여러 번 틀렸습니다. ${wait}분 뒤에 다시 시도해 주세요.` };
+  const password = String(formData.get("password") || "");
+  if (password.length > 100 || !verifyPassword(password, user.password_hash)) {
+    loginFailed(key);
+    return { ok: false, message: "비밀번호가 올바르지 않습니다." };
+  }
+  const reason = tx((db) => withdrawAccount(db, user.id));
+  if (reason) return { ok: false, message: reason };
+  loginSucceeded(key);
+  await clearSession();
+  revalidatePath("/", "layout");
+  redirect("/login?withdrawn=1");
 }
 
 // --- 로그아웃 -----------------------------------------------------------

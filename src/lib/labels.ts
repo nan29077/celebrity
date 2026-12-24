@@ -112,3 +112,8 @@ export const CAMPAIGN_TYPE_LABELS: Record<string, string> = {
   create_only: "단순 영상 제작",
   story_creation: "동화 제작 의뢰",
 };
+
+/** 출금 신청의 상태. 같은 paid라도 결제가 아니라 이체를 마쳤다는 뜻이다. */
+export function payoutLabel(status: string): string {
+  return status === "paid" ? "지급완료" : statusLabel(status);
+}

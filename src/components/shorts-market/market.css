@@ -24,6 +24,7 @@
 .market-filters a { flex: none; display: flex; align-items: center; justify-content: center; min-height: 41px; max-width: 100%; padding: 4px 16px; font-size: 14px; font-weight: 610; background: white; color: #645766; border-radius: 40px; border: 1px solid var(--rule); }
 .market-filters a:hover { color: var(--rose); border-color: var(--rose); }
 .market-filters a[aria-current] { background: var(--button); color: white; border-color: transparent; }
+.market-copy .market-filters { margin-top: 16px; }
 .market-tags a { min-height: 36px; padding-inline: 12px; border-color: transparent; background: #fff0f5; color: #ad2750; }
 .market-top { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 16px; }
 .market-hero {

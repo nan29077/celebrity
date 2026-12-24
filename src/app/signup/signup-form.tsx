@@ -34,6 +34,12 @@ export function SignupForm({ role: initialRole, referral, codeRequired }: { role
           <input name="referral_code" defaultValue={referral ?? ""} placeholder="추천인 코드 입력" required={required}/>
           <FieldError state={state} name="referral_code" />
         </label>
+        <div className={s.agree}>
+          <input type="checkbox" id="signup-agree" name="agree" required />
+          <label htmlFor="signup-agree">
+            <Link href="/terms" target="_blank">서비스 이용약관</Link>과 <Link href="/terms#article-21" target="_blank">개인정보 처리</Link>에 동의합니다. (필수)
+          </label>
+        </div>
         <FormMessage state={state}/>
         <SubmitButton className={s.submit}>가입하기</SubmitButton>
       </form>

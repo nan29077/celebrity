@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 import { Card, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { formatKRW } from "@/lib/money";
-import { statusLabel, statusTone } from "@/lib/labels";
+import { payoutLabel, statusLabel, statusTone } from "@/lib/labels";
 import { isPurchase, walletTxLabel } from "@/lib/queries";
 import { displayName } from "@/lib/schema";
 import { startSubscriptionAction } from "@/lib/actions/video-actions";
@@ -246,7 +246,7 @@ export default async function CreatorDashboard() {
                 <div className="text-right">
                   <div className="text-sm font-bold text-gray-900">{formatKRW(p.amount)}</div>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${toneClass[statusTone(p.status)]}`}>
-                    {statusLabel(p.status)}
+                    {payoutLabel(p.status)}
                   </span>
                 </div>
               </div>

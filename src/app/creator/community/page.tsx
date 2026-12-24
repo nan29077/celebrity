@@ -226,7 +226,7 @@ export default async function CreatorCommunityPage(
   // 플랫폼별 등록 수 집계
   const platformCounts = ALL_SOCIAL_PLATFORMS.reduce(
     (acc, p) => {
-      acc[p] = db.social_accounts.filter((s) => s.platform === p).length;
+      acc[p] = db.social_accounts.filter((s) => s.platform === p && allCreators.some((c) => c.id === s.creator_id)).length;
       return acc;
     },
     {} as Record<SocialPlatform, number>
@@ -244,7 +244,7 @@ export default async function CreatorCommunityPage(
         <div className="flex items-start gap-3">
           <IconHeartHandshake size={22} className="shrink-0 text-accent-600" strokeWidth={1.75} />
           <div>
-            <p className="font-bold text-accent-900">채널을 둘러보고 마음에 드는 콘텐츠를 만나보세요</p>
+            <p className="break-keep font-bold text-accent-900">채널을 둘러보고 마음에 드는 콘텐츠를 만나보세요</p>
             <p className="mt-0.5 text-sm text-accent-700">
               채널 이름을 누르면 해당 SNS로 이동합니다. 서로 구독해 주기로 약속하는 활동은 유튜브 등 플랫폼 정책 위반이므로 하지 마세요.
               내 채널이 보이려면 먼저{" "}

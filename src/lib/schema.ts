@@ -58,6 +58,7 @@ export interface Profile {
   advertiser_type: AdvertiserType | null;
   parent_advertiser_id: string | null; // 대행사 -> 상위 실행사
   email_verified_at?: string | null; // 메일 링크로 주소를 확인한 시각
+  terms_agreed_at?: string | null; // 가입할 때 이용약관과 개인정보 처리에 동의한 시각
   referral_code: string; // 본인 추천 코드
   referred_by_user_id: string | null; // 나를 가입시킨 추천인
   status: UserStatus;

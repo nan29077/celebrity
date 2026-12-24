@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Card, Field, Input } from "@/components/ui";
 import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
@@ -100,6 +101,9 @@ export function CreatorSettingsForms({
             <dd className="text-gray-500">{joinedAt}</dd>
           </div>
         </dl>
+        <div className="mt-4 border-t border-gray-100 pt-2">
+          <Link href="/withdraw" className="inline-flex min-h-11 items-center text-sm text-gray-500 underline underline-offset-4 hover:text-red-700">회원 탈퇴</Link>
+        </div>
       </Card>
     </div>
   );

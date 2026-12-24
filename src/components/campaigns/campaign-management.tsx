@@ -502,10 +502,10 @@ function CampaignCard({
               {c.title}
             </a>
             <p className="mt-0.5 text-xs text-gray-500">
-              {CAMPAIGN_TYPE_LABELS[c.campaign_type]} ·{" "}
-              {c.platforms.map((p) => PLATFORM_LABELS[p]).join(", ")} ·{" "}
-              배포 {c.distribution_count}건
-              {(c.video_production_count ?? 0) > 0 && ` · 영상제작 ${c.video_production_count}건`}
+              {[CAMPAIGN_TYPE_LABELS[c.campaign_type],
+                c.platforms.map((p) => PLATFORM_LABELS[p]).join(", "),
+                c.distribution_count ? `배포 ${c.distribution_count}건` : "",
+                c.video_production_count ? `영상제작 ${c.video_production_count}건` : ""].filter(Boolean).join(" · ")}
             </p>
             {c.brand_name && (
               <p className="mt-0.5 text-xs text-gray-500">브랜드: {c.brand_name}</p>

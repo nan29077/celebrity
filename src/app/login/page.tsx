@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "로그인" };
 const icons = { creator: Clapperboard, buyer: ShoppingBag, admin: ShieldCheck };
 
-export default async function LoginPage(props: { searchParams: Promise<{ error?: string; reset?: string }> }) {
+export default async function LoginPage(props: { searchParams: Promise<{ error?: string; reset?: string; withdrawn?: string }> }) {
   const searchParams = await props.searchParams;
   return (
     <AccountCard>
       <h1>로그인</h1>
       {searchParams.reset && <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-700">새 비밀번호를 저장했습니다. 다시 로그인해 주세요.</p>}
+      {searchParams.withdrawn && <p role="status" className="mb-4 rounded-xl bg-green-50 px-3 py-2 text-sm text-green-700">탈퇴를 마쳤습니다. 그동안 이용해 주셔서 감사합니다.</p>}
       {await canUseDemo() && (
         <section className={s.demo}>
           <h2>계정별 테스트 로그인 <span>미리보기</span></h2>

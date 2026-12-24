@@ -1,6 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { Card, PageHeader, Table, Td, StatusBadge, EmptyState, Badge } from "@/components/ui";
+import { Card, PageHeader, Table, Td, PayoutBadge, EmptyState, Badge } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
 import { ReasonDialog } from "@/components/reason-dialog";
 import { formatKRW } from "@/lib/money";
@@ -64,7 +64,7 @@ export default async function AdminPayoutsPage() {
                 <Td className="text-xs text-gray-500">{p.bank_name} {p.bank_account_number} ({p.account_holder})
                   {p.resident_id_number && <ResidentId payoutId={p.id} />}
                 </Td>
-                <Td><StatusBadge status={p.status} /></Td>
+                <Td><PayoutBadge status={p.status} /></Td>
                 <Td>
                   <div className="flex flex-wrap gap-2">
                     {p.status === "requested" && (

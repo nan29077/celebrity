@@ -431,7 +431,7 @@ function Step5({ data, setData, terms, setTerms }: {
           <SummaryRow label="영상 길이" value={data.videoLength} />
           <SummaryRow label="납기일" value={data.deadline} />
           <SummaryRow label="스타일" value={data.videoStyle.join(", ")} />
-          <SummaryRow label="크리에이터" value={`${data.creatorSize} · ${data.creatorGender}`} />
+          <SummaryRow label="크리에이터" value={[data.creatorSize, data.creatorGender, data.creatorAge].filter(Boolean).join(" · ")} />
           <SummaryRow label="예산" value={
             data.budgetRange === "직접입력" && data.budgetAmount
               ? `${Number(data.budgetAmount).toLocaleString()}원`

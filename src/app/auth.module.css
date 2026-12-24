@@ -10,6 +10,10 @@
 .form label, .form legend { font-size: 14px; font-weight: 630; display: block; }
 .form input:not([type=hidden]), .form select { display: block; width: 100%; border: 1px solid #e3dfe2; background: white; border-radius: 11px; padding: 0 13px; height: 46px; font-weight: 470; margin-top: 6px; font-size: 15px; }
 .form input:focus, .form select:focus { border-color: var(--rose); outline: 3px solid #fff0f4; }
+.agree { display: flex; align-items: center; gap: 4px; }
+.agree input:not([type=hidden]) { flex: none; width: 20px; height: 20px; margin: 0 6px 0 0; padding: 0; accent-color: #dc275b; }
+.form .agree label { padding: 10px 0; font-weight: 560; font-size: 13.5px; line-height: 1.5; }
+.agree a { color: #dc275b; font-weight: 690; text-decoration: underline; text-underline-offset: 3px; }
 .form .submit { margin-top: 4px; width: 100%; min-height: 49px; font-size: 16px; }
 .password { position: relative; }
 .password input:not([type=hidden]) { padding-right: 46px; }

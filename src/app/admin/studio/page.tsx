@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { PageHeader, StatCard, Button } from "@/components/ui";
 import { ReasonDialog } from "@/components/reason-dialog";
+import { MediaImage } from "@/components/media-image";
 import { AdminFilters } from "../filters";
 import { formatDate } from "@/lib/date";
-import { IconFilm, IconUsers, IconTag, IconClock } from "@/components/icons";
+import { IconUsers, IconTag, IconClock } from "@/components/icons";
 
 // ─── 타입 ──────────────────────────────────────────────────────────────────
 
@@ -139,11 +140,7 @@ export default function AdminStudioPage() {
                     <div key={v.id} className="flex flex-col rounded-2xl border border-yellow-200 bg-white p-4 gap-3">
                       {/* 썸네일 */}
                       <div className="aspect-video w-full overflow-hidden rounded-xl bg-gray-100 flex items-center justify-center">
-                        {v.thumbnail_url ? (
-                          <img src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                        ) : (
-                          <IconFilm size={28} className="text-gray-500" />
-                        )}
+                        <MediaImage src={v.thumbnail_url} alt={v.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       </div>
                       <div>
                         <h3 className="font-bold text-gray-900 truncate">{v.title}</h3>

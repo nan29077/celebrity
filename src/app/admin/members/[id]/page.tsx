@@ -11,7 +11,7 @@ import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ROLE_LABELS, ADVERTISER_TYPE_LABELS, PLATFORM_LABELS, SOCIAL_PLATFORM_LABELS } from "@/lib/schema";
 import { formatKRW, formatPoint } from "@/lib/money";
 import { walletTxLabel } from "@/lib/queries";
-import { statusLabel, statusTone, POINT_TX_TYPE_LABELS, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
+import { payoutLabel, statusLabel, statusTone, POINT_TX_TYPE_LABELS, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { setMemberStatusAction, verifyChannelAction } from "@/lib/actions/admin-actions";
 import { SERVICE_ORDER_STATUS_LABELS, SERVICE_PAYMENT_METHOD_LABELS } from "@/lib/service-payment/catalog";
 import {
@@ -299,7 +299,7 @@ export default async function MemberDetailPage(
                     <div className="text-right">
                       <div className="font-bold text-gray-800">{formatKRW(p.amount)}</div>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(p.status)]}`}>
-                        {statusLabel(p.status)}
+                        {payoutLabel(p.status)}
                       </span>
                     </div>
                   </div>

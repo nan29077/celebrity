@@ -91,11 +91,11 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
 
               {c.status === "admin_review" && (
                 <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
-                <form action={reviewCampaignAction} className="flex flex-wrap items-end gap-2">
+                <form action={reviewCampaignAction} className="flex min-w-0 grow items-end gap-2 sm:grow-0">
                   {/* name="id"는 form.id를 가려 React가 누른 버튼의 값을 보내지 못한다. */}
                   <input type="hidden" name="campaign_id" value={c.id} />
-                  <Input name="admin_memo" aria-label="관리자 메모" placeholder="관리자 메모 (선택)" className="max-w-xs" />
-                  <button name="decision" value="publish" className="brand-primary min-h-11 px-3 py-2 text-sm font-semibold">
+                  <Input name="admin_memo" aria-label="관리자 메모" placeholder="관리자 메모 (선택)" className="min-w-0 sm:w-72" />
+                  <button name="decision" value="publish" className="brand-primary min-h-11 shrink-0 px-4 py-2 text-sm font-semibold">
                     승인·게시
                   </button>
                 </form>

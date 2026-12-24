@@ -397,6 +397,7 @@ export function NewCampaignForm({
 
   const needsDeployment = type !== "create_only";
   const needsVideoProduction = type === "create_and_distribute" || type === "create_only";
+  const videoLimit = usesPool ? poolVideos.filter((v) => v.url.trim() || v.fileData).length : videoProductionCount;
   const distSum = platforms.reduce((s, p) => s + (distributions[p] ?? 0), 0);
   const distValid = !needsDeployment || distSum === deployCount;
   const insufficient = estimate.total > balance;
@@ -972,6 +973,14 @@ export function NewCampaignForm({
                   ))}
                 </div>
               </div>
+
+              {/* 영상 한 개는 크리에이터 한 명만 배포하므로 영상보다 많은 배포 건수는 채워지지 않는다. */}
+              {needsDeployment && videoLimit < deployCount && (
+                <p role="status" className="break-keep rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
+                  영상 1개는 크리에이터 1명만 배포합니다. 지금 설정으로는 {deployCount}건 중 최대 {videoLimit}건만 배포되고, 남은 예산은 캠페인을 완료할 때 돌아옵니다.
+                  모두 배포하려면 영상 수를 {deployCount}개로 맞추세요.
+                </p>
+              )}
 
               {/* 비용 */}
               <div className="rounded-2xl border border-accent-600/20 bg-gradient-to-br from-accent-50/60 to-white p-4">

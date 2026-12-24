@@ -50,6 +50,9 @@ export default async function PartnerPage() {
       <NextGuide title={`파트너 멤버십 · 1회 ${fee}`}>
         {apply}<Link href="/revenue/referral">추천 제도 안내</Link>
       </NextGuide>
+      {user?.role === "creator" && !user.is_partner && (
+        <p className="mt-6 text-center"><Link href="/withdraw" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">회원 탈퇴</Link></p>
+      )}
     </Guide>
   );
 }
