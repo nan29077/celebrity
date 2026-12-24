@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useActionState } from "react";
 import { Card, Field, Input, Select, Textarea, Badge, Button, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton, FormMessage, initialActionState, keepInput } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { saveShortsLinkAction, deleteShortsLinkAction } from "@/lib/actions/commerce-actions";
 import { recommendProducts } from "@/lib/recommend";
 import { creatorCommission } from "@/lib/commerce";
+import { copyText } from "@/lib/clipboard";
 import { formatKRW } from "@/lib/money";
 import { IconFilm, IconShoppingBag, IconCheck } from "@/components/icons";
 import type { Product, ProductCategory, CreatorYoutubeChannel, CreatorShortsLink } from "@/lib/schema";
@@ -24,8 +26,7 @@ function CopyShopLink({ id }: { id: string }) {
     <>
       <LinkButton href={`/shop/${id}`} size="sm" variant="secondary">상품 페이지</LinkButton>
       <Button type="button" size="sm" variant="outline" onClick={() => {
-        navigator.clipboard.writeText(`${window.location.origin}/shop/${id}`)
-          .then(() => setStatus("복사됨"), () => setStatus("복사 실패"));
+        void copyText(`${window.location.origin}/shop/${id}`).then((ok) => setStatus(ok ? "복사됨" : "복사 실패"));
       }}><span role="status">{status || "주소 복사"}</span></Button>
     </>
   );
@@ -307,10 +308,8 @@ export function ShortsCommercePanel({
                     <div className="flex flex-wrap gap-2">
                       {linkedProducts.length > 0 && <CopyShopLink id={link.id} />}
                       <Button type="button" size="sm" variant="outline" onClick={() => startEdit(link)}>수정</Button>
-                      <form action={deleteShortsLinkAction}>
-                        <input type="hidden" name="id" value={link.id} />
-                        <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                      </form>
+                      <ConfirmDialog action={deleteShortsLinkAction} fields={{ id: link.id }} label="삭제" title="쇼츠 삭제" className="min-h-10 px-3 py-1"
+                        description="공유한 상품 페이지도 함께 열리지 않게 됩니다. 이미 들어온 주문과 수익은 그대로 남습니다." />
                     </div>
                   </div>
                   {linkedProducts.length > 0 && (

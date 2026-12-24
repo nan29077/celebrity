@@ -6,6 +6,7 @@ import { siteBanners } from "@/lib/site-content";
 import { getDb } from "@/lib/db";
 import { PageHeader, LinkButton, Card, Field, Input, Select, Textarea } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   updateAnnouncementAction,
   updateTowerAction,
@@ -138,10 +139,8 @@ export default async function SiteManagementPage() {
                       {b.is_active ? "숨기기" : "표시"}
                     </SubmitButton>
                   </form>
-                  <form action={deleteBannerAction}>
-                    <input type="hidden" name="id" value={b.id} />
-                    <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                  </form>
+                  <ConfirmDialog action={deleteBannerAction} fields={{ id: b.id }} label="삭제" title="배너 삭제" className="min-h-10 px-3 py-1"
+                    description={`"${b.title}" 배너를 삭제합니다. 잠시 내리려면 숨기기를 이용하세요.`} />
                 </div>
               </div>
             ))}

@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import type { CustomRequestStatus } from "@/lib/schema";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { linkedRequest } from "@/lib/custom-requests";
 import { approveCustomRequestAction, cancelCustomRequestAction, rejectCustomRequestAction } from "@/lib/actions/custom-request-actions";
 import { PageHeader, Card, StatCard } from "@/components/ui";
@@ -174,9 +175,11 @@ export default async function AdminCustomRequestsPage(
                         <SubmitButton size="sm">크리에이터에게 공개</SubmitButton>
                       </form>
                     )}
-                    <form action={cancelCustomRequestAction.bind(null, req.id)}>
-                      <SubmitButton size="sm" variant="outline">{linked?.escrow_amount ? "취소하고 작업비 환불" : "의뢰 취소"}</SubmitButton>
-                    </form>
+                    <ConfirmDialog action={cancelCustomRequestAction.bind(null, req.id)} fields={{}} title="의뢰 취소" confirm="취소하기" className="min-h-10 px-3 py-1"
+                      label={linked?.escrow_amount ? "취소하고 작업비 환불" : "의뢰 취소"}
+                      description={linked?.escrow_amount
+                        ? `작업을 중단하고 예치한 작업비 ${linked.escrow_amount.toLocaleString("ko-KR")}P를 구매자에게 돌려줍니다. 되돌릴 수 없습니다.`
+                        : "공개한 의뢰를 취소하고 신청한 크리에이터에게 알립니다. 되돌릴 수 없습니다."} />
                     <span className="ml-auto text-xs text-gray-600">신청자 {applicantCount}명</span>
                   </div>
                 )}

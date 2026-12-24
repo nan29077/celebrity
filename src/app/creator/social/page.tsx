@@ -2,6 +2,7 @@ import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { Card, PageHeader, Field, Input, Select, Table, Td, StatusBadge, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SOCIAL_PLATFORM_LABELS, SOCIAL_PLATFORM_COLORS, ALL_SOCIAL_PLATFORMS } from "@/lib/schema";
 import { addSocialAction, deleteSocialAction } from "@/lib/actions/social-actions";
 import { addYoutubeChannelAction, deleteYoutubeChannelAction } from "@/lib/actions/commerce-actions";
@@ -71,10 +72,8 @@ export default async function CreatorSocialPage() {
               <Td>{s.follower_count.toLocaleString("ko-KR")}</Td>
               <Td><StatusBadge status={s.verified_status} /></Td>
               <Td>
-                <form action={deleteSocialAction}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                </form>
+                <ConfirmDialog action={deleteSocialAction} fields={{ id: s.id }} label="삭제" title="채널 삭제" className="min-h-10 px-3 py-1"
+                  description={`${s.account_name} 채널을 삭제합니다. 채널 소개 화면에서도 사라집니다.`} />
               </Td>
             </tr>
           ))}
@@ -129,10 +128,8 @@ export default async function CreatorSocialPage() {
               <Td className="max-w-[200px] truncate text-gray-500">{c.description ?? "-"}</Td>
               <Td><StatusBadge status={c.verified_status} /></Td>
               <Td>
-                <form action={deleteYoutubeChannelAction}>
-                  <input type="hidden" name="id" value={c.id} />
-                  <SubmitButton size="sm" variant="danger">삭제</SubmitButton>
-                </form>
+                <ConfirmDialog action={deleteYoutubeChannelAction} fields={{ id: c.id }} label="삭제" title="운영 채널 삭제" className="min-h-10 px-3 py-1"
+                  description={`${c.channel_name} 채널을 삭제합니다. 이 채널로 등록한 쇼츠는 남아 있습니다.`} />
               </Td>
             </tr>
           ))}

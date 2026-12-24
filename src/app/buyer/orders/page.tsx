@@ -1,5 +1,6 @@
 import { MediaImage } from "@/components/media-image";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Badge, EmptyState, LinkButton, PageHeader } from "@/components/ui";
 import { updateMyOrderAction } from "@/lib/actions/order-actions";
 import { requireBuyer } from "@/lib/auth";
@@ -49,11 +50,17 @@ export default async function BuyerOrdersPage() {
                 <p className="mt-1 font-bold text-accent-600">{format(o.amount + (o.shipping_fee ?? 0))}<span className="ml-1 text-xs font-normal text-gray-500">{o.shipping_fee ? `배송비 ${format(o.shipping_fee)} 포함` : "무료배송"} · {method}{payment?.status === "refunded" && " 환불 완료"}</span></p>
                 <p className="mt-2 break-words text-xs text-gray-500">주문번호 {o.order_no}<br />{o.buyer_name} · {o.address}</p>
                 {o.tracking_no && <p className="mt-1 text-xs text-gray-700">{o.courier} {o.tracking_no}</p>}
-                {(o.status === "paid" || o.status === "shipped") && (
+                {o.status === "paid" && (
+                  <div className="mt-3">
+                    <ConfirmDialog action={updateMyOrderAction} fields={{ order_id: o.id, status: "cancelled" }} label="주문 취소" title="주문 취소" confirm="취소하기"
+                      className="min-h-10 px-3 py-1 max-sm:w-full" description={`${o.product_name} 주문을 취소하고 결제한 수단으로 돌려받습니다.`} />
+                  </div>
+                )}
+                {o.status === "shipped" && (
                   <form action={updateMyOrderAction} className="mt-3">
                     <input type="hidden" name="order_id" value={o.id} />
-                    <input type="hidden" name="status" value={o.status === "paid" ? "cancelled" : "delivered"} />
-                    <SubmitButton size="sm" variant="outline" className="max-sm:w-full">{o.status === "paid" ? "주문 취소" : "받았어요"}</SubmitButton>
+                    <input type="hidden" name="status" value="delivered" />
+                    <SubmitButton size="sm" variant="outline" className="max-sm:w-full">받았어요</SubmitButton>
                   </form>
                 )}
               </div>

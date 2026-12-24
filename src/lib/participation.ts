@@ -170,7 +170,9 @@ export function submitWork(
   find: (p: CampaignParticipation) => boolean,
   input: WorkInput
 ): { ok: true; participation: CampaignParticipation } | Failure {
-  const p = (db.campaign_participations ?? []).find((x) => x.creator_id === creator.id && find(x));
+  // 취소한 뒤 다시 신청하면 같은 유형의 참여가 여러 건 남으므로 살아 있는 참여를 먼저 고른다.
+  const own = (db.campaign_participations ?? []).filter((x) => x.creator_id === creator.id && find(x));
+  const p = own.find((x) => x.status !== "cancelled") ?? own[0];
   if (!p) return fail(404, "참여 기록을 찾을 수 없습니다.");
   if (!canSubmitWork(p)) return fail(409, "지금은 결과물을 제출할 수 없는 상태입니다.");
   if (!isWebUrl(input.link)) return fail(400, "http 또는 https로 시작하는 링크를 입력해 주세요.");

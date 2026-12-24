@@ -148,15 +148,15 @@ function ParticipantRow({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ decision: action, reason, expected_status: p.status }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const updated = await res.json();
         onUpdate(updated);
         refreshAlerts();
         showToast(action === "approve" ? "승인했습니다" : "반려했습니다");
       } else {
-        const { error } = await res.json().catch(() => ({ error: null }));
-        showToast(error ?? "검수하지 못했습니다.");
+        const data = await res?.json().catch(() => null);
+        showToast(data?.error ?? "검수하지 못했습니다.");
       }
     });
   }

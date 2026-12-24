@@ -324,7 +324,7 @@ export async function reviewCampaignAction(fd: FormData): Promise<void> {
   const user = await requireRole("admin");
   const id = String(fd.get("campaign_id") || "");
   const decision = String(fd.get("decision") || ""); // publish | reject
-  const memo = String(fd.get("admin_memo") || "");
+  const memo = String(fd.get("admin_memo") || fd.get("reason") || "").trim().slice(0, 500);
   tx((db) => {
     const c = db.ad_campaigns.find((x) => x.id === id);
     if (!c || c.status !== "admin_review") return;

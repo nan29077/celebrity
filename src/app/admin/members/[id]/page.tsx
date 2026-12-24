@@ -7,11 +7,12 @@ import { getDb } from "@/lib/db";
 import { GrantDiscount } from "./_grant-discount";
 import { PageHeader, Card, StatCard, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ROLE_LABELS, ADVERTISER_TYPE_LABELS, PLATFORM_LABELS, SOCIAL_PLATFORM_LABELS } from "@/lib/schema";
 import { formatKRW, formatPoint } from "@/lib/money";
 import { walletTxLabel } from "@/lib/queries";
 import { statusLabel, statusTone, POINT_TX_TYPE_LABELS, CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
-import { setMemberStatusAction } from "@/lib/actions/admin-actions";
+import { setMemberStatusAction, verifyChannelAction } from "@/lib/actions/admin-actions";
 import { SERVICE_ORDER_STATUS_LABELS, SERVICE_PAYMENT_METHOD_LABELS } from "@/lib/service-payment/catalog";
 import {
   IconUsers, IconFilm, IconMegaphone, IconDollarSign,
@@ -51,6 +52,11 @@ export default async function MemberDetailPage(
     .slice(0, 8);
   const videos     = db.videos.filter((v) => v.creator_id === member.id);
   const socials    = db.social_accounts.filter((s) => s.creator_id === member.id);
+  const channels   = [
+    ...socials.map((s) => ({ id: s.id, platform: SOCIAL_PLATFORM_LABELS[s.platform], name: s.account_name, url: s.channel_url, followers: s.follower_count, status: s.verified_status })),
+    ...db.creator_youtube_channels.filter((c) => c.creator_id === member.id)
+      .map((c) => ({ id: c.id, platform: "숏폼 운영 채널", name: c.channel_name, url: c.channel_url, followers: c.subscriber_count, status: c.verified_status })),
+  ];
   const payouts    = db.payout_requests.filter((r) => r.user_id === member.id);
   const campaigns  = db.ad_campaigns.filter((c) => c.advertiser_id === member.id);
   const referrer   = member.referred_by_user_id
@@ -129,11 +135,9 @@ export default async function MemberDetailPage(
               </form>
             )}
             {member.status !== "suspended" && (
-              <form action={setMemberStatusAction}>
-                <input type="hidden" name="id" value={member.id} />
-                <input type="hidden" name="status" value="suspended" />
-                <SubmitButton size="sm" variant="danger">계정 정지</SubmitButton>
-              </form>
+              <ConfirmDialog action={setMemberStatusAction} fields={{ id: member.id, status: "suspended" }}
+                label="계정 정지" title="회원 정지" confirm="정지하기" className="min-h-10 px-3 py-1"
+                description={`${member.name}님은 바로 로그인할 수 없고, 등록한 영상과 방송도 마켓에서 숨겨집니다. 다시 활성화하면 원래대로 돌아옵니다.`} />
             )}
           </div>
         </div>
@@ -231,21 +235,24 @@ export default async function MemberDetailPage(
           </Card>
 
           {/* SNS */}
-          {socials.length > 0 && (
+          {channels.length > 0 && (
             <Card>
               <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-900">
                 <IconGlobe size={15} className="text-blue-500" />
-                연동 SNS 채널 ({socials.length}개)
+                SNS 채널 ({channels.length}개)
               </h3>
               <div className="space-y-2">
-                {socials.map((s) => (
-                  <div key={s.id} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 p-3 sm:flex sm:bg-transparent sm:p-0">
-                    <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-bold text-gray-600">{SOCIAL_PLATFORM_LABELS[s.platform]}</span>
-                    <span className="col-start-1 row-start-2 flex-1 text-sm font-medium text-gray-800">{s.account_name}</span>
-                    <span className="col-start-2 row-start-2 text-xs text-gray-500">팔로워 {s.follower_count.toLocaleString("ko-KR")}명</span>
-                    <span className={`w-fit justify-self-end rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(s.verified_status)]}`}>
-                      {statusLabel(s.verified_status)}
-                    </span>
+                {channels.map((c) => (
+                  <div key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-gray-50 p-3">
+                    <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs font-bold text-gray-600">{c.platform}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone[statusTone(c.status)]}`}>{statusLabel(c.status)}</span>
+                    <a href={c.url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 basis-32 break-all text-sm font-medium text-accent-700 underline">{c.name}</a>
+                    <span className="text-xs text-gray-500">팔로워 {c.followers.toLocaleString("ko-KR")}명</span>
+                    <form action={verifyChannelAction}>
+                      <input type="hidden" name="channel_id" value={c.id} />
+                      <input type="hidden" name="verified" value={c.status === "verified" ? "0" : "1"} />
+                      <SubmitButton size="sm" variant="outline">{c.status === "verified" ? "인증 해제" : "채널 인증"}</SubmitButton>
+                    </form>
                   </div>
                 ))}
               </div>

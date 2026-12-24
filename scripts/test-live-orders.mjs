@@ -888,6 +888,37 @@ test("an own-video campaign needs a video, and rejected applicants do not fill i
   assert.equal(joined.video?.video_url, "https://example.com/v.mp4");
   assert.equal(tx((d) => joinCampaign(d, three, id, "deploy")).ok, false);
 });
+test("work can be submitted after a cancelled entry is applied for again", async () => {
+  const { joinCampaign, cancelParticipation, submitWork } = load("lib/participation");
+  const creator = getDb().profiles.find((p) => p.role === "creator");
+  const campaign = structuredClone(getDb().ad_campaigns[0]);
+  Object.assign(campaign, { id: "qa-rejoin", campaign_type: "distribute_only", status: "recruiting", distribution_count: 3, video_production_count: 0, participation_limit: null });
+  tx((d) => {
+    d.ad_campaigns.push(campaign);
+    (d.campaign_videos ??= []).push(...[1, 2].map((n) => ({ id: "qa-v" + n, campaign_id: campaign.id, video_url: "https://example.com/" + n + ".mp4", title: "v" + n, order_index: n, allocation_status: "available", created_at: "", updated_at: "" })));
+  });
+  const first = tx((d) => joinCampaign(d, creator, campaign.id, "deploy"));
+  assert.ok(first.ok, first.message);
+  assert.ok(tx((d) => cancelParticipation(d, creator, first.participation.id)));
+  const again = tx((d) => joinCampaign(d, creator, campaign.id, "deploy"));
+  assert.ok(again.ok, again.message);
+  tx((d) => void (d.campaign_participations.find((p) => p.id === again.participation.id).status = "accepted"));
+  const sent = tx((d) => submitWork(d, creator, (p) => p.campaign_id === campaign.id, { link: "https://youtu.be/abcdefghijk" }));
+  assert.ok(sent.ok, sent.message);
+  assert.equal(sent.participation.id, again.participation.id);
+});
+test("verifying a creator channel tells the creator once", async () => {
+  const { verifyChannelAction: verify } = load("./actions/admin-actions");
+  const account = getDb().social_accounts[0];
+  tx((d) => void (d.social_accounts[0].verified_status = "unverified"));
+  const told = () => getDb().notifications.filter((n) => n.user_id === account.creator_id && n.text.includes("채널이 인증되었습니다")).length;
+  const before = told();
+  await assert.rejects(verify(fd({ channel_id: account.id, verified: "1" })));
+  current = admin;
+  for (let i = 0; i < 2; i++) await verify(fd({ channel_id: account.id, verified: "1" }));
+  assert.equal(getDb().social_accounts[0].verified_status, "verified");
+  assert.equal(told(), before + 1);
+});
 test("overdue deposits leave the menu counts", () => {
   const { adminTasks } = load("lib/alerts");
   const waiting = () => adminTasks(getDb()).find((t) => t.label === "이용대금 입금 확인").count;

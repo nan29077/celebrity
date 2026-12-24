@@ -408,7 +408,7 @@ export async function saveShortsLinkAction(
     return { ok: false, message: "유튜브 쇼츠 링크 형식이 아닙니다. https://로 시작하는 영상 주소를 넣어 주세요." };
   }
 
-  tx((db) => {
+  const saved = tx((db) => {
     // 유효한 상품 id만 연동
     const validIds = productIds.filter((id) => db.products.some((p) => p.id === id));
     const status = validIds.length > 0 ? "linked" : "draft";
@@ -416,18 +416,17 @@ export async function saveShortsLinkAction(
       const link = db.creator_shorts_links.find(
         (s) => s.id === editId && s.creator_id === user.id
       );
-      if (link) {
-        link.shorts_url = shortsUrl;
-        link.title = title;
-        link.content_note = contentNote;
-        link.channel_id = channelId;
-        link.linked_product_ids = validIds;
-        link.status = status;
-        link.video_source = videoSource;
-        link.source_video_id = videoSource === "studio" ? sourceVideoId : null;
-        link.source_video_title = videoSource === "studio" ? sourceVideoTitle : null;
-        link.updated_at = now();
-      }
+      if (!link) return false;
+      link.shorts_url = shortsUrl;
+      link.title = title;
+      link.content_note = contentNote;
+      link.channel_id = channelId;
+      link.linked_product_ids = validIds;
+      link.status = status;
+      link.video_source = videoSource;
+      link.source_video_id = videoSource === "studio" ? sourceVideoId : null;
+      link.source_video_title = videoSource === "studio" ? sourceVideoTitle : null;
+      link.updated_at = now();
     } else {
       const link: CreatorShortsLink = {
         id: genId(),
@@ -446,7 +445,9 @@ export async function saveShortsLinkAction(
       };
       db.creator_shorts_links.push(link);
     }
+    return true;
   });
+  if (!saved) return { ok: false, message: "삭제된 쇼츠입니다. 새로 등록해 주세요." };
   revalidatePath("/creator/shorts-commerce");
   return { ok: true, message: "쇼츠가 저장되었습니다." };
 }

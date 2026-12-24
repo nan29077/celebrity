@@ -37,8 +37,8 @@ export function CampaignComments({ campaignId, initialComments, creator }: Props
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: text }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const newComment = await res.json();
         setComments((prev) => [...prev, newComment]);
         setText("");

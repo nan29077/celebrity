@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/date";
 import { getDb } from "@/lib/db";
 import { PageHeader, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ROLE_LABELS } from "@/lib/schema";
 import { nameOf } from "@/lib/queries";
 import { statusLabel, statusTone } from "@/lib/labels";
@@ -123,11 +124,9 @@ export default async function AdminMembersPage(
                           </form>
                         )}
                         {m.status !== "suspended" && (
-                          <form action={setMemberStatusAction}>
-                            <input type="hidden" name="id" value={m.id} />
-                            <input type="hidden" name="status" value="suspended" />
-                            <SubmitButton size="sm" variant="danger">정지</SubmitButton>
-                          </form>
+                          <ConfirmDialog action={setMemberStatusAction} fields={{ id: m.id, status: "suspended" }}
+                            label="정지" title="회원 정지" confirm="정지하기" className="min-h-10 px-3 py-1"
+                            description={`${m.name}님은 바로 로그인할 수 없고, 등록한 영상과 방송도 마켓에서 숨겨집니다. 다시 활성화하면 원래대로 돌아옵니다.`} />
                         )}
                       </div>
                     </td>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui";
 import { createResetLinkAction } from "@/lib/actions/account-link-actions";
+import { copyText } from "@/lib/clipboard";
 
 /** 메일을 받을 수 없는 회원에게 전달할 비밀번호 재설정 링크를 만든다. */
 export function ResetLink({ userId }: { userId: string }) {
@@ -15,7 +16,7 @@ export function ResetLink({ userId }: { userId: string }) {
     if ("error" in result) return setMessage(result.error);
     const url = location.origin + result.path;
     setLink(url);
-    const copied = await navigator.clipboard?.writeText(url).then(() => true, () => false);
+    const copied = await copyText(url);
     setMessage(`${copied ? "링크를 복사했습니다. " : ""}본인에게만 전달하세요. 24시간 동안 한 번만 쓸 수 있습니다.`);
   });
 

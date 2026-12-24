@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { copyText } from "@/lib/clipboard";
 import { wonText } from "@/lib/partner";
 import { IconLink, IconCheckCircle, IconUsers, IconDollarSign } from "@/components/icons";
 
@@ -21,21 +22,9 @@ export function ReferralCard({ reward, referralCode, referredCount, referralEarn
   }, [referralCode]);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(referralUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // fallback
-      const el = document.createElement("textarea");
-      el.value = referralUrl;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
+    if (!await copyText(referralUrl)) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (

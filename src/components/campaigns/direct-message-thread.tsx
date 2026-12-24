@@ -76,8 +76,8 @@ export function DirectMessageThread({
           from_name: currentUserName,
           content: trimmed,
         }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const newMsg = await res.json();
         setMessages((prev) => [...prev, newMsg]);
         setText("");

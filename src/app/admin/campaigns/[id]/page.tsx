@@ -5,6 +5,7 @@ import { formatStamp } from "@/lib/date";
 import { notFound } from "next/navigation";
 import { Card, PageHeader, StatusBadge, Badge, EmptyState } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { PLATFORM_LABELS } from "@/lib/schema";
 import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels";
 import { ReasonDialog } from "@/components/reason-dialog";
@@ -225,11 +226,11 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                     </div>
                   )}
                   {canCancel(pt) && pt.status !== "applied" && (
-                    <form action={cancelParticipationAction} className="flex flex-wrap items-center justify-end gap-2">
-                      <input type="hidden" name="participation_id" value={pt.id} />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <span className="text-xs text-gray-500">{pt.due_at ? `제출 기한 ${formatStamp(pt.due_at)}` : "제출 대기 중"}</span>
-                      <SubmitButton size="sm" variant="outline">참여 취소</SubmitButton>
-                    </form>
+                      <ConfirmDialog action={cancelParticipationAction} fields={{ participation_id: pt.id }} label="참여 취소" title="참여 취소"
+                        confirm="참여 취소하기" className="min-h-10 px-3 py-1" description="이 크리에이터의 자리와 배정한 영상을 다른 크리에이터에게 돌립니다. 크리에이터에게 알림을 보냅니다." />
+                    </div>
                   )}
                 </div>
                 {pt.status === "deploy_submitted" && (
@@ -288,11 +289,11 @@ export default async function ManagedCampaignDetailPage(props: { params: Promise
                     </div>
                   )}
                   {canCancel(pt) && pt.status !== "applied" && (
-                    <form action={cancelParticipationAction} className="flex flex-wrap items-center justify-end gap-2">
-                      <input type="hidden" name="participation_id" value={pt.id} />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
                       <span className="text-xs text-gray-500">{pt.due_at ? `제출 기한 ${formatStamp(pt.due_at)}` : "제출 대기 중"}</span>
-                      <SubmitButton size="sm" variant="outline">참여 취소</SubmitButton>
-                    </form>
+                      <ConfirmDialog action={cancelParticipationAction} fields={{ participation_id: pt.id }} label="참여 취소" title="참여 취소"
+                        confirm="참여 취소하기" className="min-h-10 px-3 py-1" description="이 크리에이터의 자리와 배정한 영상을 다른 크리에이터에게 돌립니다. 크리에이터에게 알림을 보냅니다." />
+                    </div>
                   )}
                 </div>
                 {pt.status === "video_submitted" && (

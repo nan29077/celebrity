@@ -141,6 +141,29 @@ export async function setMemberStatusAction(fd: FormData): Promise<void> {
   revalidatePath("/admin/members");
 }
 
+// === SNS 채널 인증 =====================================================
+export async function verifyChannelAction(fd: FormData): Promise<void> {
+  const admin = await requireAdmin();
+  const id = String(fd.get("channel_id") || "");
+  const verified = fd.get("verified") === "1";
+  tx((db) => {
+    const social = db.social_accounts.find((x) => x.id === id);
+    const channel = social ?? db.creator_youtube_channels.find((x) => x.id === id);
+    const status = verified ? "verified" : "unverified";
+    if (!channel || channel.verified_status === status) return;
+    channel.verified_status = status;
+    channel.updated_at = now();
+    const name = "account_name" in channel ? channel.account_name : channel.channel_name;
+    notify(db, channel.creator_id, verified ? `${name} 채널이 인증되었습니다.` : `${name} 채널의 인증이 해제되었습니다.`, "/creator/social");
+    audit(db, {
+      actorId: admin.id, action: verified ? "verify_channel" : "unverify_channel",
+      targetTable: social ? "social_accounts" : "creator_youtube_channels", targetId: id,
+    });
+  });
+  revalidatePath("/admin/members", "layout");
+  revalidatePath("/creator", "layout");
+}
+
 // === 영상 판매 승인/반려 ==============================================
 export async function approveVideoAction(fd: FormData): Promise<void> {
   const admin = await requireAdmin();
@@ -358,7 +381,7 @@ export async function cancelReferralRewardAction(fd: FormData): Promise<void> {
     audit(db, {
       actorId: admin.id,
       action: "cancel_referral_reward",
-      targetTable: "settings",
+      targetTable: "referral_rewards",
       targetId: id,
     });
     db.settings.updated_at = now();

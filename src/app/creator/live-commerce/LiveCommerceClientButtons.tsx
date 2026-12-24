@@ -3,22 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import { useLiveRoom } from "@/components/use-live-room";
+import { copyText } from "@/lib/clipboard";
 
 // ─── 링크 복사 버튼 ────────────────────────────────────────────────────────
 export function CopyButton({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
-  const handleCopy = () => {
-    const full = `${window.location.origin}${url}`;
-    navigator.clipboard.writeText(full).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
+  const handleCopy = async () => {
+    if (!await copyText(`${window.location.origin}${url}`)) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
   return (
     <button
       type="button"
       onClick={handleCopy}
-      className="flex items-center gap-1.5 rounded-lg bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition"
+      className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition"
     >
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
@@ -36,7 +35,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
   const handleShare = async () => {
     const full = `${window.location.origin}${url}`;
     if (navigator.share) return void navigator.share({ title, url: full }).catch(() => undefined);
-    await navigator.clipboard.writeText(full);
+    if (!await copyText(full)) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -44,7 +43,7 @@ export function ShareButton({ url, title }: { url: string; title: string }) {
     <button
       type="button"
       onClick={handleShare}
-      className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-80"
+      className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-80"
       style={{ background: "#FEE500", color: "#191919" }}
     >
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
@@ -63,7 +62,7 @@ export function ChatModalButton(props: { broadcastId: string; broadcastTitle: st
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition"
+        className="flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-500 hover:bg-gray-50 transition"
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />

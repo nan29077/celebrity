@@ -4,13 +4,14 @@ import {
   Card, PageHeader, StatCard, Badge, Table, Td, EmptyState,
 } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatKRW } from "@/lib/money";
 import { mergeRewards } from "@/lib/queries";
 import {
   payReferralRewardAction,
   cancelReferralRewardAction,
 } from "@/lib/actions/admin-actions";
-import { IconUsers, IconCheckCircle, IconX, IconChevronRight } from "@/components/icons";
+import { IconUsers, IconCheckCircle, IconChevronRight } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -259,13 +260,8 @@ export default async function AdminReferralsPage() {
                           지급 완료
                         </SubmitButton>
                       </form>
-                      <form action={cancelReferralRewardAction}>
-                        <input type="hidden" name="id" value={rw.id} />
-                        <SubmitButton size="sm" variant="danger">
-                          <IconX size={13} />
-                          취소
-                        </SubmitButton>
-                      </form>
+                      <ConfirmDialog action={cancelReferralRewardAction} fields={{ id: rw.id }} label="취소" title="추천 수당 취소" confirm="수당 취소"
+                        className="min-h-10 px-3 py-1" description={`추천 수당 ${formatKRW(rw.amount)}을 취소합니다. 취소한 수당은 다시 지급할 수 없습니다.`} />
                     </div>
                   </Td>
                 </tr>

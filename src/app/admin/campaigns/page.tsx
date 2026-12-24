@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { Card, LinkButton, PageHeader, StatusBadge, EmptyState, Badge, Input } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { formatKRW } from "@/lib/money";
 import { nameOf } from "@/lib/queries";
 import { PLATFORM_LABELS } from "@/lib/schema";
@@ -89,17 +90,18 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
               </div>
 
               {c.status === "admin_review" && (
-                <form action={reviewCampaignAction} className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
+                <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl bg-gray-50 p-3">
+                <form action={reviewCampaignAction} className="flex flex-wrap items-end gap-2">
                   {/* name="id"는 form.id를 가려 React가 누른 버튼의 값을 보내지 못한다. */}
                   <input type="hidden" name="campaign_id" value={c.id} />
                   <Input name="admin_memo" aria-label="관리자 메모" placeholder="관리자 메모 (선택)" className="max-w-xs" />
                   <button name="decision" value="publish" className="brand-primary min-h-11 px-3 py-2 text-sm font-semibold">
                     승인·게시
                   </button>
-                  <button name="decision" value="reject" className="min-h-11 rounded-full border border-red-100 bg-white px-3 py-2 text-sm font-semibold text-red-600">
-                    반려 (포인트 환불)
-                  </button>
                 </form>
+                <ReasonDialog action={reviewCampaignAction} fields={{ campaign_id: c.id, decision: "reject" }} label="반려 (포인트 환불)" title="광고 반려"
+                  description={`집행 금액 ${formatKRW(c.point_spent)}을 광고 예산으로 돌려놓습니다. 반려한 광고는 다시 게시할 수 없습니다.`} placeholder="반려 사유를 적어 주세요" />
+                </div>
               )}
 
               {pts.length > 0 && (
@@ -171,11 +173,12 @@ export default async function AdminCampaignsPage(props: { searchParams: Promise<
               )}
 
               {["in_progress", "submitted", "recruiting", "published"].includes(c.status) && (
-                <form action={completeCampaignAction} className="mt-3 flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="campaign_id" value={c.id} />
-                  <SubmitButton size="sm" variant="secondary">캠페인 완료 처리</SubmitButton>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <ConfirmDialog action={completeCampaignAction} fields={{ campaign_id: c.id }} label="캠페인 완료 처리" title="캠페인 완료" confirm="완료 처리"
+                    className="min-h-10 border-accent-200 px-3 py-1 text-accent-700 hover:bg-accent-50"
+                    description={`"${c.title}" 캠페인을 마칩니다. 결과물을 내지 않은 참여는 취소되고, 완료한 캠페인은 다시 모집할 수 없습니다.`} />
                   <span className="text-xs text-gray-500">지급하지 않은 예산 {formatKRW(unspentBudget(db, c))}은 광고 예산으로 돌아갑니다.</span>
-                </form>
+                </div>
               )}
 
               <div className="mt-4 border-t border-gray-100 pt-4">

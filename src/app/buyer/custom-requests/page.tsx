@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db";
 import type { CustomRequestStatus } from "@/lib/schema";
 import { linkedRequest } from "@/lib/custom-requests";
 import { cancelCustomRequestAction } from "@/lib/actions/custom-request-actions";
-import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RequestProgress } from "@/components/requests/request-progress";
 
 const STATUS_CONFIG: Record<CustomRequestStatus, { label: string; cls: string }> = {
@@ -160,9 +160,10 @@ export default async function BuyerCustomRequestsPage(
                 )}
                 {linked && <RequestProgress db={db} request={linked} />}
                 {(req.status === "pending" || req.status === "approved") && (
-                  <form action={cancelCustomRequestAction.bind(null, req.id)} className="mt-4 text-right">
-                    <SubmitButton size="sm" variant="outline">의뢰 취소</SubmitButton>
-                  </form>
+                  <div className="mt-4 text-right">
+                    <ConfirmDialog action={cancelCustomRequestAction.bind(null, req.id)} fields={{}} label="의뢰 취소" title="의뢰 취소" confirm="취소하기"
+                      className="min-h-10 px-3 py-1" description="취소한 의뢰는 다시 열 수 없습니다. 필요하면 새로 의뢰해 주세요." />
+                  </div>
                 )}
               </div>
             );

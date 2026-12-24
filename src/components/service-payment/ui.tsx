@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { copyText } from "@/lib/clipboard";
 import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/cn";
 import { RoomArtwork } from "@/components/layout/building-theme";
@@ -292,16 +293,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
 export function CopyButton({ text, label = "복사" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
+    if (!await copyText(text)) return;
     setDone(true);
     setTimeout(() => setDone(false), 1500);
   };

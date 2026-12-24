@@ -1,6 +1,8 @@
 "use client";
 
 import { canCancel, canSubmitWork } from "@/lib/participation-rules";
+import { copyText } from "@/lib/clipboard";
+import { isWebUrl } from "@/lib/input";
 import { cancelParticipationAction, toggleCampaignWishAction } from "@/lib/actions/campaign-actions";
 import { refreshAlerts } from "@/lib/alert-event";
 import { formatStamp } from "@/lib/date";
@@ -389,8 +391,8 @@ export function CreatorCampaignsUI({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ creator_id: userId, participation_type: participationType }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const p = await res.json();
         setParticipations((prev) => [...prev, p]);
         refreshAlerts();
@@ -406,8 +408,8 @@ export function CreatorCampaignsUI({
           showToast(`${participationTypeLabel(participationType)} 신청했습니다!`);
         }
       } else {
-        const err = await res.json();
-        showToast(err.error ?? "오류가 발생했습니다");
+        const err = await res?.json().catch(() => null);
+        showToast(err?.error ?? "처리하지 못했습니다. 다시 시도해 주세요.");
       }
     });
   }
@@ -425,16 +427,16 @@ export function CreatorCampaignsUI({
           note: videoNote,
           ...(videoFile ? { video_file_data: videoFile.data, video_file_name: videoFile.name, video_file_type: videoFile.type } : {}),
         }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const p = await res.json();
         setParticipations((prev) => prev.map((x) => x.id === p.id ? p : x));
         setVideoUrl(""); setVideoNote(""); setVideoFile(null);
         refreshAlerts();
         showToast("영상을 제출했습니다!");
       } else {
-        const err = await res.json();
-        showToast(err.error ?? "오류가 발생했습니다");
+        const err = await res?.json().catch(() => null);
+        showToast(err?.error ?? "처리하지 못했습니다. 다시 시도해 주세요.");
       }
     });
   }
@@ -445,16 +447,16 @@ export function CreatorCampaignsUI({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ creator_id: userId, type: "deploy", deploy_link: deployLink, note: deployNote }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const p = await res.json();
         setParticipations((prev) => prev.map((x) => x.id === p.id ? p : x));
         setDeployLink(""); setDeployNote("");
         refreshAlerts();
         showToast("배포 승인을 요청했습니다!");
       } else {
-        const err = await res.json();
-        showToast(err.error ?? "오류가 발생했습니다");
+        const err = await res?.json().catch(() => null);
+        showToast(err?.error ?? "처리하지 못했습니다. 다시 시도해 주세요.");
       }
     });
   }
@@ -994,18 +996,15 @@ export function CreatorCampaignsUI({
                 >
                   ⬇ 영상 다운로드(퍼가기)
                 </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (typeof navigator !== "undefined" && navigator.clipboard) {
-                      navigator.clipboard.writeText(videoSrc || "");
-                      showToast("영상 링크를 복사했습니다");
-                    }
-                  }}
-                  className="rounded-lg border border-accent-400 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100"
-                >
-                  🔗 영상 링크 복사
-                </button>
+                {isWebUrl(videoSrc) && (
+                  <button
+                    type="button"
+                    onClick={async () => showToast(await copyText(videoSrc) ? "영상 링크를 복사했습니다" : "복사하지 못했습니다")}
+                    className="rounded-lg border border-accent-400 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100"
+                  >
+                    🔗 영상 링크 복사
+                  </button>
+                )}
               </div>
               <p className="text-xs text-accent-700">
                 이 영상은 회원님에게 배타적으로 분배된 영상입니다. 다운로드해 본인 SNS 채널에 업로드한 뒤, 아래에 게시물 링크를 제출하면 배포 수익이 지급됩니다.

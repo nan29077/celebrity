@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PageHeader, StatCard, Button } from "@/components/ui";
+import { ReasonDialog } from "@/components/reason-dialog";
 import { AdminFilters } from "../filters";
 import { formatDate } from "@/lib/date";
 import { IconFilm, IconUsers, IconTag, IconClock } from "@/components/icons";
@@ -65,16 +66,18 @@ export default function AdminStudioPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"pending" | "approved" | "requests">("pending");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
   const fetchData = async () => {
     try {
       const res = await fetch("/api/admin/studio/status");
-      if (res.ok) {
-        const data = await res.json();
-        setPendingVideos(data.pendingVideos ?? []);
-        setApprovedVideos(data.approvedVideos ?? []);
-        setRequests(data.requests ?? []);
-      }
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setPendingVideos(data.pendingVideos ?? []);
+      setApprovedVideos(data.approvedVideos ?? []);
+      setRequests(data.requests ?? []);
+    } catch {
+      setError("목록을 불러오지 못했습니다. 새로고침해 주세요.");
     } finally {
       setLoading(false);
     }
@@ -82,15 +85,22 @@ export default function AdminStudioPage() {
 
   useEffect(() => { fetchData(); }, []);
 
-  const handleAction = async (videoId: string, action: "approve" | "reject") => {
+  const handleAction = async (videoId: string, action: "approve" | "reject", reason?: string) => {
     setActionLoading(videoId + action);
-    await fetch("/api/admin/studio/approve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ video_id: videoId, action }),
-    });
-    await fetchData();
-    setActionLoading(null);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/studio/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ video_id: videoId, action, reason }),
+      });
+      if (!res.ok) setError((await res.json().catch(() => null))?.error ?? "처리하지 못했습니다. 다시 시도해 주세요.");
+      await fetchData();
+    } catch {
+      setError("처리하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.");
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   return (
@@ -108,6 +118,8 @@ export default function AdminStudioPage() {
         { label: "판매 중 영상", active: tab === "approved", onSelect: () => setTab("approved") },
         { label: "제작 의뢰", active: tab === "requests", onSelect: () => setTab("requests") },
       ]} />
+
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
       {/* 탭 콘텐츠 */}
       {loading ? (
@@ -153,13 +165,8 @@ export default function AdminStudioPage() {
                         >
                           승인
                         </Button>
-                        <button
-                          onClick={() => handleAction(v.id, "reject")}
-                          disabled={actionLoading === v.id + "reject"}
-                          className="min-h-11 flex-1 rounded-full bg-red-50 py-2 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
-                        >
-                          ✕ 거절
-                        </button>
+                        <ReasonDialog action={(fd) => handleAction(v.id, "reject", String(fd.get("reason")))} fields={{}} label="거절" title="판매 신청 거절"
+                          placeholder="크리에이터에게 전할 사유를 적어 주세요" className="flex-1" />
                       </div>
                     </div>
                   ))}
@@ -194,13 +201,8 @@ export default function AdminStudioPage() {
                         <td data-label="가격" className="px-4 py-3 font-semibold text-accent-600">{formatKRW(v.studio_price ?? v.price)}</td>
                         <td data-label="승인일" className="px-4 py-3 text-xs text-gray-500">{v.studio_approved_at ? formatDate(v.studio_approved_at) : "-"}</td>
                         <td data-label="관리" className="px-4 py-3">
-                          <button
-                            onClick={() => handleAction(v.id, "reject")}
-                            disabled={actionLoading === v.id + "reject"}
-                            className="min-h-10 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
-                          >
-                            노출 해제
-                          </button>
+                          <ReasonDialog action={(fd) => handleAction(v.id, "reject", String(fd.get("reason")))} fields={{}} label="노출 해제" title="스튜디오 노출 해제"
+                            placeholder="크리에이터에게 전할 사유를 적어 주세요" className="min-h-10 px-3 py-1" />
                         </td>
                       </tr>
                     ))}

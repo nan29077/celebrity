@@ -67,15 +67,34 @@ export const viewport: Viewport = {
   themeColor: "#ff416c",
 };
 
+// 자동 완성이나 보안 확장 프로그램이 버튼과 입력칸에 속성을 붙이면 미리보기에 "1 Issue"가 뜬다.
+// 화면이 준비되는 동안 그 속성만 지운다. 앱에서 생긴 오류는 그대로 표시된다.
+const IGNORE_EXTENSIONS = `(() => {
+  const added = /^(fdprocessedid|bis_|cz-|__processed|data-(gr|lt|np|lastpass|dashlane|1p|bwignore|darkreader|sharkid|kwimpala|temp-mail)-?)/;
+  const clean = (el) => { for (const name of el.getAttributeNames()) if (added.test(name)) el.removeAttribute(name); };
+  const watch = new MutationObserver((list) => {
+    for (const m of list) {
+      if (m.type === "attributes") { if (added.test(m.attributeName)) clean(m.target); }
+      else for (const node of m.addedNodes) if (node.nodeType === 1) { clean(node); node.querySelectorAll("*").forEach(clean); }
+    }
+  });
+  watch.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
+  addEventListener("load", () => setTimeout(() => watch.disconnect(), 5000));
+})()`;
+
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ko">
-      <head><link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" /></head>
-      <body className="min-h-screen antialiased">{children}</body>
+    // 브라우저 확장 프로그램이 html과 body에 붙이는 속성은 화면 오류로 보지 않는다.
+    <html lang="ko" suppressHydrationWarning>
+      <head>
+        <link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: IGNORE_EXTENSIONS }} />}
+      </head>
+      <body className="min-h-screen antialiased" suppressHydrationWarning>{children}</body>
     </html>
   );
 }

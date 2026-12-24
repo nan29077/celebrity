@@ -80,8 +80,8 @@ export function ParticipationCommentThread({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ participation_id: participationId, content: trimmed }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         const newComment = await res.json() as ParticipationComment;
         setComments((prev) => [...prev, newComment]);
         setText("");

@@ -5,49 +5,8 @@ import { MediaImage } from "@/components/media-image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { CopyButton, ShareButton } from "../LiveCommerceClientButtons";
 import { createLiveBroadcastAction } from "@/lib/actions/live-actions";
-
-function CopyButton({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = () => {
-    const full = `${window.location.origin}${url}`;
-    navigator.clipboard.writeText(full);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className="flex items-center gap-2 rounded-xl border border-accent-400 bg-accent-50 px-4 py-2.5 text-sm font-semibold text-accent-700 hover:bg-accent-50 transition"
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
-        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
-      </svg>
-      {copied ? "복사됨!" : "링크 복사"}
-    </button>
-  );
-}
-
-function KakaoShareButton({ url, title }: { url: string; title: string }) {
-  const fullUrl = `${window.location.origin}${url}`;
-  const shareUrl = `https://sharer.kakao.com/talk/friends/picker/link?app_key=DEMO&link_ver=4.0&template_object=%7B%22object_type%22%3A%22text%22%2C%22text%22%3A%22${encodeURIComponent(title)}%22%2C%22link%22%3A%7B%22web_url%22%3A%22${encodeURIComponent(fullUrl)}%22%7D%7D`;
-  return (
-    <a
-      href={shareUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition hover:opacity-80"
-      style={{ background: "#FEE500", color: "#191919" }}
-    >
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 3C6.477 3 2 6.477 2 10.667c0 2.711 1.68 5.09 4.2 6.472l-1.062 4.002c-.094.355.38.629.666.393L10.87 18.9c.371.05.75.077 1.13.077 5.523 0 10-3.477 10-7.41C22 6.477 17.523 3 12 3z" />
-      </svg>
-      카카오톡 공유
-    </a>
-  );
-}
 
 export default function NewLiveBroadcastPage() {
   const router = useRouter();
@@ -60,17 +19,19 @@ export default function NewLiveBroadcastPage() {
 
   // 상품 목록 로드
   const loadProducts = async () => {
-    if (productsLoaded) return;
+    setError(null);
     try {
       const res = await fetch("/api/products-list");
       if (res.ok) {
         const data = await res.json();
         setProducts(data);
+        setProductsLoaded(true);
+        return;
       }
     } catch {
-      // 오류 무시
+      // 아래에서 안내한다.
     }
-    setProductsLoaded(true);
+    setError("상품 목록을 불러오지 못했습니다. 다시 눌러 주세요.");
   };
 
   const toggleProduct = (id: string) => {
@@ -119,7 +80,7 @@ export default function NewLiveBroadcastPage() {
 
           <div className="flex flex-col gap-3">
             <CopyButton url={result.broadcast_url} />
-            <KakaoShareButton url={result.broadcast_url} title={result.title} />
+            <ShareButton url={result.broadcast_url} title={result.title} />
             <Link
               href={result.broadcast_url}
               target="_blank"

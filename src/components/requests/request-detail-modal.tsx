@@ -123,11 +123,11 @@ export function RequestDetailModal({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ video_url: finalUrl, message: submitMessage }),
-      });
-      if (res.ok) {
+      }).catch(() => null);
+      if (res?.ok) {
         onSubmitSuccess();
       } else {
-        const data = await res.json().catch(() => null);
+        const data = await res?.json().catch(() => null);
         showToast(data?.error ?? "제출하지 못했습니다. 다시 시도해 주세요.");
       }
     });

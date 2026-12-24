@@ -4,6 +4,7 @@ import { requirePartner } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { PageHeader, Card, EmptyState, LinkButton } from "@/components/ui";
 import { SubmitButton } from "@/components/form";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SaleToggle } from "@/components/shorts-market/sale-toggle";
 import { formatKRW } from "@/lib/money";
 import { categoryName } from "@/lib/queries";
@@ -120,12 +121,14 @@ export default async function CreatorVideosPage() {
                 {/* 셀러 스튜디오 영역 */}
                 <div className="border-t border-gray-100 pt-3">
                   {isApproved && (
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-accent-50 px-2.5 py-1 text-xs font-semibold text-accent-700">
                         <IconLink size={11} />
                         셀러 스튜디오 승인됨 · 연동 대기
                       </span>
                       <span className="text-xs text-gray-500">판매가 {formatKRW(getTierPrice(v.duration_seconds, tiers))}</span>
+                      <ConfirmDialog action={toggleStudioAction} fields={{ video_id: v.id, enable: "0" }} label="노출 취소" title="셀러 스튜디오 노출 취소" confirm="노출 취소하기"
+                        className="min-h-10 px-3 py-1 text-xs" description="셀러 스튜디오에서 이 영상을 내립니다. 다시 노출하려면 새로 신청해 승인을 받아야 합니다." />
                     </div>
                   )}
 
