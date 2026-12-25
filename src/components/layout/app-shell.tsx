@@ -8,7 +8,6 @@ import { BuildingTheme, RoomArtwork } from "./building-theme";
 import { Brand } from "@/components/brand";
 import { NavIcon } from "@/components/icons";
 import type { NavItem } from "@/lib/nav";
-import { logoutAction } from "@/lib/actions/auth-actions";
 import type { Alerts } from "@/lib/alerts";
 import { ALERTS_EVENT } from "@/lib/alert-event";
 import { formatStamp } from "@/lib/date";
@@ -134,7 +133,7 @@ export function AppShell({ theme, nav, alerts: initial, userName, roleLabel, chi
           </div>
         ))}
       </nav>
-      <form action={logoutAction} className="ws-exit">
+      <form method="post" action="/api/logout" className="ws-exit">
         <button><LogOut size={18} />로그아웃</button>
       </form>
     </>;

@@ -240,12 +240,6 @@ export async function withdrawAction(_prev: ActionState, formData: FormData): Pr
   redirect("/login?withdrawn=1");
 }
 
-// --- 로그아웃 -----------------------------------------------------------
-export async function logoutAction(): Promise<void> {
-  await clearSession();
-  redirect("/login");
-}
-
 // 폼을 거치지 않은 직접 호출에서도 환경, 출처, 계정 역할을 다시 검증한다.
 export async function demoLoginAction(form: FormData) {
   if (!await canUseDemo()) redirect("/login");

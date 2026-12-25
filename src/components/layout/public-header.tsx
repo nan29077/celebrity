@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Menu, X } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { logoutAction } from "@/lib/actions/auth-actions";
 import s from "./public-header.module.css";
 
 const links = [
@@ -47,7 +46,7 @@ export function PublicHeader({ home, join = "/signup" }: { home: string | null; 
     }}>
       <Link href="/" className={s.logo} onClick={() => setOpen(false)}><Brand /></Link>
       <div className={s.account}>
-        {home ? <><form action={logoutAction}><button>로그아웃</button></form><Link href={home}>내 공간</Link></> :
+        {home ? <><form method="post" action="/api/logout"><button>로그아웃</button></form><Link href={home}>내 공간</Link></> :
           <><Link href="/login">로그인</Link><Link href={join}>회원가입</Link></>}
         <button ref={menu} className={s.menu} aria-controls="tower-menu" aria-expanded={open}
           aria-label={open ? "메뉴 닫기" : "메뉴 열기"} onClick={() => setOpen(!open)}>
