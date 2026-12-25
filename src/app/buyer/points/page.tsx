@@ -30,7 +30,7 @@ function chargeRow(db: Database, p: Payment): ChargeRow {
     id: p.id,
     date: formatStamp(p.paid_at ?? p.created_at),
     method: resume ? (p.metadata_json.deposit ? "가상계좌" : "결제 수단 선택") :
-      METHODS[method] ?? PROVIDERS[p.provider] ?? "테스트 충전",
+      METHODS[method] ?? PROVIDERS[p.provider] ?? "포인트 충전",
     resume, gift: gift || p.provider === "mock_gift_card",
     amount: p.amount,
     status: expired ? "기한 만료" : resume && !p.metadata_json.deposit ? "결제 대기" : waiting ? "입금 대기" : p.status === "paid" ? "충전 완료" : statusLabel(p.status),
@@ -72,7 +72,7 @@ export default async function BuyerPoints(props: { searchParams: Promise<{ error
 
 function PaymentForm({ error }: { error?: string }) {
   if (paymentMode() === "mock") {
-    return <p className="text-sm text-gray-600">현재 포인트 충전을 이용할 수 없습니다. 테스트 충전은 개발 환경에서만 이용할 수 있습니다.</p>;
+    return <p className="text-sm text-gray-600">현재 포인트 충전을 이용할 수 없습니다.</p>;
   }
   return (
     <>
@@ -92,7 +92,7 @@ function PaymentForm({ error }: { error?: string }) {
         </div>
         <SubmitButton>충전하기</SubmitButton>
       </form>
-      <p className="mt-3 text-xs leading-relaxed text-gray-600">가상계좌 입금과 상품권 충전은 테스트 환경에서만 이용할 수 있습니다.</p>
+      <p className="mt-3 text-xs leading-relaxed text-gray-600">충전한 포인트는 충전 내역에서 확인할 수 있습니다.</p>
     </>
   );
 }

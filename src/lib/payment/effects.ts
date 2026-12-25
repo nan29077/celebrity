@@ -94,8 +94,8 @@ export function applyPaymentEffects(db: Database, payment: Payment): void {
       if (db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer")) {
         const { charge_method, brand } = payment.metadata_json;
         let memo = "포인트 충전";
-        if (charge_method === "bank") memo = "테스트 가상계좌 입금";
-        if (charge_method === "buy") memo = `테스트 ${giftCardBrandLabel(String(brand))} 구매·충전`;
+        if (charge_method === "bank") memo = "가상계좌 입금";
+        if (charge_method === "buy") memo = `${giftCardBrandLabel(String(brand))} 구매·충전`;
         if (charge_method === "pin") memo = `${giftCardBrandLabel(String(brand))} PIN 충전`;
         const entry = addBuyerPointTx(db, { buyerId: payment.user_id, type: "charge", amount: payment.amount, memo });
         payment.metadata_json.buyer_point_transaction_id = entry.id;

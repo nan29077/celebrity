@@ -7,7 +7,7 @@ import { getCurrentUser } from "../auth";
 import { genId } from "../crypto";
 import { audit, notify } from "../services";
 import { displayName, type Database, type GiftCard, type Profile, type ServiceOrder, type ServicePaymentSettings, type UserVirtualAccount } from "../schema";
-import { beforeGateway, mockAllowed } from "../payment/provider";
+import { beforeGateway, fullReview, mockAllowed } from "../payment/provider";
 import { prepareCheckout, type CheckoutDraft } from "../payment/draft";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
 import { getGiftCardProvider } from "../payment/gift-card-provider";
@@ -35,6 +35,8 @@ import {
   getServicePaymentSettings,
   hashPin,
   isGiftCardUsable,
+  isOverdue,
+  isTestDeposit,
   markOrderDeposited,
   planGiftCardUsage,
   refundGiftCard,
@@ -296,7 +298,7 @@ export async function createBankTransferOrderAction(input: {
   revalidateAll();
   return {
     ok: true,
-    message: va.provider === "mock" ? "테스트 신청이 완료되었습니다. 실제로 송금하지 마세요." : "결제 신청이 완료되었습니다. 입금 기한 내에 아래 계좌로 입금해주세요.",
+    message: va.provider === "mock" ? "가상계좌가 발급되었습니다. 입금 기한을 확인해 주세요." : "결제 신청이 완료되었습니다. 입금 기한 내에 아래 계좌로 입금해주세요.",
     data: {
       order_no: result.order.order_no,
       total_amount: result.order.total_amount,
@@ -636,6 +638,27 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
     message: "상품권 구매가 완료되었습니다. 내 계정에 자동 등록되었습니다.",
     data: { ...toView(card), pin: formatPin(issued.pin), expires_at: card.expires_at },
   };
+}
+
+// 실제 입금 승인과 분리한다. 회원 본인의 심사용 가상계좌 주문만 허용한다.
+export async function confirmReviewDepositAction(orderNo: string): Promise<ServicePaymentResult> {
+  const user = await currentPayer();
+  if (!user || !fullReview()) return { ok: false, message: "결제 권한을 확인해 주세요." };
+  const result = tx(db => {
+    ensureServicePaymentCollections(db);
+    const order = db.service_orders.find(o => o.order_no === orderNo && o.user_id === user.id);
+    const pay = order && db.payments.find(p => p.id === order.payment_id);
+    if (!order || order.status !== "awaiting_deposit" || isOverdue(order) || !isTestDeposit(db, order) ||
+        !pay || pay.provider !== "va:mock" || pay.user_id !== user.id || pay.amount !== order.total_amount ||
+        pay.status !== "pending" || !order.provider_tx_id?.startsWith("mock_dep_")) {
+      return { ok: false, message: "입금 대기 중인 주문과 입금 기한을 확인해 주세요." };
+    }
+    const r = markOrderDeposited(db, order, { amount: order.total_amount, actorId: user.id, providerTxId: order.provider_tx_id });
+    if (r.ok) audit(db, { actorId: user.id, action: "review_deposit_confirmed", targetTable: "service_orders", targetId: order.id });
+    return r;
+  });
+  revalidateAll();
+  return result;
 }
 
 // --- 이용자 주문 취소 --------------------------------------------------------

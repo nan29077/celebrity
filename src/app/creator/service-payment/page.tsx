@@ -1,4 +1,4 @@
-import { mockAllowed } from "@/lib/payment/provider";
+import { fullReview, mockAllowed } from "@/lib/payment/provider";
 import { getVirtualAccountProvider } from "@/lib/payment/virtual-account-provider";
 import type { Metadata } from "next";
 import { requirePartner } from "@/lib/auth";
@@ -95,6 +95,7 @@ export default async function CreatorServicePaymentPage() {
     settings: {
       bank_transfer_enabled: settings.bank_transfer_enabled,
       test_deposit: testDeposit,
+      confirm_deposit: fullReview(),
       gift_card_enabled: settings.gift_card_enabled,
       virtual_account_bank: settings.virtual_account_bank,
       account_holder: settings.account_holder,

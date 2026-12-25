@@ -981,15 +981,19 @@ test("a broadcast only moves forward, and one with orders or on air cannot be de
   assert.ok(find("qa-b"));
 });
 const reviewMode = () => {
-  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "sandbox", CELEBRITY_ALLOW_MOCK_PAYMENT: "0" };
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "review", CELEBRITY_REVIEW_CHECKOUT: "full", CELEBRITY_ALLOW_MOCK_PAYMENT: "0" };
 };
 test("PG 심사는 별도 DB에서 두 결제 수단만 허용한다", async () => {
-  const { databaseName, pointChargePreview } = load("./payment/provider");
-  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "manual" };
+  const { databaseName, pointChargePreview, fullReview } = load("./payment/provider");
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "manual", CELEBRITY_REVIEW_CHECKOUT: "full" };
   assert.equal(databaseName(), "app.sqlite");
   assert.equal(pointChargePreview(), false);
-  reviewMode();
+  assert.equal(fullReview(), false);
+  runtime.env.CELEBRITY_PAYMENT_PROVIDER = "sandbox";
   assert.equal(databaseName(), "sandbox.sqlite");
+  reviewMode();
+  assert.equal(databaseName(), "pg-review.sqlite");
+  assert.equal(fullReview(), true);
   assert.equal(pointChargePreview(), true);
   denied(await submit("points"));
   const id = await pending();
@@ -1001,6 +1005,7 @@ test("PG 심사 포인트 입금과 상품권 구매는 중복 적립되지 않�
   reviewMode();
   const issue = await charge({ method: "bank", amount: 10000, requestId: "review-bank" });
   assert.ok(issue.pending);
+  assert.match(issue.pending.account, /^\d{3}-\*{6}-\d{5}$/);
   const finish = () => charge({ method: "confirm", id: issue.pending.id });
   assert.ok((await finish()).ok);
   denied(await finish());
@@ -1009,6 +1014,47 @@ test("PG 심사 포인트 입금과 상품권 구매는 중복 적립되지 않�
   await buy();
   assert.equal(buyerBalance(), initialBalance + 60000);
 });
+test("공개 심사에서 구매자는 PIN으로 충전하고 중복 사용을 막는다", async () => {
+  reviewMode();
+  const pin = await pinFor(30000);
+  assert.equal((await charge({ method: "pin", pin })).credited, 30000);
+  denied(await charge({ method: "pin", pin }));
+  assert.equal(buyerBalance(), initialBalance + 30000);
+});
+test("파트너 가입비 300만원에 상품권 여러 장을 쓴 뒤 서비스 입금과 상품권 구매·등록·사용까지 진행한다", () => joining(async ({ id, me, bill }) => {
+  reviewMode();
+  tx(d => { d.payments.find(p => p.id === id).amount = 3000000; });
+  const pins = [await pinFor(1000000), await pinFor(1000000), await pinFor(1000000)];
+  current = me();
+  for (const pin of pins) assert.equal((await member({ method: "check", paymentId: id, pin })).gift.balance, 1000000);
+  denied(await member({ method: "pins", paymentId: id, pins: [pins[0], pins[1], pins[0]] }));
+  assert.ok((await member({ method: "pins", paymentId: id, pins })).ok);
+  assert.equal(bill().status, "paid");
+  current = me();
+  assert.ok(current.is_partner);
+  const { createBankTransferOrderAction, confirmReviewDepositAction, purchaseGiftCardAction, verifyGiftCardPinAction, payWithGiftCardsAction } = load("./actions/service-payment-actions");
+  const selections = [{ service_key: "ai_video", option_key: "15s", quantity: 1 }];
+  const bank = await createBankTransferOrderAction({ selections, depositor_name: "검증", cash_receipt_type: "none" });
+  assert.ok(bank.ok, bank.message);
+  const finish = () => confirmReviewDepositAction(bank.data.order_no);
+  current = { ...me(), id: "other" };
+  denied(await finish());
+  current = me();
+  delete runtime.env.CELEBRITY_REVIEW_CHECKOUT;
+  denied(await finish());
+  reviewMode();
+  const result = await finish();
+  assert.ok(result.ok, result.message);
+  denied(await finish());
+  const card = await purchaseGiftCardAction({ brand, amount: 50000 });
+  assert.ok(card.ok, card.message);
+  const verified = await verifyGiftCardPinAction(card.data.pin);
+  assert.equal(verified.data.balance, 50000);
+  const used = await payWithGiftCardsAction({ selections, gift_card_ids: [verified.data.id] });
+  assert.ok(used.ok, used.message);
+  assert.equal(getDb().gift_cards.find(c => c.id === verified.data.id).balance, 47000);
+  assert.equal(getDb().service_orders.filter(o => o.status === "paid").length, 2);
+}));
 test("PG 심사 영상 구매는 승인 후에만 지급하고 가격 변경과 중복 승인을 차단한다", async () => {
   reviewMode();
   const { purchaseMarketAction } = load("lib/actions/shorts-market-actions");

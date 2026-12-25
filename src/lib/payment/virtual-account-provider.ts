@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "crypto";
+import { fullReview } from "./provider";
 
 // ===========================================================================
 // 계좌이체(고정식 가상계좌) 프로바이더 추상화
@@ -68,7 +69,7 @@ class MockVirtualAccountProvider implements VirtualAccountProvider {
       .slice(0, 12);
     return {
       bankName: input.bankName,
-      accountNo: `${digits.slice(0, 3)}-${digits.slice(3, 9)}-${digits.slice(9, 12)}${digits.slice(0, 2)}`,
+      accountNo: `${digits.slice(0, 3)}-${fullReview() ? "******" : digits.slice(3, 9)}-${digits.slice(9, 12)}${digits.slice(0, 2)}`,
       accountHolder: input.holderName,
       providerRef: `mock_va_${input.userId}`,
     };

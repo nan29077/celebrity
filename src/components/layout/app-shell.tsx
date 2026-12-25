@@ -11,7 +11,7 @@ import type { NavItem } from "@/lib/nav";
 import type { Alerts } from "@/lib/alerts";
 import { ALERTS_EVENT } from "@/lib/alert-event";
 import { formatStamp } from "@/lib/date";
-import { usePaymentReview, useBeforeGateway } from "@/components/payment-review";
+import { usePaymentReview, useBeforeGateway, useFullReview } from "@/components/payment-review";
 import "./workspace.css";
 
 const tabs: Record<string, string> = {
@@ -53,6 +53,7 @@ export function AppShell({ theme, nav, alerts: initial, userName, roleLabel, chi
   const section = pathname.split("/")[2];
   const review = usePaymentReview();
   const gateway = useBeforeGateway();
+  const full = useFullReview();
   const drawer = useRef<HTMLDialogElement>(null);
   const finder = useRef<HTMLDialogElement>(null);
   const bell = useRef<HTMLDialogElement>(null);
@@ -161,7 +162,7 @@ export function AppShell({ theme, nav, alerts: initial, userName, roleLabel, chi
           <button className="ws-open" onClick={openMenu} aria-haspopup="dialog" aria-label="메뉴 열기"><Menu /></button>
         </header>
         <main className="ws-content">
-          {review && !gateway && <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-900">테스트 환경 · 실제 결제, 배송 및 정산은 진행되지 않습니다.</p>}
+          {review && !gateway && !full && <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-900">실제 청구, 배송 및 정산은 진행되지 않습니다.</p>}
           {children}
         </main>
       </div>

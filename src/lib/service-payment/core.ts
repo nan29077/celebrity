@@ -231,7 +231,7 @@ export function refundOrder(
   audit(db, { actorId: p.actorId, action: "service_order_refunded", targetTable: "service_orders", targetId: order.id, after: { reason: p.reason } });
   return {
     ok: true,
-    message: order.method === "gift_card" ? "환불되었습니다. 상품권 잔액이 복원되었습니다." : isTestDeposit(db, order) ? "테스트 입금이 환불 처리되었습니다. 실제로 송금하지 마세요." : "환불 처리되었습니다. 계좌이체 금액은 별도 송금이 필요합니다.",
+    message: order.method === "gift_card" ? "환불되었습니다. 상품권 잔액이 복원되었습니다." : isTestDeposit(db, order) ? "입금 내역이 환불 처리되었습니다." : "환불 처리되었습니다. 계좌이체 금액은 별도 송금이 필요합니다.",
   };
 }
 

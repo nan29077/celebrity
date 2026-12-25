@@ -4,7 +4,7 @@ import { Guide, Intro, Section, Steps, NextGuide } from "@/components/guide";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { partnerFee, partnerReward, wonText } from "@/lib/partner";
-import { beforeGateway, paymentMode } from "@/lib/payment/provider";
+import { pgReview, paymentMode } from "@/lib/payment/provider";
 import { PartnerApplyButton } from "./PartnerApplyButton";
 
 export const metadata = { title: "파트너 라운지" };
@@ -32,7 +32,7 @@ export default async function PartnerPage() {
   const fee = wonText(partnerFee(settings));
   const benefits = benefitsFor(wonText(partnerReward(settings)));
   const steps = stepsFor(fee);
-  const apply = <PartnerApplyButton fee={partnerFee(settings)} mock={!beforeGateway() && paymentMode() === "mock"} isLoggedIn={!!user} isCreator={user?.role === "creator"} isPartner={!!user?.is_partner} />;
+  const apply = <PartnerApplyButton fee={partnerFee(settings)} mock={!pgReview() && paymentMode() === "mock"} isLoggedIn={!!user} isCreator={user?.role === "creator"} isPartner={!!user?.is_partner} />;
   return (
     <Guide path="/partner">
       <Intro floor={8} title="크레비오" accent="파트너 라운지"

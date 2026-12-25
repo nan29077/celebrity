@@ -36,7 +36,7 @@ export default async function BuyerOrdersPage() {
         <div className="grid gap-4 xl:grid-cols-2">
           {orders.map((o) => {
             const payment = payments.find(p => p.id === o.payment_id);
-            const method = !payment ? "포인트" : payment.provider === "mock_virtual_account" ? "테스트 가상계좌" : "테스트 상품권";
+            const method = !payment ? "포인트" : payment.provider === "mock_virtual_account" ? "가상계좌" : "상품권";
             const format = payment ? formatKRW : formatPoint;
             return (
             <article key={o.id} className="ws-card flex gap-3 border border-gray-200 bg-white p-4 sm:gap-4 sm:p-5">

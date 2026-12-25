@@ -43,6 +43,7 @@ export interface ServicePaymentPageData {
   settings: {
     bank_transfer_enabled: boolean;
     test_deposit: boolean;
+    confirm_deposit: boolean;
     gift_card_enabled: boolean;
     virtual_account_bank: string;
     account_holder: string;

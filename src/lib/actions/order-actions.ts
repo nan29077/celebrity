@@ -91,7 +91,7 @@ async function requestBank(db: Database, user: Profile, input: OrderInput): Prom
     const pending = pendingChargeDetails(payment);
     if (!pending) throw new Error("가상계좌 발급 실패");
     audit(current, { actorId: user.id, action: "live_deposit_requested", targetTable: "payments", targetId: payment.id });
-    return { ok: true, message: "테스트 가상계좌를 발급했습니다.", pending };
+    return { ok: true, message: "가상계좌를 발급했습니다.", pending };
   });
 }
 
@@ -180,7 +180,7 @@ async function submitOrder(user: Profile, fd: FormData): Promise<LiveOrderState>
   const brand = String(fd.get("brand") ?? "");
   const pin = String(fd.get("pin") ?? "");
   if (method === "pin" && (!/^[A-Za-z0-9 -]{1,64}$/.test(pin) || !isValidPinFormat(pin))) {
-    return error("테스트 상품권 PIN 16자리를 확인해 주세요.");
+    return error("상품권 PIN 16자리를 확인해 주세요.");
   }
   const gift: BuyerGiftInput = {
     ...(method === "pin" ? { method, pin } : { method: "buy" }),

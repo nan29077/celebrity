@@ -13,15 +13,23 @@ export type PaymentMode = "toss" | "mock" | "manual";
 
 // PG 심사는 별도 DB에서만 실행한다. 일반 운영의 mock 허용과는 독립적이다.
 export function pgReview(): boolean {
-  return beforeGateway() || process.env.CELEBRITY_PAYMENT_PROVIDER === "sandbox";
+  return process.env.CELEBRITY_PAYMENT_PROVIDER === "review" || process.env.CELEBRITY_PAYMENT_PROVIDER === "sandbox";
+}
+
+// 공개 심사에서만 별도 원장으로 발급부터 결제 완료까지 진행한다.
+export function fullReview(): boolean {
+  return process.env.CELEBRITY_PAYMENT_PROVIDER === "review" &&
+    process.env.CELEBRITY_REVIEW_CHECKOUT === "full" &&
+    (process.env.CELEBRITY_VIRTUAL_ACCOUNT_PROVIDER || "mock") === "mock" &&
+    (process.env.CELEBRITY_GIFT_CARD_PROVIDER || "mock") === "mock";
 }
 
 export function beforeGateway(): boolean {
-  return process.env.CELEBRITY_PAYMENT_PROVIDER === "review";
+  return process.env.CELEBRITY_PAYMENT_PROVIDER === "review" && !fullReview();
 }
 
 export function databaseName(): string {
-  if (beforeGateway()) return "pg-review.sqlite";
+  if (process.env.CELEBRITY_PAYMENT_PROVIDER === "review") return "pg-review.sqlite";
   if (pgReview()) return "sandbox.sqlite";
   return process.env.NODE_ENV === "production" ? "app.sqlite" : "preview.sqlite";
 }

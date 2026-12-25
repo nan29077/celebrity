@@ -36,7 +36,7 @@ function PaymentOptions({ options, method, onSelect, total }: {
   onSelect: (method: Method) => void;
   total: number;
 }) {
-  const gateway = useBeforeGateway();
+
   const { bankEnabled, brands } = options;
   const gift = method === "buy" || method === "pin";
   return (
@@ -57,7 +57,7 @@ function PaymentOptions({ options, method, onSelect, total }: {
         ))}
       </div>
       {method === "bank" && (
-        <p className="break-keep text-sm leading-relaxed text-accent-700">{gateway ? "입금이 확인되면 주문이 완료됩니다." : "테스트용 가상계좌로 입금하면 주문이 완료됩니다. 실제로 송금하지 마세요."}</p>
+        <p className="break-keep text-sm leading-relaxed text-accent-700">입금이 확인되면 주문이 완료됩니다.</p>
       )}
       {gift && (
         <>
@@ -72,14 +72,14 @@ function PaymentOptions({ options, method, onSelect, total }: {
             <Button type="button" aria-pressed={method === "pin"} variant={method === "pin" ? "secondary" : "outline"} onClick={() => onSelect("pin")}>보유 PIN</Button>
           </div>
           {method === "buy" ? (
-            <p className="break-keep text-sm leading-relaxed text-gray-600">{won(total)} 상품권을 구매해 주문에 바로 사용합니다.{!gateway && " 실제 금액은 청구되지 않습니다."}</p>
+            <p className="break-keep text-sm leading-relaxed text-gray-600">{won(total)} 상품권을 구매해 주문에 바로 사용합니다.</p>
           ) : (
             <div>
               <Label htmlFor="gift-pin" required>상품권 PIN</Label>
               <Input id="gift-pin" name="pin" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                 maxLength={64} pattern="[a-zA-Z0-9](?:[ \-]?[a-zA-Z0-9]){15}" placeholder="영문·숫자 16자리" required aria-describedby="pin-hint" />
               <p id="pin-hint" className="mt-2 break-keep text-sm leading-relaxed text-gray-600">
-                <strong className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "테스트 전용입니다. 실제 PIN은 입력하지 마세요."}</strong>{" "}
+                <strong className="text-accent-700">크레비오에서 발급한 PIN을 입력하세요.</strong>{" "}
                 상품권에서 {won(total)}만 차감하고 남은 금액은 다음에 사용할 수 있어요.
               </p>
             </div>
@@ -114,6 +114,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   const [quantity, setQuantity] = useState(1);
   const [requestId, setRequestId] = useState(newRequestId);
   const notice = useRef<HTMLParagraphElement>(null);
+
   const gateway = useBeforeGateway();
   const [dismissed, setDismissed] = useState<CheckoutDraft>();
   const { pending, cancelled } = state;
@@ -239,7 +240,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
         <form action={action} aria-busy={busy} className="space-y-3">
           <input type="hidden" name="paymentId" value={pending.id} />
           <p ref={notice} role="status" className="scroll-my-20 text-lg font-bold">가상계좌 입금 대기</p>
-          <p className="break-keep text-sm font-semibold text-accent-700">테스트용 계좌입니다. 실제로 송금하지 마세요.</p>
+          <p className="break-keep text-sm font-semibold text-accent-700">금액과 계좌 정보를 확인해 주세요.</p>
           <dl className="space-y-2 rounded-xl bg-gray-50 p-4 text-sm">
             {[
               ["입금 금액", won(pending.amount)],
@@ -255,7 +256,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
             ))}
           </dl>
           {!state.ok && <p role="alert" className="text-sm text-red-700">{state.message}</p>}
-          <Button type="submit" name="method" value="confirm" className="w-full" size="lg" disabled={busy}>테스트 입금 완료</Button>
+          <Button type="submit" name="method" value="confirm" className="w-full" size="lg" disabled={busy}>입금 확인</Button>
           <Button type="submit" name="method" value="cancel" className="w-full" variant="outline" disabled={busy}>발급 취소</Button>
           <Link href="/buyer/orders" className="flex min-h-11 items-center justify-center text-sm font-semibold text-accent-700">상품 주문 내역에서 계속하기</Link>
         </form>

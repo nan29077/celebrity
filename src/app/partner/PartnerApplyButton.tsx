@@ -44,7 +44,7 @@ export function PartnerApplyButton({ fee, mock, isLoggedIn, isCreator, isPartner
         <form action={startPartnerPaymentAction}>
           <SubmitButton className="w-full">결제하기</SubmitButton>
         </form>
-        {mock && <p className="mt-3 text-center text-xs">테스트 환경이라 실제 금액이 청구되지 않습니다.</p>}
+        {mock && <p className="mt-3 text-center text-xs">실제 금액이 청구되지 않습니다.</p>}
       </dialog>
     </>
   );

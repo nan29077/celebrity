@@ -56,7 +56,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
   return (
     <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-4">
       <div className="rounded-2xl bg-accent-50 p-4">
-        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">{gateway ? "결제 금액" : "테스트 결제 · 실제 청구 없음"}</span>
+        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">결제 금액</span>
         <p className="mt-3 text-sm font-semibold text-gray-700">{orderName}</p>
         <p className="text-3xl font-extrabold tabular-nums text-accent-700">{won(amount)}</p>
       </div>
@@ -66,7 +66,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
         onChange={(next) => { setMode(next); setNotice(null); }}
         compact
         tabs={[
-          { key: "bank", title: "가상계좌 결제", desc: gateway ? "전용 계좌로 입금" : "실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled },
+          { key: "bank", title: "가상계좌 결제", desc: "전용 계좌로 입금", icon: Ico.Card, disabled: !bankEnabled },
           { key: "gift", title: "상품권 결제", desc: "구매 또는 PIN 등록", icon: Ico.Gift, disabled: !brands.length },
         ]}
       />
@@ -81,11 +81,11 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
               </dl>
               <div className="grid grid-cols-[1fr_2fr] gap-2">
                 <Button type="button" variant="outline" className="px-2" onClick={() => send({ method: "cancel", paymentId })}>발급 취소</Button>
-                <Button type="button" onClick={() => send({ method: "confirm", paymentId })}>테스트 입금 완료</Button>
+                <Button type="button" onClick={() => send({ method: "confirm", paymentId })}>입금 확인</Button>
               </div>
             </>
           ) : <Button type="button" size="lg" className="w-full" onClick={() => send({ method: "bank", paymentId })}>{gateway ? "가상계좌 결제하기" : "가상계좌 발급하기"}</Button>}
-          <InfoList items={gateway ? ["결제 금액과 주문 내용을 확인해 주세요.", "가상계좌 입금이 확인되면 결제가 완료됩니다."] : ["테스트 전용 계좌입니다. 실제로 송금하지 마세요.", "테스트 입금을 완료하면 결제가 바로 끝납니다."]} />
+          <InfoList items={gateway ? ["결제 금액과 주문 내용을 확인해 주세요.", "가상계좌 입금이 확인되면 결제가 완료됩니다."] : ["계좌번호와 입금 기한을 확인해 주세요.", "입금 확인 후 결제가 완료됩니다."]} />
         </>
       ) : (
         <>
@@ -95,7 +95,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
             <Button type="button" size="lg" className="w-full" onClick={() => send({ method: "buy", paymentId, brand })}>
               <Ico.Cart size={20} /> 상품권 구매하고 결제
             </Button>
-            <p className="text-[13px] text-gray-600">{gateway ? `선택한 상품권으로 ${won(amount)} 결제 정보를 확인합니다.` : <>실제 결제 없이 {won(amount)} 상품권을 테스트로 구매해 바로 사용합니다.</>}</p>
+            <p className="text-[13px] text-gray-600">{gateway ? `선택한 상품권으로 ${won(amount)} 결제 정보를 확인합니다.` : <>{won(amount)} 상품권을 구매해 바로 사용합니다.</>}</p>
           </section>
           <section className="space-y-3 rounded-2xl border border-gray-200 p-4">
             <h2 className="font-extrabold">상품권 사용하기</h2>
@@ -107,7 +107,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
               stacked
               submitLabel="상품권 추가"
               notes={[
-                <strong key="test" className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "관리자가 발행한 테스트 PIN만 입력하세요."}</strong>,
+                <strong key="test" className="text-accent-700">크레비오에서 발급한 PIN을 입력하세요.</strong>,
                 "여러 장을 함께 쓸 수 있고, 남은 금액은 상품권에 그대로 남습니다.",
               ]}
             />

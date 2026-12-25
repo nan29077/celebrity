@@ -25,6 +25,7 @@ import {
   purchaseGiftCardAction,
   verifyGiftCardPinAction,
   cancelMyServiceOrderAction,
+  confirmReviewDepositAction,
   type GiftCardView,
   type OrderSummary,
   type PurchasedGiftCard,
@@ -92,7 +93,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
   const [guideOpen, setGuideOpen] = useState(false);
   const [buyConfirm, setBuyConfirm] = useState(false);
   const [purchased, setPurchased] = useState<PurchasedGiftCard | null>(null);
-  const [result, setResult] = useState<{ method: Method; summary: OrderSummary } | null>(null);
+  const [result, setResult] = useState<{ summary: OrderSummary } | null>(null);
   const [detail, setDetail] = useState<OrderView | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderView | null>(null);
 
@@ -168,7 +169,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         });
         if (r.gateway) { setDraft(r.gateway); return; }
         if (!r.ok || !r.data) return notify(false, r.message);
-        setResult({ method, summary: r.data });
+        setResult({ summary: r.data });
         resetSelection();
         router.refresh();
       });
@@ -178,7 +179,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         const r = await payWithGiftCardsAction({ selections, gift_card_ids: applied.map((a) => a.id), memo });
         if (r.gateway) { setDraft(r.gateway); return; }
         if (!r.ok || !r.data) return notify(false, r.message);
-        setResult({ method, summary: r.data });
+        setResult({ summary: r.data });
         resetSelection();
         router.refresh();
       });
@@ -205,6 +206,24 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       setPurchased(r.data);
       router.refresh();
     });
+
+  const confirmDeposit = (orderNo: string) => run("deposit", async () => {
+    const r = await confirmReviewDepositAction(orderNo);
+    setDetail(null);
+    if (r.ok) {
+      setResult({ summary: { order_no: orderNo, total_amount: result?.summary.total_amount ?? detail?.total_amount ?? 0, status: "paid" } });
+    } else {
+      setResult(null);
+      notify(false, r.message);
+    }
+    router.refresh();
+  });
+
+  const depositButton = (orderNo: string) => settings.confirm_deposit ? (
+    <button type="button" className="h-11 w-full brand-primary text-sm" disabled={pending} onClick={() => confirmDeposit(orderNo)}>
+      {busy === "deposit" ? "확인 중..." : "입금 확인"}
+    </button>
+  ) : null;
 
   const confirmCancel = () => {
     if (!cancelTarget) return;
@@ -253,7 +272,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         value={method}
         onChange={setMethod}
         tabs={[
-          { key: "bank_transfer", title: bankTitle, desc: gateway ? "가상계좌로 입금하여 결제" : settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌로 입금하여 결제", icon: Ico.Card, disabled: methodDisabled("bank_transfer") },
+          { key: "bank_transfer", title: bankTitle, desc: gateway ? "가상계좌로 입금하여 결제" : settings.test_deposit ? "전용 계좌 발급 및 입금 확인" : "회사 계좌로 입금하여 결제", icon: Ico.Card, disabled: methodDisabled("bank_transfer") },
           { key: "gift_card", title: "상품권 결제", desc: "상품권을 구매하거나 PIN을 등록하여 결제", icon: Ico.Gift, disabled: methodDisabled("gift_card") },
         ]}
       />
@@ -363,7 +382,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           {method === "bank_transfer" ? (
             <>
               <div>
-                <StepHeader n={2} title={bankTitle} desc={gateway ? "입금자 정보와 현금영수증 발급 여부를 입력해 주세요." : settings.test_deposit ? "테스트 전용 계좌입니다. 실제로 송금하지 마세요." : "입금 신청 후 안내되는 회사 계좌로 결제해 주세요."} />
+                <StepHeader n={2} title={bankTitle} desc={gateway ? "입금자 정보와 현금영수증 발급 여부를 입력해 주세요." : settings.test_deposit ? "입금자명과 현금영수증 발급 여부를 입력해 주세요." : "입금 신청 후 안내되는 회사 계좌로 결제해 주세요."} />
                 <div className="ws-card space-y-4 border border-gray-200 bg-white p-4 sm:p-5">
                   {gateway ? (
                     <div className="rounded-xl bg-accent-50 p-4 text-sm font-semibold text-accent-700">가상계좌 · 입금 기한 {settings.deposit_deadline_hours}시간</div>
@@ -371,7 +390,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     <div className="rounded-xl bg-accent-50 p-4">
                       <div className="flex items-center gap-2 text-sm font-bold text-accent-700">
                         <Ico.Bank size={14} />
-                        {settings.test_deposit ? "테스트 가상계좌" : "내 전용 가상계좌"}
+                        {settings.test_deposit ? "가상계좌" : "내 전용 가상계좌"}
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-3">
                         <span className="text-sm font-bold text-gray-600">{data.virtualAccount.bank_name}</span>
@@ -384,7 +403,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     <div className="rounded-xl border border-dashed border-gray-200 p-4 text-sm text-gray-500">
                       <div className="flex items-center gap-2 font-semibold text-gray-800">
                         <Ico.Bank size={16} />
-                        {settings.test_deposit ? "테스트 가상계좌 발급" : "회사 입금 계좌"}
+                        {settings.test_deposit ? "가상계좌 발급" : "회사 입금 계좌"}
                       </div>
                       <p className="mt-1 text-[13px]">
                         {settings.test_deposit ? "처음 신청할 때 회원 전용 계좌가 발급됩니다." : "신청이 완료되면 계좌번호를 확인할 수 있습니다."}
@@ -455,9 +474,9 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               <div>
                 <StepHeader n={3} title="입금 안내" />
                 <InfoList
-                  tone={settings.test_deposit ? "amber" : "default"}
+                  tone="default"
                   items={gateway ? ["결제할 서비스와 총액을 확인해 주세요.", "계좌 발급 후 입금 기한 안에 신청 금액과 동일한 금액을 입금해 주세요."] : settings.test_deposit ? [
-                    "실제 송금은 필요하지 않습니다. 관리자가 테스트 입금을 확인하면 결제가 완료됩니다.",
+                    "발급된 계좌 정보와 결제 금액을 확인해 주세요.",
                     `주문은 신청 후 ${settings.deposit_deadline_hours}시간 동안 유효합니다. 결제 내역에서 상태를 확인하세요.`,
                   ] : [
                     <>신청 후 <b className="text-gray-800">{settings.deposit_deadline_hours}시간 이내</b>에 결제 금액과 동일한 금액을 입금해 주세요.</>,
@@ -499,13 +518,13 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
                   </button>
                   <p className="text-[13px] leading-relaxed text-gray-600">
-                    {gateway ? "선택한 상품권의 종류와 금액을 확인하고 구매하세요." : settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "지금은 아래에서 발급받은 PIN만 사용할 수 있습니다."}
+                    {gateway ? "선택한 상품권의 종류와 금액을 확인하고 구매하세요." : settings.gift_card_purchase_enabled ? "구매한 상품권은 내 계정에 등록됩니다." : "지금은 아래에서 발급받은 PIN만 사용할 수 있습니다."}
                   </p>
                 </div>
               </div>
 
               <div>
-                <StepHeader n={3} title="상품권 사용하기" desc={gateway ? "크레비오에서 발급한 상품권 PIN을 입력해 주세요." : settings.gift_card_purchase_enabled ? "테스트 PIN만 입력하세요. 실제 상품권 번호는 사용하지 마세요." : "보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요."} />
+                <StepHeader n={3} title="상품권 사용하기" desc={gateway ? "크레비오에서 발급한 상품권 PIN을 입력해 주세요." : settings.gift_card_purchase_enabled ? "크레비오에서 발급한 PIN을 입력해 주세요." : "보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요."} />
                 <GiftPinForm
                   pin={pin}
                   onPinChange={setPin}
@@ -652,7 +671,6 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                         <td data-label="결제일시" className="whitespace-nowrap px-4 py-3 text-gray-500">{o.paid_at ?? o.created_at}</td>
                         <td data-label="결제방법" className="px-4 py-3">
                           <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
-                          {o.test_deposit && <Pill tone="yellow">테스트</Pill>}
                         </td>
                         <td data-label="서비스 항목" className="max-w-[220px] truncate px-4 py-3 text-gray-800">
                           {o.items[0]?.service_name}
@@ -732,7 +750,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <Ico.Bank size={18} /> {bankTitle}
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                {gateway ? "가상계좌에 신청 금액을 입금하면 확인 후 결제가 완료됩니다." : settings.test_deposit ? "테스트 계좌에는 실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 완료됩니다." : "신청 후 안내되는 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다."} 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
+                {gateway ? "가상계좌에 신청 금액을 입금하면 확인 후 결제가 완료됩니다." : settings.test_deposit ? "가상계좌 발급 후 입금이 확인되면 결제가 완료됩니다." : "신청 후 안내되는 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다."} 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
               </p>
             </div>
             <div className="rounded-xl bg-gray-100 p-4">
@@ -740,7 +758,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <Ico.Gift size={18} /> 상품권 결제
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                {gateway ? "상품권을 구매하거나 보유한 PIN을 등록해 주세요." : settings.gift_card_purchase_enabled ? "테스트 상품권을 구매하거나 발급받은 PIN을 등록해 주세요." : "보유한 상품권의 PIN을 등록해 주세요."} 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
+                {gateway ? "상품권을 구매하거나 보유한 PIN을 등록해 주세요." : settings.gift_card_purchase_enabled ? "상품권을 구매하거나 발급받은 PIN을 등록해 주세요." : "보유한 상품권의 PIN을 등록해 주세요."} 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
               </p>
             </div>
           </div>
@@ -786,7 +804,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           </div>
           <InfoList
             tone="amber"
-            items={gateway ? ["구매 금액과 상품권 종류를 확인해 주세요.", "결제 승인 후 상품권 등록 내역에서 확인할 수 있습니다."] : ["구매한 상품권은 내 계정에 자동 등록되며, PIN 번호는 구매 직후 1회만 표시됩니다.", "결제 연동 준비 중으로 현재는 테스트 결제로 처리됩니다."]}
+            items={gateway ? ["구매 금액과 상품권 종류를 확인해 주세요.", "결제 승인 후 상품권 등록 내역에서 확인할 수 있습니다."] : ["구매한 상품권은 내 계정에 자동 등록되며, PIN 번호는 구매 직후 1회만 표시됩니다.", "상품권 등록 내역에서 잔액을 확인할 수 있습니다."]}
           />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setBuyConfirm(false)} className="h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-accent-50">
@@ -805,7 +823,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           <div className="space-y-4">
             <div className="rounded-2xl bg-gradient-to-br from-accent-700 to-accent-800 p-4 text-white sm:p-5">
               <div className="flex items-center justify-between text-sm font-bold">
-                <span>{purchased.brand_label} · 테스트</span>
+                <span>{purchased.brand_label}</span>
                 <Ico.Gift size={20} />
               </div>
               <div className="mt-3 text-2xl font-black">{won(purchased.face_value)}</div>
@@ -839,12 +857,12 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
       {/* ── 모달: 결제 결과 ── */}
       <Modal open={!!result} onClose={() => setResult(null)}>
-        {result && <ResultView method={result.method} s={result.summary} onClose={() => setResult(null)} />}
+        {result && <ResultView depositButton={depositButton(result.summary.order_no)} s={result.summary} onClose={() => setResult(null)} />}
       </Modal>
 
       {/* ── 모달: 주문 상세 ── */}
       <Modal open={!!detail} onClose={() => setDetail(null)} title="결제 상세" wide>
-        {detail && <DetailView o={detail} onCancel={() => setCancelTarget(detail)} />}
+        {detail && <DetailView depositButton={depositButton(detail.order_no)} o={detail} onCancel={() => setCancelTarget(detail)} />}
       </Modal>
 
       {/* ── 모달: 취소 확인 ── */}
@@ -882,7 +900,7 @@ function remarkOf(o: OrderView): string {
   return "-";
 }
 
-function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; onClose: () => void }) {
+function ResultView({ s, onClose, depositButton }: { depositButton: React.ReactNode; s: OrderSummary; onClose: () => void }) {
   const isQuote = s.status === "quote_requested";
   const awaiting = s.status === "awaiting_deposit";
   return (
@@ -891,13 +909,13 @@ function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; o
         {awaiting ? <Ico.Clock size={28} /> : <Ico.CheckCircle size={28} />}
       </div>
       <div>
-        <h3 className="text-xl font-black text-gray-900">{s.test_deposit ? "테스트 가상계좌가 발급됐어요" : awaiting ? "입금을 기다리고 있어요" : isQuote ? "견적 요청이 접수되었어요" : "결제가 완료되었어요"}</h3>
+        <h3 className="text-xl font-black text-gray-900">{s.test_deposit ? "가상계좌가 발급됐어요" : awaiting ? "입금을 기다리고 있어요" : isQuote ? "견적 요청이 접수되었어요" : "결제가 완료되었어요"}</h3>
         <p className="mt-1 font-mono text-xs text-gray-500">주문번호 {s.order_no}</p>
       </div>
 
       {awaiting && (
         <div className="space-y-2 rounded-xl bg-gray-100 p-4 text-left text-sm">
-          {s.test_deposit && <p className="rounded-xl bg-accent-50 p-3 font-semibold text-accent-700">실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 결제가 완료됩니다.</p>}
+          {s.test_deposit && <p className="rounded-xl bg-accent-50 p-3 font-semibold text-accent-700">금액과 계좌 정보를 확인해 주세요.</p>}
           <Row k="입금 금액" v={<span className="text-lg font-black text-accent-700">{won(s.total_amount)}</span>} />
           <Row k="입금 은행" v={s.bank_name} />
           <Row k="계좌번호" v={<span className="flex flex-wrap items-center justify-end gap-2"><span className="break-all font-mono font-bold text-gray-900">{s.account_no}</span>{s.account_no && !s.test_deposit && <CopyButton text={s.account_no.replace(/-/g, "")} />}</span>} />
@@ -906,7 +924,7 @@ function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; o
         </div>
       )}
 
-      {method === "gift_card" && s.status === "paid" && (
+      {s.status === "paid" && (
         <div className="space-y-2 rounded-xl bg-gray-100 p-4 text-left text-sm">
           <Row k="결제 금액" v={<span className="text-lg font-black text-gray-900">{won(s.total_amount)}</span>} />
           {s.gift_card_usages?.map((u, i) => (
@@ -915,9 +933,10 @@ function ResultView({ method, s, onClose }: { method: Method; s: OrderSummary; o
         </div>
       )}
 
+      {awaiting && s.test_deposit && depositButton}
       {s.quote_order_no && !isQuote && <p className="text-[13px] text-blue-700">견적 서비스는 별도 주문({s.quote_order_no})으로 접수되었습니다.</p>}
 
-      <button type="button" onClick={onClose} className="h-11 w-full brand-primary text-sm">
+      <button type="button" onClick={onClose} className={awaiting && depositButton ? "h-11 w-full text-sm font-semibold text-gray-600" : "h-11 w-full brand-primary text-sm"}>
         확인
       </button>
     </div>
@@ -939,7 +958,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 
 const RECEIPT_LABELS: Record<string, string> = { none: "미발행", income: "소득공제", expense: "지출증빙" };
 
-function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
+function DetailView({ o, onCancel, depositButton }: { depositButton: React.ReactNode; o: OrderView; onCancel: () => void }) {
   const st = SERVICE_ORDER_STATUS_LABELS[o.status] ?? { label: o.status, tone: "gray" as Tone };
   return (
     <div className="space-y-5 text-sm">
@@ -948,7 +967,6 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         <Pill tone={METHOD_TONE[o.method] ?? "gray"}>{SERVICE_PAYMENT_METHOD_LABELS[o.method] ?? o.method}</Pill>
         <Pill tone={st.tone}>{st.label}</Pill>
         {o.progress && <Pill tone={SERVICE_PROGRESS_LABELS[o.progress].tone}>{SERVICE_PROGRESS_LABELS[o.progress].label}</Pill>}
-        {o.test_deposit && <Pill tone="yellow">테스트 입금</Pill>}
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-gray-200">
@@ -986,7 +1004,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         {o.paid_at && <Row k="결제일시" v={o.paid_at} />}
         {o.virtual_account && (
           <>
-            {o.test_deposit && <p className="font-semibold text-accent-700">테스트 가상계좌입니다. 실제로 송금하지 마세요.</p>}
+            {o.test_deposit && <p className="font-semibold text-accent-700">가상계좌 결제</p>}
             <Row k="입금 계좌" v={<span className="flex flex-wrap items-center justify-end gap-2"><span>{o.virtual_account.bank_name} <span className="font-mono">{o.virtual_account.account_no}</span></span>{o.status === "awaiting_deposit" && !o.test_deposit && <CopyButton text={o.virtual_account.account_no.replace(/-/g, "")} />}</span>} />
             <Row k="예금주" v={o.virtual_account.account_holder} />
             <Row k="입금자명" v={o.depositor_name} />
@@ -1003,6 +1021,7 @@ function DetailView({ o, onCancel }: { o: OrderView; onCancel: () => void }) {
         {o.cancel_reason && <Row k="취소 사유" v={o.cancel_reason} />}
       </div>
 
+      {o.test_deposit && o.status === "awaiting_deposit" && depositButton}
       {(o.status === "awaiting_deposit" || o.status === "quote_requested") && (
         <button type="button" onClick={onCancel} className="h-10 w-full rounded-xl border border-red-500/40 text-sm font-semibold text-red-700 hover:bg-red-50">
           {o.status === "quote_requested" ? "견적 요청 취소" : "주문 취소"}

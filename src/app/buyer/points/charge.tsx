@@ -120,7 +120,7 @@ function DepositDetails({ pending }: { pending: PendingCharge }) {
     <>
       <div>
         <h3 className="flex items-center gap-2 font-bold"><Clock size={18} className="text-accent-600" /> 입금 대기</h3>
-        <p className="mt-2 text-sm font-semibold text-accent-700">테스트용 가상계좌입니다. 실제로 송금하지 마세요.</p>
+        <p className="mt-2 text-sm font-semibold text-accent-700">금액과 계좌 정보를 확인한 후 입금 확인을 눌러 주세요.</p>
       </div>
       <Details rows={[
         ["입금 금액", formatKRW(pending.amount)],
@@ -209,7 +209,7 @@ export function Charge({ options }: { options: Options }) {
       buy={!bank}
       value={value}
       onChange={text => { setValue(text); setNotice(null); }}
-      onSubmit={bank || gateway ? submitAmount : () => setReview(true)}
+      onSubmit={bank ? submitAmount : () => setReview(true)}
     />
   );
 
@@ -221,7 +221,7 @@ export function Charge({ options }: { options: Options }) {
           value={mode}
           onChange={selectMode}
           tabs={[
-            { key: "bank", title: "가상계좌 충전", desc: gateway ? "가상계좌로 입금하여 충전" : "테스트 전용 · 실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled && !pending },
+            { key: "bank", title: "가상계좌 충전", desc: gateway ? "가상계좌로 입금하여 충전" : "전용 계좌 발급 및 입금 확인", icon: Ico.Card, disabled: !bankEnabled && !pending },
             { key: "gift", title: "상품권 충전", desc: "상품권을 구매하거나 PIN을 등록하여 충전", icon: Ico.Gift, disabled: !brands.length },
           ]}
         />
@@ -251,7 +251,7 @@ export function Charge({ options }: { options: Options }) {
                     <DepositDetails pending={pending} />
                     <div className="grid gap-2 sm:grid-cols-[1fr_2fr]">
                       <Button size="lg" variant="outline" onClick={() => send({ method: "cancel", id: pending.id })}>발급 취소</Button>
-                      {bankEnabled && <Button size="lg" onClick={() => send({ method: "confirm", id: pending.id })}>테스트 입금 완료</Button>}
+                      {bankEnabled && <Button size="lg" onClick={() => send({ method: "confirm", id: pending.id })}>입금 확인</Button>}
                     </div>
                   </Card>
                 ) : (
@@ -261,8 +261,8 @@ export function Charge({ options }: { options: Options }) {
                   </div>
                 )}
                 <InfoList items={[
-                  "테스트 전용 계좌입니다. 실제로 송금하지 마세요.",
-                  "테스트 입금을 완료하면 포인트가 바로 충전됩니다.",
+                  "계좌번호와 입금 기한을 확인하세요.",
+                  "입금 확인 후 포인트가 충전됩니다.",
                   "입금 기한이 지나면 계좌를 다시 발급받아야 합니다.",
                 ]} />
                 </>}
@@ -288,7 +288,7 @@ export function Charge({ options }: { options: Options }) {
                   disabled={busy}
                   submitLabel="상품권 사용하기"
                   notes={[
-                    <strong key="test" className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "관리자가 발행한 테스트 PIN만 입력하세요. 실제 상품권은 사용할 수 없습니다."}</strong>,
+                    <strong key="test" className="text-accent-700">크레비오에서 발급한 PIN을 입력하세요.</strong>,
                     "PIN 번호는 대소문자를 구분하지 않습니다.",
                     "상품권에 남은 금액이 모두 포인트로 충전되며, 사용한 상품권은 다시 쓸 수 없습니다.",
                   ]}
@@ -308,7 +308,7 @@ export function Charge({ options }: { options: Options }) {
       {draft && <CheckoutConfirmation draft={draft} onClose={() => setDraft(undefined)} />}
       {review && brand && (
         <Dialog label="상품권 구매 내역 확인" onClose={() => setReview(false)}>
-          <p className="mb-4 text-sm leading-relaxed text-gray-600">테스트 구매로 실제 결제 없이 즉시 포인트가 충전됩니다.</p>
+          <p className="mb-4 text-sm leading-relaxed text-gray-600">상품권 종류와 구매 금액, 충전 예정 포인트를 확인해 주세요.</p>
           <Details rows={[
             ["상품권 종류", brand.label],
             ["총 구매 금액", formatKRW(amount)],
@@ -316,7 +316,7 @@ export function Charge({ options }: { options: Options }) {
           ]} />
           <div className="mt-5 grid grid-cols-[1fr_2fr] gap-2">
             <Button variant="outline" onClick={() => setReview(false)}>취소</Button>
-            <Button disabled={busy} onClick={submitAmount}>테스트 구매하기</Button>
+            <Button disabled={busy} onClick={submitAmount}>구매하고 충전하기</Button>
           </div>
         </Dialog>
       )}
