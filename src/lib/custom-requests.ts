@@ -1,4 +1,7 @@
 import { genId } from "./crypto";
+import { pgReview } from "./payment/provider";
+import { restoreGifts } from "./payment/membership";
+import type { Payment } from "./schema";
 import { addBuyerPointTx, addWalletTx, audit, notify } from "./services";
 import type { CustomRequest, CustomRequestStatus, CustomVideoRequest, Database, Profile, SocialPlatform } from "./schema";
 
@@ -83,7 +86,7 @@ export function publishCustomRequest(db: Database, origin: CustomRequest): void 
 export type SelectResult = "ok" | "invalid" | "points" | "inactive";
 
 /** 작업자 선정. 맞춤 의뢰는 제안 금액을 구매자 포인트에서 예치한다. */
-export function selectCreator(db: Database, actor: Profile, applicationId: string): SelectResult {
+export function selectCreator(db: Database, actor: Profile, applicationId: string, payment?: Payment): SelectResult {
   const app = db.custom_video_applications.find((a) => a.id === applicationId && a.status === "applied");
   const req = db.custom_video_requests.find((r) => r.id === app?.request_id);
   if (!app || !req || req.status !== "open") return "invalid";
@@ -97,9 +100,15 @@ export function selectCreator(db: Database, actor: Profile, applicationId: strin
   if (req.custom_request_id) {
     const price = app.proposed_price ?? req.budget;
     if (!Number.isSafeInteger(price) || price <= 0) return "invalid";
-    const balance = db.buyer_wallets?.find((w) => w.buyer_id === req.buyer_id)?.point_balance ?? 0;
-    if (balance < price) return "points";
-    addBuyerPointTx(db, { buyerId: req.buyer_id, type: "spend", amount: -price, memo: `맞춤 의뢰 작업비 예치: ${req.title}` });
+    if (pgReview()) {
+      if (!payment || payment.status !== "paid" || payment.user_id !== actor.id || payment.payment_type !== "request_escrow" ||
+          payment.amount !== price || payment.metadata_json.application_id !== app.id || payment.metadata_json.request_id !== req.id) return "invalid";
+      req.payment_id = payment.id;
+    } else {
+      const balance = db.buyer_wallets?.find((w) => w.buyer_id === req.buyer_id)?.point_balance ?? 0;
+      if (balance < price) return "points";
+      addBuyerPointTx(db, { buyerId: req.buyer_id, type: "spend", amount: -price, memo: `맞춤 의뢰 작업비 예치: ${req.title}` });
+    }
     req.escrow_amount = price;
     req.fee_rate = db.settings.custom_request_fee_rate ?? 0; // 이후 정책이 바뀌어도 선정 당시 수수료를 적용한다.
     setOriginStatus(db, req, "in_progress");
@@ -170,7 +179,15 @@ export function cancelCustomRequest(db: Database, actor: Profile, id: string): b
   const refunded = !!req?.escrow_amount;
   if (req) {
     if (req.escrow_amount) {
-      addBuyerPointTx(db, { buyerId: req.buyer_id, type: "refund", amount: req.escrow_amount, memo: `맞춤 의뢰 취소 환불: ${req.title}` });
+      const bill = db.payments.find(p => p.id === req.payment_id && p.payment_type === "request_escrow");
+      if (bill) {
+        if (bill.status !== "paid") return false;
+        restoreGifts(db, bill);
+        bill.status = "refunded";
+        bill.metadata_json.refunded_at = now();
+      } else {
+        addBuyerPointTx(db, { buyerId: req.buyer_id, type: "refund", amount: req.escrow_amount, memo: `맞춤 의뢰 취소 환불: ${req.title}` });
+      }
       req.escrow_amount = 0;
     }
     req.status = "cancelled";
@@ -183,7 +200,7 @@ export function cancelCustomRequest(db: Database, actor: Profile, id: string): b
     }
   }
   origin.status = "cancelled";
-  if (actor.role === "admin") notify(db, origin.buyerId, `[${origin.title}] 운영팀이 의뢰를 취소했습니다.${refunded ? " 예치한 작업비는 포인트로 돌려드렸습니다." : ""}`, "/buyer/custom-requests");
+  if (actor.role === "admin") notify(db, origin.buyerId, `[${origin.title}] 운영팀이 의뢰를 취소했습니다.${refunded ? " 예치한 작업비를 환불했습니다." : ""}`, "/buyer/custom-requests");
   origin.updatedAt = now();
   audit(db, { actorId: actor.id, action: "cancel_custom_request", targetTable: "custom_requests", targetId: id });
   return true;

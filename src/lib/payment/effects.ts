@@ -3,6 +3,8 @@ import { partnerReward } from "../partner";
 import { netAfterFee } from "../money";
 import { BRAND_NAME } from "../brand";
 import { giftCardBrandLabel } from "../service-payment/catalog";
+import { buyShorts, buyVideo } from "../market-purchase";
+import { selectCreator } from "../custom-requests";
 import {
   addBuyerPointTx,
   addPointTx,
@@ -40,6 +42,20 @@ export function paymentBlocked(db: Database, payment: Payment): string | null {
 
 export function applyPaymentEffects(db: Database, payment: Payment): void {
   switch (payment.payment_type) {
+    case "market_order":
+    case "request_escrow": {
+      const user = db.profiles.find(p => p.id === payment.user_id && p.status === "active");
+      if (!user) throw new Error("회원 상태를 확인하세요.");
+      const meta = payment.metadata_json;
+      if (payment.payment_type === "market_order") {
+        const purchase = (meta.kind === "video" ? buyVideo : buyShorts)(db, user, String(meta.item_id), null, payment);
+        if (!purchase.ok) throw new Error(purchase.message);
+        meta.purchase_id = purchase.id;
+      } else if (selectCreator(db, user, String(meta.application_id), payment) !== "ok") {
+        throw new Error("의뢰 상태나 제안 금액이 변경되었습니다.");
+      }
+      break;
+    }
     case "signup_fee": {
       // 가입비 결제 성공 -> 회원 active + 추천 수당 생성
       const user = db.profiles.find((p) => p.id === payment.user_id);

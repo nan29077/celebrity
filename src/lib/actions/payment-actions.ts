@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb, tx } from "../db";
 import { getCurrentUser, requireAdmin } from "../auth";
-import { hasCheckout, paymentMode } from "../payment/provider";
+import { hasCheckout, paymentMode, pgReview } from "../payment/provider";
 import { applyRefund, refundBlocked } from "../payment/refund";
 import { failPayment, settlePayment } from "../payment/settle";
 import { cancelToss } from "../payment/toss";
@@ -21,7 +21,7 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
   const payment = getDb().payments.find((p) => p.id === paymentId);
   if (payment?.user_id !== user.id || payment.status !== "pending" || !hasCheckout(payment)) return;
   const mode = paymentMode();
-  if (mode !== "mock" && user.role !== "admin") return;
+  if (pgReview() || (mode !== "mock" && user.role !== "admin")) return;
 
   if (formData.get("force_fail") === "1") failPayment(paymentId, user.id, `mock_fail_${paymentId}`);
   else {
@@ -34,6 +34,7 @@ export async function confirmPaymentAction(formData: FormData): Promise<void> {
 /** 최고관리자: 계좌로 받은 돈을 확인하고 결제를 완료한다. */
 export async function approveDepositAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin();
+  if (pgReview()) return;
   const id = String(formData.get("payment_id") || "");
   const payment = getDb().payments.find((p) => p.id === id);
   if (!payment || !hasCheckout(payment)) return;

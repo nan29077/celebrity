@@ -8,6 +8,7 @@ import { getDb, tx } from "../db";
 import { applyBuyerGift, cancelBuyerDeposit, prepareBuyerGift, requestBuyerDeposit, type BuyerGiftInput } from "../payment/buyer-checkout";
 import { getPointChargeOptions, pendingChargeDetails, type PendingCharge } from "../payment/point-charge";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
+import { pgReview } from "../payment/provider";
 import { changeOrderStatus, placeOrder, validateLiveOrder, type OrderInput } from "../product-orders";
 import type { Database, Payment, Profile } from "../schema";
 import { isValidPinFormat } from "../service-payment/catalog";
@@ -137,6 +138,7 @@ async function submitOrder(user: Profile, fd: FormData): Promise<LiveOrderState>
   if (!parsed.success) return error(parsed.error.issues[0].message);
   const input = parsed.data;
   if (method === "points") {
+    if (pgReview()) return unavailable();
     return tx((db) => {
       const previous = checkRequest(db, user, input, "points");
       if (previous) return previous;

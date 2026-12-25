@@ -7,7 +7,7 @@ import { approveDepositAction } from "@/lib/actions/payment-actions";
 import { RefundButton } from "@/components/refund-button";
 import { refundBlocked } from "@/lib/payment/refund";
 import { SubmitButton } from "@/components/form";
-import { hasCheckout } from "@/lib/payment/provider";
+import { hasCheckout, pgReview } from "@/lib/payment/provider";
 import { nameOf } from "@/lib/queries";
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels";
 import { AdminFilters } from "../filters";
@@ -81,7 +81,7 @@ export default async function AdminPaymentsPage(props: { searchParams: Promise<{
               <Td className="text-gray-500">{PROVIDERS[p.provider] ?? p.provider}</Td>
               <Td className="text-xs text-gray-500">{formatStamp(p.created_at)}</Td>
               <Td>
-                {p.status === "pending" && hasCheckout(p) && (
+                {p.status === "pending" && hasCheckout(p) && !pgReview() && (
                   <form action={approveDepositAction}>
                     <input type="hidden" name="payment_id" value={p.id} />
                     <SubmitButton size="sm" variant="outline">입금 확인</SubmitButton>

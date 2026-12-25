@@ -7,6 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { OpenVideoButton } from "@/components/open-video-button";
 import { purchaseMarketAction } from "@/lib/actions/shorts-market-actions";
 import { marketQuote, type MarketBalance } from "@/lib/market-checkout";
+import { usePaymentReview } from "@/components/payment-review";
 import type { MarketKind } from "@/lib/market-purchase";
 import { formatKRW, formatPoint } from "@/lib/money";
 import type { Role } from "@/lib/schema";
@@ -54,13 +55,14 @@ function PurchaseDialog({ item, role, purchaseId, balance, onClose }: {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [useDiscount, setUseDiscount] = useState(false);
-  const quote = balance && marketQuote(item.price, balance, useDiscount);
+  const direct = usePaymentReview() && item.price > 0;
+  const quote = !direct && balance ? marketQuote(item.price, balance, useDiscount) : null;
   const shortfall = quote && quote.remaining < 0;
-  const payLabel = !quote ? "결제하기" : quote.points > 0 ? formatPoint(quote.points) + "로 결제하기" : "전액 할인으로 구매하기";
+  const payLabel = direct ? "결제 수단 선택" : !quote ? "결제하기" : quote.points > 0 ? formatPoint(quote.points) + "로 결제하기" : "전액 할인으로 구매하기";
 
   function handlePurchase() {
     startTransition(async () => {
-      const result = await purchaseMarketAction(item.kind, item.id, quote);
+      const result = await purchaseMarketAction(item.kind, item.id, quote, item.price);
       setError(result.ok ? null : result.message ?? "구매에 실패했습니다.");
     });
   }
@@ -120,6 +122,7 @@ function PurchaseDialog({ item, role, purchaseId, balance, onClose }: {
           )}
         </>}
       </dl>
+      {direct && <p className="mt-2 text-sm text-gray-600">가상계좌 또는 상품권으로 결제합니다. PG 심사용으로 실제 금액은 청구되지 않습니다.</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-5 flex gap-2">
         <button onClick={onClose} className="w-1/3 rounded-full border border-gray-200 font-medium text-gray-600">취소</button>

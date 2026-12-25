@@ -7,7 +7,7 @@ import { giftCardBrandLabel } from "@/lib/service-payment/catalog";
 import { formatKRW, formatPoint } from "@/lib/money";
 import { chargeBuyerPointsAction } from "@/lib/actions/point-actions";
 import { getPointChargeOptions } from "@/lib/payment/point-charge";
-import { paymentMode } from "@/lib/payment/provider";
+import { hasCheckout, paymentMode, pgReview } from "@/lib/payment/provider";
 import { SubmitButton } from "@/components/form";
 import { Card, Input, Label, PageHeader, StatCard } from "@/components/ui";
 import { Charge } from "./charge";
@@ -16,7 +16,7 @@ import { PointHistory, type ChargeRow } from "./history";
 const PRESETS = [10000, 30000, 50000, 100000];
 
 const METHODS: Record<string, string> = { bank: "가상계좌", buy: "상품권 구매", pin: "상품권 사용" };
-const PROVIDERS: Record<string, string> = { toss: "토스페이먼츠", manual: "계좌이체" };
+const PROVIDERS: Record<string, string> = { toss: "토스페이먼츠", manual: "계좌이체", mock_virtual_account: "가상계좌", mock_gift_card: "상품권" };
 
 function chargeRow(db: Database, p: Payment): ChargeRow {
   const method = String(p.metadata_json.charge_method ?? "");
@@ -24,14 +24,16 @@ function chargeRow(db: Database, p: Payment): ChargeRow {
   const card = gift ? db.gift_cards?.find(g => g.id === p.metadata_json.gift_card_id) : undefined;
   const due = method === "bank" && typeof p.metadata_json.due_date === "string" ? p.metadata_json.due_date : null;
   const waiting = p.status === "pending";
+  const resume = pgReview() && waiting && hasCheckout(p);
   const expired = p.metadata_json.cancel_reason === "expired" || (waiting && !!due && Date.parse(due) <= Date.now());
   return {
     id: p.id,
     date: formatStamp(p.paid_at ?? p.created_at),
-    method: METHODS[method] ?? PROVIDERS[p.provider] ?? "테스트 충전",
-    gift,
+    method: resume ? (p.metadata_json.deposit ? "가상계좌" : "결제 수단 선택") :
+      METHODS[method] ?? PROVIDERS[p.provider] ?? "테스트 충전",
+    resume, gift: gift || p.provider === "mock_gift_card",
     amount: p.amount,
-    status: expired ? "기한 만료" : waiting ? "입금 대기" : p.status === "paid" ? "충전 완료" : statusLabel(p.status),
+    status: expired ? "기한 만료" : resume && !p.metadata_json.deposit ? "결제 대기" : waiting ? "입금 대기" : p.status === "paid" ? "충전 완료" : statusLabel(p.status),
     tone: expired ? "gray" : statusTone(p.status),
     note: card ? `${giftCardBrandLabel(card.brand)} (PIN: ${card.pin_masked})` : waiting && due && !expired ? `입금 기한 ${formatStamp(due)}` : "-",
   };

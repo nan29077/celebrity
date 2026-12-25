@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { BRAND_EN, BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 import { previewOrigin } from "@/lib/preview";
+import { pgReview } from "@/lib/payment/provider";
+import { PaymentReview } from "@/components/payment-review";
 import "./globals.css";
 
 // 폴백 포트는 package.json 의 dev/start 스크립트 포트(3070)와 일치시킨다.
@@ -94,7 +96,9 @@ export default function RootLayout({
         <link rel="preload" href="/fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: IGNORE_EXTENSIONS }} />}
       </head>
-      <body className="min-h-screen antialiased" suppressHydrationWarning>{children}</body>
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
+        <PaymentReview active={pgReview()}>{children}</PaymentReview>
+      </body>
     </html>
   );
 }

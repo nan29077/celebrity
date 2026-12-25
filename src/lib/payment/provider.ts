@@ -11,12 +11,23 @@ import type { Payment } from "../schema";
 
 export type PaymentMode = "toss" | "mock" | "manual";
 
+// PG 심사는 별도 DB에서만 실행한다. 일반 운영의 mock 허용과는 독립적이다.
+export function pgReview(): boolean {
+  return process.env.CELEBRITY_PAYMENT_PROVIDER === "review";
+}
+
+export function databaseName(): string {
+  if (pgReview()) return "pg-review.sqlite";
+  return process.env.NODE_ENV === "production" ? "app.sqlite" : "preview.sqlite";
+}
+
 /** 운영 서버에서 누구나 무료로 결제를 끝내지 못하도록 테스트 결제를 막는다. */
 export function mockAllowed(): boolean {
-  return process.env.NODE_ENV !== "production" || process.env.CELEBRITY_ALLOW_MOCK_PAYMENT === "1";
+  return pgReview() || process.env.NODE_ENV !== "production" || process.env.CELEBRITY_ALLOW_MOCK_PAYMENT === "1";
 }
 
 export function paymentMode(): PaymentMode {
+  if (pgReview()) return "mock";
   if (process.env.CELEBRITY_PAYMENT_PROVIDER === "toss") {
     return process.env.CELEBRITY_TOSS_CLIENT_KEY && process.env.CELEBRITY_TOSS_SECRET_KEY ? "toss" : "manual";
   }
@@ -24,9 +35,9 @@ export function paymentMode(): PaymentMode {
   return mockAllowed() ? "mock" : "manual";
 }
 
-/** 구매자 테스트 충전은 운영 서버의 결제 설정과 무관하게 개발 서버에서만 제공한다. */
+/** 실제 운영 DB에서는 테스트 충전을 허용하지 않는다. */
 export function pointChargePreview(): boolean {
-  return process.env.NODE_ENV === "development" && paymentMode() === "mock";
+  return pgReview() || (process.env.NODE_ENV === "development" && paymentMode() === "mock");
 }
 
 /** 전용 결제는 일반 결제창, 토스 승인, 관리자 수동 입금 확인으로 완료할 수 없다. */

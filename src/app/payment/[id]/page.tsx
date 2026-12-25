@@ -43,7 +43,7 @@ export default async function CheckoutPage(
     );
   }
 
-  const orderName = PAYMENT_TYPE_LABELS[payment.payment_type] ?? "결제";
+  const orderName = String(payment.metadata_json.product_name || PAYMENT_TYPE_LABELS[payment.payment_type] || "결제");
 
   return (
     <div className="mt-5 grid gap-4">

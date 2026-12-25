@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { tx } from "../db";
 import { requirePartner, requireRole } from "../auth";
 import { reviewDelivery, selectCreator } from "../custom-requests";
-import { notify } from "../services";
+import { createPayment, notify } from "../services";
+import { pgReview } from "../payment/provider";
 import { genId } from "../crypto";
 import { formatDate } from "../date";
 import type { ActionState } from "@/components/form";
@@ -52,6 +53,23 @@ function refresh() {
 // === 의뢰자/관리자: 작업자 선정 ========================================
 export async function acceptApplicationAction(fd: FormData): Promise<void> {
   const user = await requireRole("buyer", "creator", "admin");
+  if (pgReview() && user.role === "buyer") {
+    const order = tx(db => {
+      const app = db.custom_video_applications.find(a => a.id === fd.get("application_id") && a.status === "applied");
+      const req = db.custom_video_requests.find(r => r.id === app?.request_id && r.buyer_id === user.id && r.status === "open");
+      if (!app || !req) return null;
+      if (!req.custom_request_id) return selectCreator(db, user, app.id);
+      const amount = app.proposed_price ?? req.budget;
+      if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+      if (!db.profiles.some(p => p.id === app.creator_id && p.is_partner && p.status === "active")) return "inactive";
+      return db.payments.find(p => p.user_id === user.id && p.payment_type === "request_escrow" && p.status === "pending" &&
+        p.metadata_json.application_id === app.id && p.amount === amount) ??
+        createPayment(db, { userId: user.id, paymentType: "request_escrow", amount,
+          metadata: { application_id: app.id, request_id: req.id, product_name: req.title } });
+    });
+    if (order && typeof order !== "string") redirect(`/payment/${order.id}?next=/buyer/custom-requests`);
+    redirect(`/buyer/custom-requests?${order === "ok" ? "done=selected" : "error=" + (order || "invalid")}`);
+  }
   const result = tx((db) => selectCreator(db, user, String(fd.get("application_id") || "")));
   refresh();
   if (user.role === "buyer") redirect(`/buyer/custom-requests${result === "ok" ? "?done=selected" : `?error=${result}`}`);

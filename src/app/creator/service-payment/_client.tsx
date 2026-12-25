@@ -495,7 +495,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
               </div>
 
               <div>
-                <StepHeader n={3} title="상품권 사용하기" desc="보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요." />
+                <StepHeader n={3} title="상품권 사용하기" desc={settings.gift_card_purchase_enabled ? "테스트 PIN만 입력하세요. 실제 상품권 번호는 사용하지 마세요." : "보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요."} />
                 <GiftPinForm
                   pin={pin}
                   onPinChange={setPin}

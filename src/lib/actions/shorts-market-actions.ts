@@ -8,8 +8,9 @@ import { genId } from "../crypto";
 import { isUploadPath } from "../uploads";
 import { youtubeId } from "../youtube";
 import { requirePartner, requireAdmin, getCurrentUser } from "../auth";
-import { audit, notify } from "../services";
-import { buyShorts, buyVideo, type MarketKind } from "../market-purchase";
+import { audit, createPayment, notify } from "../services";
+import { pgReview } from "../payment/provider";
+import { buyShorts, buyVideo, shortsOnSale, shortsReady, videoOnSale, videoReady, type MarketKind } from "../market-purchase";
 import type { MarketQuote } from "../market-checkout";
 import { displayName } from "../schema";
 import type {
@@ -225,10 +226,33 @@ export async function rejectShortsMarketAction(
 }
 
 /** 숏폼 또는 독점 영상 구매. 결제 규칙은 market-purchase.ts에 있다. */
-export async function purchaseMarketAction(kind: MarketKind, id: string, confirmed: MarketQuote | null): Promise<ActionState> {
+export async function purchaseMarketAction(kind: MarketKind, id: string, confirmed: MarketQuote | null, shownPrice?: number): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: "로그인이 필요합니다." };
   if (user.status !== "active") return { ok: false, message: "이용이 제한된 계정입니다." };
+  if (pgReview()) {
+    const order = tx((db) => {
+      if (kind !== "shorts" && kind !== "video") return null;
+      const video = db.videos.find(v => v.id === id);
+      const short = db.shorts_market_items.find(v => v.id === id);
+      const item = kind === "video" ? (videoOnSale(db, video) && videoReady(video) ? video : null)
+        : (shortsOnSale(db, short) && shortsReady(short) ? short : null);
+      if (!item || item.creator_id === user.id || shownPrice !== item.price || !Number.isSafeInteger(item.price) || item.price < 0) return null;
+      if (!item.price) return (kind === "video" ? buyVideo : buyShorts)(db, user, id, confirmed);
+      if (kind === "shorts" && db.shorts_market_purchases.some(p => p.item_id === id && p.buyer_id === user.id && p.status === "completed")) return null;
+      const existing = db.payments.find(p => p.user_id === user.id && p.payment_type === "market_order" && p.status === "pending" &&
+        p.metadata_json.item_id === id && p.metadata_json.kind === kind && p.amount === item.price);
+      return existing ?? createPayment(db, { userId: user.id, paymentType: "market_order", amount: item.price,
+        metadata: { kind, item_id: id, product_name: item.title } });
+    });
+    if (!order) return { ok: false, message: "판매 상태나 금액이 변경되었습니다. 다시 확인해 주세요." };
+    if ("ok" in order) {
+      revalidatePath("/shorts-market", "layout");
+      return order.ok ? { ok: true } : order;
+    }
+    const next = user.role === "buyer" ? "/buyer/purchases" : "/shorts-market";
+    redirect(`/payment/${order.id}?next=${next}`);
+  }
   const result = tx((db) => (kind === "video" ? buyVideo : buyShorts)(db, user, String(id), confirmed));
   revalidatePath("/shorts-market", "layout");
   if (!result.ok) return { ok: false, message: result.message };

@@ -18,7 +18,7 @@ export interface LiveBuyer {
   name: string;
   phone: string;
   points: number;
-  paymentOptions: { bankEnabled: boolean; brands: GiftCardBrand[] };
+  paymentOptions: { bankEnabled: boolean; brands: GiftCardBrand[]; directOnly?: boolean };
 }
 
 type Method = "points" | "bank" | "buy" | "pin";
@@ -41,7 +41,7 @@ function PaymentOptions({ options, method, onSelect, total }: {
       <input type="hidden" name="method" value={method} />
       <div className="flex gap-1 rounded-2xl bg-gray-100 p-1">
         {([
-          { key: "points", label: "포인트", Icon: Coins, enabled: true },
+          { key: "points", label: "포인트", Icon: Coins, enabled: !options.directOnly },
           { key: "bank", label: "가상계좌", Icon: Landmark, enabled: bankEnabled },
           { key: "buy", label: "상품권", Icon: Gift, enabled: brands.length > 0 },
         ] as const).map(({ key, label, Icon, enabled }) => enabled && (
@@ -103,7 +103,9 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   onClose: () => void;
 }) {
   const [state, action, busy] = useActionState<LiveOrderState, FormData>(buyLiveProductAction, { ok: false, message: "" });
-  const [selection, setSelection] = useState<Method>("points");
+  const options = buyer?.paymentOptions;
+  const fallback = options?.directOnly ? (options.bankEnabled ? "bank" : "buy") : "points";
+  const [selection, setSelection] = useState<Method>(fallback);
   const [edited, setEdited] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [requestId, setRequestId] = useState(newRequestId);
@@ -111,7 +113,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   const { pending, cancelled } = state;
   const canUseMethod = selection === "points" || (selection === "bank"
     ? buyer?.paymentOptions.bankEnabled : buyer?.paymentOptions.brands.length);
-  const method = canUseMethod ? selection : "points";
+  const method = canUseMethod && !(selection === "points" && options?.directOnly) ? selection : fallback;
   const amount = product.price * quantity;
   const shipping = shippingFee(product, amount);
   const total = amount + shipping;
@@ -142,6 +144,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
       </>
     );
     if (!buyer) return <p className="py-4 text-center text-sm text-gray-600">상품은 구매자 계정으로만 살 수 있습니다.</p>;
+    if (options?.directOnly && !options.bankEnabled && !options.brands.length) return <p>현재 이용할 수 있는 결제 수단이 없습니다.</p>;
     return (
       <form action={action} ref={keepInput} aria-busy={busy} onChange={() => setEdited(true)} onSubmit={() => setEdited(false)}>
         <fieldset disabled={busy || !!pending} className="min-w-0 space-y-3">

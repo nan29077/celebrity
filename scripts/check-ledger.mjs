@@ -6,7 +6,7 @@ import { readState } from "../src/lib/state-store.ts";
 
 // 지갑 잔액과 거래 내역의 합을 대조한다. 읽기 전용으로 열어 데이터를 바꾸지 않는다.
 let failed = false;
-for (const name of ["preview.sqlite", "app.sqlite"]) {
+for (const name of ["preview.sqlite", "app.sqlite", "pg-review.sqlite"]) {
   const file = join(process.cwd(), "data", "celebrity", name);
   if (!existsSync(file)) continue;
   const sql = new DatabaseSync(file, { readOnly: true });

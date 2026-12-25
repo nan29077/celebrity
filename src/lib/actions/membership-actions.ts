@@ -161,10 +161,10 @@ async function payByGift(user: Profile, input: Extract<Input, { method: "buy" | 
   return result;
 }
 
-/** 크리에이터 멤버십과 가입비를 테스트 가상계좌 또는 상품권으로 결제한다. */
+/** 본인의 결제 대기 건만 처리한다. 결제별 자격은 getMembershipOptions에서 확인한다. */
 export async function membershipPaymentAction(input: Input): Promise<Result> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "creator") return fail("크리에이터 계정으로 로그인해 주세요.");
+  if (!user || user.role === "advertiser") return fail("로그인 후 이용해 주세요.");
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return fail("입력한 결제 정보를 확인해 주세요.");
   const data = parsed.data;

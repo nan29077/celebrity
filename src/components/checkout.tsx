@@ -4,7 +4,7 @@ import { TossCheckout } from "@/components/toss-checkout";
 import { MembershipCheckout } from "@/components/membership-checkout";
 import { getMembershipOptions, membershipDeposit } from "@/lib/payment/membership";
 import { formatKRW } from "@/lib/money";
-import { paymentMode } from "@/lib/payment/provider";
+import { paymentMode, pgReview } from "@/lib/payment/provider";
 import { getServicePaymentSettings } from "@/lib/service-payment/core";
 import type { Database, Payment, Profile } from "@/lib/schema";
 
@@ -17,7 +17,7 @@ export function Checkout({ db, user, payment, orderName, next }: {
   next: string;
 }) {
   const mode = paymentMode();
-  if (user.role === "buyer" && payment.payment_type === "point_charge" && mode === "mock") {
+  if (!pgReview() && user.role === "buyer" && payment.payment_type === "point_charge" && mode === "mock") {
     return (
       <Card>
         <p className="mb-4 text-sm">포인트 충전 화면에서 충전 수단과 금액을 다시 선택해 주세요.</p>
@@ -31,6 +31,7 @@ export function Checkout({ db, user, payment, orderName, next }: {
   if (bankEnabled || brands.length) {
     return <MembershipCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} bankEnabled={bankEnabled} brands={brands} deposit={membershipDeposit(payment)} />;
   }
+  if (pgReview()) return <Card>현재 이용할 수 있는 결제 수단이 없습니다. 관리자에게 문의해 주세요.</Card>;
   if (mode === "mock") return <MockCheckout paymentId={payment.id} amount={payment.amount} orderName={orderName} />;
   if (mode === "toss") {
     return <TossCheckout clientKey={process.env.CELEBRITY_TOSS_CLIENT_KEY!} paymentId={payment.id} amount={payment.amount} orderName={orderName} next={next} />;

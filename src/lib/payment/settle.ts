@@ -3,8 +3,8 @@ import { audit, notify } from "../services";
 import type { Database, Payment } from "../schema";
 import { PAYMENT_TYPE_LABELS } from "../labels";
 import { applyPaymentEffects, paymentBlocked } from "./effects";
-import { isMembership } from "./membership";
-import { hasCheckout, pointChargePreview } from "./provider";
+import { supportsFixedCheckout } from "./membership";
+import { hasCheckout, pgReview, pointChargePreview } from "./provider";
 
 const now = () => new Date().toISOString();
 
@@ -39,6 +39,7 @@ export function settlePayment(paymentId: string, approval: Approval): SettleResu
   return tx((db) => {
     const payment = db.payments.find((p) => p.id === paymentId);
     if (!payment || !hasCheckout(payment)) return "skipped";
+    if (pgReview()) return "skipped";
     if (approval.provider === "mock" && payment.payment_type === "point_charge" &&
         db.profiles.some((p) => p.id === payment.user_id && p.role === "buyer")) return "skipped";
     return completePayment(db, payment, approval);
@@ -60,7 +61,7 @@ export function settlePointCharge(db: Database, payment: Payment, actorId: strin
 
 /** 멤버십과 가입비의 테스트 입금·상품권 결제. 상품권 차감과 같은 트랜잭션에서만 호출한다. */
 export function settleMembership(db: Database, payment: Payment, provider: string, providerPaymentId: string): void {
-  if (!pointChargePreview() || !isMembership(payment) ||
+  if (!pointChargePreview() || !supportsFixedCheckout(payment) ||
       completePayment(db, payment, { actorId: payment.user_id, provider, providerPaymentId }) !== "paid") {
     throw new Error("멤버십 결제 승인에 실패했습니다.");
   }

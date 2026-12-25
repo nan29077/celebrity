@@ -12,6 +12,7 @@ import { formatDateTime } from "@/lib/date";
 import { formatKRW, formatPoint } from "@/lib/money";
 import type { getPointChargeOptions, PendingCharge } from "@/lib/payment/point-charge";
 import { normalizePin } from "@/lib/service-payment/catalog";
+import { usePaymentReview } from "@/components/payment-review";
 
 type Options = ReturnType<typeof getPointChargeOptions>;
 type Command = Parameters<typeof pointChargeAction>[0];
@@ -130,6 +131,7 @@ function DepositDetails({ pending }: { pending: PendingCharge }) {
 }
 
 export function Charge({ options }: { options: Options }) {
+  const pgReview = usePaymentReview();
   const { bankEnabled, pending, brands } = options;
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(pending || bankEnabled || !brands.length ? "bank" : "gift");
@@ -222,7 +224,7 @@ export function Charge({ options }: { options: Options }) {
           {bank ? (
             <>
               <section className="min-w-0">
-                <StepHeader n={1} title="충전 금액" desc="1P는 1원입니다. 영상 구매와 맞춤 의뢰에 쓸 수 있어요." />
+                <StepHeader n={1} title="충전 금액" desc={pgReview ? "1P는 1원입니다. 심사용 충전 내역과 잔액을 확인할 수 있어요." : "1P는 1원입니다. 영상 구매와 맞춤 의뢰에 쓸 수 있어요."} />
                 <Card>
                   {pending ? (
                     <p className="text-sm leading-relaxed text-gray-600">

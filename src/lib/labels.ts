@@ -93,6 +93,8 @@ export const POINT_TX_TYPE_LABELS: Record<string, string> = {
 };
 
 export const PAYMENT_TYPE_LABELS: Record<string, string> = {
+  market_order: "마켓 영상 구매",
+  request_escrow: "맞춤 의뢰 작업비 예치",
   signup_fee: "가입비",
   subscription: "구독료",
   video_purchase: "영상 구매",

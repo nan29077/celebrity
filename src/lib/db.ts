@@ -7,9 +7,10 @@ import { seedDatabase, starterDatabase } from "./seed";
 import { forgetState, prepareState, readState, writeState } from "./state-store";
 import { syncAllCampaignVideos } from "./distribution";
 import { expireParticipations } from "./participation";
+import { databaseName } from "./payment/provider";
 
 const directory = join(process.cwd(), "data", "celebrity");
-const filename = process.env.NODE_ENV === "production" ? "app.sqlite" : "preview.sqlite";
+const filename = databaseName();
 let connection: DatabaseSync | undefined;
 
 // 로컬 단일 서비스용 저장소. 도메인 객체와 기존 액션의 동기식 경계를 유지한다.

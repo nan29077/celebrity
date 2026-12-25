@@ -1,19 +1,25 @@
 import type { Database, GiftCard, Payment } from "../schema";
 import { GIFT_CARD_BRANDS, giftCardBrandLabel } from "../service-payment/catalog";
 import { addGiftCardTx, getServicePaymentSettings, isGiftCardUsable } from "../service-payment/core";
-import { pointChargePreview } from "./provider";
+import { pgReview, pointChargePreview } from "./provider";
 
-// 크리에이터의 멤버십·가입비를 테스트 가상계좌와 상품권으로 결제할 때 쓰는 규칙.
-// 구매자 충전과 같이 개발 서버의 테스트 결제에서만 열린다. 운영은 회사 계좌 입금이나 토스를 쓴다.
+// 금액이 정해진 결제에 공통으로 사용하는 가상계좌와 상품권 규칙.
 
 export type MembershipDeposit = { orderNo: string; txId: string | null; bank: string; account: string; holder: string; dueDate: string };
 export type GiftUsage = { cardId: string; amount: number };
 
-export const isMembership = (payment: Payment) => payment.payment_type === "partner_fee" || payment.payment_type === "signup_fee";
+export const isMembership = (payment: Payment) => ["partner_fee", "signup_fee", "subscription"].includes(payment.payment_type);
+export const supportsFixedCheckout = (payment: Payment) => isMembership(payment) ||
+  (pgReview() && (["market_order", "request_escrow", "video_purchase", "custom_video_order"].includes(payment.payment_type) ||
+    (payment.payment_type === "point_charge" && !payment.metadata_json.charge_method)));
 
 export function getMembershipOptions(db: Database, payment: Payment) {
   const owner = db.profiles.find((p) => p.id === payment.user_id);
-  const enabled = pointChargePreview() && isMembership(payment) && payment.status === "pending" && owner?.role === "creator";
+  const eligible = owner?.role === "creator" || (pgReview() && (
+    (owner?.role === "buyer" && !["partner_fee", "subscription"].includes(payment.payment_type)) ||
+    (owner?.role === "admin" && ["market_order", "point_charge"].includes(payment.payment_type))));
+  const enabled = pointChargePreview() && supportsFixedCheckout(payment) && payment.status === "pending" &&
+    eligible && (payment.payment_type === "signup_fee" ? owner?.status === "pending" : owner?.status === "active");
   const settings = getServicePaymentSettings(db);
   const mock = (name: string) => (process.env[name] || "mock") === "mock";
   return {

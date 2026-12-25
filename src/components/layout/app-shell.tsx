@@ -11,6 +11,7 @@ import type { NavItem } from "@/lib/nav";
 import type { Alerts } from "@/lib/alerts";
 import { ALERTS_EVENT } from "@/lib/alert-event";
 import { formatStamp } from "@/lib/date";
+import { usePaymentReview } from "@/components/payment-review";
 import "./workspace.css";
 
 const tabs: Record<string, string> = {
@@ -50,6 +51,7 @@ export function AppShell({ theme, nav, alerts: initial, userName, roleLabel, chi
   const room = nav[0].href.startsWith("/admin") ? "about" : nav[0].href.startsWith("/buyer") ? "commerce" : "studio";
   const pathname = usePathname();
   const section = pathname.split("/")[2];
+  const review = usePaymentReview();
   const drawer = useRef<HTMLDialogElement>(null);
   const finder = useRef<HTMLDialogElement>(null);
   const bell = useRef<HTMLDialogElement>(null);
@@ -157,7 +159,10 @@ export function AppShell({ theme, nav, alerts: initial, userName, roleLabel, chi
           <div className="ws-person"><b><RoomArtwork room={room} /></b><span>{userName}</span></div>
           <button className="ws-open" onClick={openMenu} aria-haspopup="dialog" aria-label="메뉴 열기"><Menu /></button>
         </header>
-        <main className="ws-content">{children}</main>
+        <main className="ws-content">
+          {review && <p className="mb-3 rounded-xl bg-amber-50 px-3 py-2 text-center text-xs font-semibold text-amber-900">PG 심사용 · 실제 결제, 배송 및 정산은 진행되지 않습니다.</p>}
+          {children}
+        </main>
       </div>
       <nav className="ws-tabs" aria-label="빠른 메뉴">
         {nav.filter((item, i) => !i || tabs[item.href]).map(item =>

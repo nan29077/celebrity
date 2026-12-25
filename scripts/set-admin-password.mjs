@@ -5,8 +5,8 @@ import { createInterface } from "node:readline";
 import { hashPassword } from "../src/lib/crypto.ts";
 import { prepareState, readState, writeState } from "../src/lib/state-store.ts";
 
-// 빌드해서 실행하는 앱(app.sqlite)의 최고관리자 이메일과 비밀번호를 정한다. 미리보기 DB는 건드리지 않는다.
-const file = join(process.cwd(), "data", "celebrity", "app.sqlite");
+// 심사와 일반 운영 계정은 각 환경의 DB에서 설정한다. 미리보기 DB는 건드리지 않는다.
+const file = join(process.cwd(), "data", "celebrity", process.env.CELEBRITY_PAYMENT_PROVIDER === "review" ? "pg-review.sqlite" : "app.sqlite");
 if (!existsSync(file)) {
   console.error("아직 DB가 없습니다. npm run build, npm start로 앱을 한 번 연 뒤 다시 실행하세요.");
   process.exit(1);

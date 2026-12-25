@@ -12,6 +12,8 @@ const now = () => new Date().toISOString();
 /** 환불할 수 없으면 이유, 할 수 있으면 null */
 export function refundBlocked(db: Database, payment: Payment): string | null {
   if (payment.status !== "paid") return "결제가 완료된 건만 환불할 수 있습니다.";
+  if (payment.payment_type === "market_order") return "영상 구매 내역에서 환불해 주세요.";
+  if (payment.payment_type === "request_escrow") return "맞춤 의뢰 관리에서 취소해 주세요.";
   if (payment.payment_type === "live_product") return "상품 주문에서 취소해 주세요.";
   if (payment.payment_type === "service_fee") return "서비스 이용대금에서 취소해 주세요.";
   if (payment.payment_type === "gift_card_purchase") return "서비스 이용대금의 상품권 목록에서 환불해 주세요.";

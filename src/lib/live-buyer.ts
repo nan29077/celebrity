@@ -1,6 +1,7 @@
 import type { LiveBuyer } from "@/app/live/[broadcastId]/LivePurchase";
 import { isSellable } from "./commerce";
 import { getPointChargeOptions } from "./payment/point-charge";
+import { pgReview } from "./payment/provider";
 import { activeSeller } from "./product-orders";
 import { displayName, type Database, type Product, type Profile } from "./schema";
 import { youtubeId } from "./youtube";
@@ -13,7 +14,7 @@ export function liveBuyer(db: Database, user: Profile | null): LiveBuyer | null 
     name: user.name,
     phone: user.phone ?? "",
     points: db.buyer_wallets?.find((w) => w.buyer_id === user.id)?.point_balance ?? 0,
-    paymentOptions: { bankEnabled, brands },
+    paymentOptions: { bankEnabled, brands, directOnly: pgReview() },
   };
 }
 

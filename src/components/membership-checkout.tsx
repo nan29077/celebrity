@@ -10,7 +10,7 @@ import { formatStamp } from "@/lib/date";
 import type { GiftView, MembershipDeposit } from "@/lib/payment/membership";
 import type { GiftCardBrand } from "@/lib/service-payment/catalog";
 
-/** 크리에이터 멤버십·가입비 결제. 테스트 가상계좌와 상품권을 쓴다. */
+/** 금액이 정해진 결제에 공통으로 쓰는 가상계좌와 상품권 화면. */
 export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, brands, deposit }: {
   paymentId: string;
   amount: number;
@@ -50,7 +50,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
   return (
     <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-4">
       <div className="rounded-2xl bg-accent-50 p-4">
-        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">테스트 결제</span>
+        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">테스트 결제 · 실제 청구 없음</span>
         <p className="mt-3 text-sm font-semibold text-gray-700">{orderName}</p>
         <p className="text-3xl font-extrabold tabular-nums text-accent-700">{won(amount)}</p>
       </div>

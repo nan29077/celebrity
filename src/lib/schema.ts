@@ -318,6 +318,8 @@ export type PaymentType =
   | "subscription"
   | "video_purchase"
   | "custom_video_order"
+  | "market_order"
+  | "request_escrow"
   | "point_charge"
   | "live_product"
   | "partner_fee"
@@ -1052,6 +1054,7 @@ export type ShortsMarketPurchaseStatus = "completed" | "refunded";
 
 /** 결제 재원 — 구매자 역할에 따라 사용하는 지갑이 다르다 */
 export type ShortsMarketPaymentSource =
+  | "checkout"
   | "buyer_point"       // buyer  : buyer_wallets.point_balance
   | "advertiser_point"  // advertiser: point_wallets.point_balance
   | "creator_wallet";   // creator: wallets.available_balance

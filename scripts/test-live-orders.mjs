@@ -980,6 +980,114 @@ test("a broadcast only moves forward, and one with orders or on air cannot be de
   await remove(fd({ id: "qa-b" }));
   assert.ok(find("qa-b"));
 });
+const reviewMode = () => {
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "review", CELEBRITY_ALLOW_MOCK_PAYMENT: "0" };
+};
+test("PG 심사는 별도 DB에서 두 결제 수단만 허용한다", async () => {
+  const { databaseName, pointChargePreview } = load("./payment/provider");
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "manual" };
+  assert.equal(databaseName(), "app.sqlite");
+  assert.equal(pointChargePreview(), false);
+  reviewMode();
+  assert.equal(databaseName(), "pg-review.sqlite");
+  assert.equal(pointChargePreview(), true);
+  denied(await submit("points"));
+  const id = await pending();
+  paid(await bankStep(id));
+  paid(await bankStep(id));
+  paidOnce();
+});
+test("PG 심사 포인트 입금과 상품권 구매는 중복 적립되지 않는다", async () => {
+  reviewMode();
+  const issue = await charge({ method: "bank", amount: 10000, requestId: "review-bank" });
+  assert.ok(issue.pending);
+  const finish = () => charge({ method: "confirm", id: issue.pending.id });
+  assert.ok((await finish()).ok);
+  denied(await finish());
+  const buy = () => charge({ method: "buy", brand, amount: 50000, requestId: "review-gift" });
+  assert.ok((await buy()).ok);
+  await buy();
+  assert.equal(buyerBalance(), initialBalance + 60000);
+});
+test("PG 심사 영상 구매는 승인 후에만 지급하고 가격 변경과 중복 승인을 차단한다", async () => {
+  reviewMode();
+  const { purchaseMarketAction } = load("lib/actions/shorts-market-actions");
+  const { refundMarketPurchase } = load("lib/market-purchase");
+  const { confirmPaymentAction } = load("lib/actions/payment-actions");
+  const item = getDb().shorts_market_items.find(i => i.status === "approved" && !i.paused && i.original_file);
+  tx(d => { d.shorts_market_items.find(i => i.id === item.id).price = 3000; });
+  const start = () => purchaseMarketAction("shorts", item.id, null, 3000);
+  await assert.rejects(start, e => e.url.startsWith("/payment/"));
+  const paymentId = getDb().payments.at(-1).id;
+  await assert.rejects(start, e => e.url.includes(paymentId));
+  await confirmPaymentAction(fd({ payment_id: paymentId }));
+  assert.equal(getDb().payments.at(-1).status, "pending");
+  const pay = () => member({ paymentId, method: "buy", brand });
+  tx(d => { d.shorts_market_items.find(i => i.id === item.id).price = 5000; });
+  denied(await pay());
+  assert.equal(getDb().gift_cards.length, 0);
+  tx(d => { d.shorts_market_items.find(i => i.id === item.id).price = 3000; });
+  assert.ok((await pay()).ok);
+  denied(await pay());
+  const purchase = getDb().shorts_market_purchases.at(-1);
+  assert.equal(purchase.paid_from, "checkout");
+  assert.equal(tx(d => refundMarketPurchase(d, admin.id, purchase.id, "검증")), null);
+  assert.equal(getDb().payments.at(-1).status, "refunded");
+  assert.equal(getDb().gift_cards.at(-1).status, "void");
+  assert.equal(buyerBalance(), initialBalance);
+});
+test("PG 심사 의뢰 작업비는 입금 때 예치하고 취소하면 해당 결제로 환불한다", async () => {
+  reviewMode();
+  const { acceptApplicationAction } = load("./actions/request-actions");
+  const { cancelCustomRequest } = load("./custom-requests");
+  const creator = person(getDb(), "creator");
+  tx(d => {
+    d.custom_requests.push({ id: "review-origin", buyerId: buyer.id, status: "approved" });
+    d.custom_video_requests.push({ id: "review-job", custom_request_id: "review-origin", buyer_id: buyer.id, title: "의뢰", status: "open" });
+    d.custom_video_applications.push({ id: "review-app", request_id: "review-job", creator_id: creator.id, proposed_price: 30000, status: "applied" });
+  });
+  await assert.rejects(() => acceptApplicationAction(fd({ application_id: "review-app" })), e => e.url.startsWith("/payment/"));
+  const paymentId = getDb().payments.at(-1).id;
+  assert.ok((await member({ method: "bank", paymentId })).ok);
+  assert.equal(getDb().custom_video_requests.at(-1).status, "open");
+  assert.ok((await member({ method: "confirm", paymentId })).ok);
+  assert.equal(getDb().custom_video_requests.at(-1).escrow_amount, 30000);
+  assert.ok(tx(d => cancelCustomRequest(d, admin, "review-origin")));
+  assert.equal(getDb().payments.at(-1).status, "refunded");
+  assert.equal(buyerBalance(), initialBalance);
+});
+test("PG 심사 기존 수동 충전과 광고 예산은 가상계좌 또는 상품권으로 한 번만 충전한다", async () => {
+  reviewMode();
+  const { createPayment } = load("lib/services");
+  for (const owner of [buyer, admin]) {
+    current = owner;
+    const paymentId = tx(d => {
+      const p = createPayment(d, { userId: owner.id, paymentType: "point_charge", amount: 10000 });
+      p.provider = "manual";
+      return p.id;
+    });
+    assert.ok((await member({ method: "bank", paymentId })).ok);
+    assert.ok((await member({ method: "confirm", paymentId })).ok);
+    denied(await member({ method: "buy", paymentId, brand }));
+  }
+  assert.equal(buyerBalance(), initialBalance + 10000);
+});
+test("PG 심사 가입비와 구독료는 회원 상태에 맞춰 결제한다", async () => {
+  reviewMode();
+  const { createPayment } = load("lib/services");
+  const creator = person(getDb(), "creator");
+  for (const [owner, paymentType] of [[buyer, "signup_fee"], [creator, "subscription"]]) {
+    current = owner;
+    const paymentId = tx(d => {
+      if (paymentType === "signup_fee") d.profiles.find(p => p.id === owner.id).status = "pending";
+      return createPayment(d, { userId: owner.id, paymentType, amount: 30000 }).id;
+    });
+    assert.ok((await member({ method: "buy", paymentId, brand })).ok);
+    const updated = getDb().profiles.find(p => p.id === owner.id);
+    assert.equal(updated.status, "active");
+    if (paymentType === "subscription") assert.ok(updated.subscription_active_until);
+  }
+});
 let failed = 0;
 for (const [title, run] of checks) {
   runtime.env = { NODE_ENV: "development" };

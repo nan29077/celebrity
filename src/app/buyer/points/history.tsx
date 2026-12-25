@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { HistoryTabs, won } from "@/components/service-payment/ui";
 import { Badge, EmptyState, Table, Td } from "@/components/ui";
 import { formatPoint } from "@/lib/money";
 import type { BadgeTone } from "@/lib/labels";
 
-export interface ChargeRow { id: string; date: string; method: string; gift: boolean; amount: number; status: string; tone: BadgeTone; note: string }
+export interface ChargeRow { id: string; date: string; method: string; gift: boolean; amount: number; status: string; tone: BadgeTone; note: string; resume: boolean }
 export interface PointRow { id: string; date: string; memo: string; amount: number; balance: number }
 
 export function PointHistory({ charges, points }: { charges: ChargeRow[]; points: PointRow[] }) {
@@ -32,7 +33,8 @@ export function PointHistory({ charges, points }: { charges: ChargeRow[]; points
                 <Td><Badge tone={row.gift ? "green" : "blue"}>{row.method}</Badge></Td>
                 <Td className="font-semibold text-gray-900">{won(row.amount)}</Td>
                 <Td><Badge tone={row.tone}>{row.status}</Badge></Td>
-                <Td className="text-xs">{row.note}</Td>
+                <Td className="text-xs">{row.resume ?
+                  <Link className="inline-flex min-h-11 items-center font-bold text-accent-700 underline" href={`/payment/${row.id}?next=/buyer/points`}>결제 이어가기</Link> : row.note}</Td>
               </tr>
             ))}
           </Table>
