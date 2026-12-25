@@ -14,6 +14,10 @@ import type { Database, Profile } from "../schema";
 import { isValidPinFormat, maskPin } from "../service-payment/catalog";
 import { addGiftCardTx, ensureServicePaymentCollections, findGiftCardByPin, getServicePaymentSettings, hashPin } from "../service-payment/core";
 import { audit } from "../services";
+import { beforeGateway } from "../payment/provider";
+import { prepareCheckout, type CheckoutDraft } from "../payment/draft";
+import { PAYMENT_TYPE_LABELS } from "../labels";
+import { giftCardBrandLabel } from "../service-payment/catalog";
 
 const paymentId = z.string().min(1).max(128);
 const pin = z.string().max(64).refine(isValidPinFormat);
@@ -24,7 +28,7 @@ const inputSchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal("pins"), paymentId, pins: z.array(pin).min(1).max(20) }),
 ]);
 type Input = z.infer<typeof inputSchema>;
-type Result = { ok: boolean; message: string; gift?: GiftView };
+type Result = { ok: boolean; message: string; gift?: GiftView; gateway?: CheckoutDraft };
 
 const fail = (message: string): Result => ({ ok: false, message });
 const closed = () => fail("이미 처리되었거나 지금은 이용할 수 없는 결제입니다.");
@@ -168,6 +172,27 @@ export async function membershipPaymentAction(input: Input): Promise<Result> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return fail("입력한 결제 정보를 확인해 주세요.");
   const data = parsed.data;
+  if (beforeGateway() && data.method !== "check") {
+    const db = getDb();
+    const open = openPayment(db, user, data.paymentId);
+    if (!open) return closed();
+    const { payment, options } = open;
+    const title = String(payment.metadata_json.product_name || PAYMENT_TYPE_LABELS[payment.payment_type]);
+    const amount = payment.amount;
+    if (data.method === "bank" && options.bankEnabled) {
+      return prepareCheckout(user.id, payment.id, { title, amount, method: "가상계좌" });
+    }
+    if (data.method === "buy" && options.brands.some(b => b.key === data.brand)) {
+      return prepareCheckout(user.id, payment.id, { title, amount, method: "상품권", detail: giftCardBrandLabel(data.brand) });
+    }
+    if (data.method === "pins" && options.brands.length && !pinLimited(db, user.id)) {
+      const plan = planGifts(db, user, data.pins, amount);
+      if (plan === "invalid") return badPin(user);
+      if (typeof plan === "number") return fail("상품권 잔액을 확인해 주세요.");
+      return prepareCheckout(user.id, payment.id, { title, amount, method: "상품권", detail: `보유 상품권 ${plan.length}장` });
+    }
+    return closed();
+  }
   let result: Result;
   try {
     result = "brand" in data || "pin" in data || "pins" in data

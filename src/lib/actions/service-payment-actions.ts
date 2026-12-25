@@ -7,7 +7,8 @@ import { getCurrentUser } from "../auth";
 import { genId } from "../crypto";
 import { audit, notify } from "../services";
 import { displayName, type Database, type GiftCard, type Profile, type ServiceOrder, type ServicePaymentSettings, type UserVirtualAccount } from "../schema";
-import { mockAllowed } from "../payment/provider";
+import { beforeGateway, mockAllowed } from "../payment/provider";
+import { prepareCheckout, type CheckoutDraft } from "../payment/draft";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
 import { getGiftCardProvider } from "../payment/gift-card-provider";
 import {
@@ -44,7 +45,7 @@ import {
 // 서비스 이용대금 결제 서버 액션
 // ===========================================================================
 
-export type ServicePaymentResult<T = undefined> = { ok: boolean; message: string; data?: T };
+export type ServicePaymentResult<T = undefined> = { ok: boolean; message: string; data?: T; gateway?: CheckoutDraft };
 
 const ALLOWED_ROLES: Profile["role"][] = ["creator"];
 const MAX_ORDER_TOTAL = 50_000_000;
@@ -242,6 +243,9 @@ export async function createBankTransferOrderAction(input: {
     return { ok: false, message: `입금 대기 중인 주문이 ${open}건 있습니다. 기존 주문을 입금하거나 취소한 뒤 신청해주세요.` };
   }
 
+  if (beforeGateway()) return prepareCheckout(user.id, "service", {
+    title: calc.payable.map(i => i.service_name).join(", "), amount: calc.total, method: "가상계좌", detail: d.depositor_name,
+  });
   const va = await ensureVirtualAccount(user, settings);
   if (!va) return { ok: false, message: "입금 계좌를 준비하고 있습니다. 관리자에게 문의해 주세요." };
   const orderNo = genOrderNo();
@@ -458,6 +462,9 @@ export async function payWithGiftCardsAction(input: {
   const plan = planGiftCardUsage(cards, calc.total);
   if (!plan.ok) return { ok: false, message: `상품권 잔액이 ${plan.shortage.toLocaleString()}원 부족합니다.` };
 
+  if (beforeGateway()) return prepareCheckout(user.id, "service", {
+    title: calc.payable.map(i => i.service_name).join(", "), amount: calc.total, method: "상품권", detail: `보유 상품권 ${plan.plan.length}장`,
+  });
   // 발행사 차감 (실 연동 시 외부 API). 실패 시 이미 차감된 건은 취소.
   const provider = getGiftCardProvider();
   const orderNo = genOrderNo();
@@ -570,6 +577,9 @@ export async function purchaseGiftCardAction(input: { brand: string; amount: num
     return { ok: false, message: `상품권은 1일 최대 ${GIFT_CARD_DAILY_PURCHASE_LIMIT.toLocaleString()}원까지 구매할 수 있습니다.` };
   }
 
+  if (beforeGateway()) return prepareCheckout(user.id, "service-gift", {
+    title: "상품권 구매", amount, method: "상품권", detail: giftCardBrandLabel(input.brand),
+  });
   // 1) 구매 결제. 상품권 발행사와 카드 결제를 연동하기 전까지는 테스트 결제만 있다.
   if (!mockAllowed()) return { ok: false, message: "상품권 구매는 준비 중입니다. 계좌이체를 이용해 주세요." };
   const pay = tx((db) =>

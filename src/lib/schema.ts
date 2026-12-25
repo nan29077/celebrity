@@ -1379,6 +1379,7 @@ export interface ServicePaymentSettings {
 }
 
 export interface Database {
+  checkout_drafts?: (import("./payment/draft").CheckoutDraft & { userId: string; key: string; createdAt: number })[];
   story_commissions: (StoryBrief & {
     id: string;
     status: "approved" | "in_progress" | "completed";

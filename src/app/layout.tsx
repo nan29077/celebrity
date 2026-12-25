@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { BRAND_EN, BRAND_NAME, BRAND_SLOGAN } from "@/lib/brand";
 import { previewOrigin } from "@/lib/preview";
-import { pgReview } from "@/lib/payment/provider";
+import { beforeGateway, pgReview } from "@/lib/payment/provider";
 import { PaymentReview } from "@/components/payment-review";
 import "./globals.css";
 
@@ -97,7 +97,7 @@ export default function RootLayout({
         {process.env.NODE_ENV === "development" && <script dangerouslySetInnerHTML={{ __html: IGNORE_EXTENSIONS }} />}
       </head>
       <body className="min-h-screen antialiased" suppressHydrationWarning>
-        <PaymentReview active={pgReview()}>{children}</PaymentReview>
+        <PaymentReview active={pgReview()} beforeGateway={beforeGateway()}>{children}</PaymentReview>
       </body>
     </html>
   );

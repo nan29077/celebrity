@@ -1,7 +1,7 @@
 import type { Database, Payment } from "../schema";
 import { GIFT_CARD_BRANDS } from "../service-payment/catalog";
 import { getServicePaymentSettings } from "../service-payment/core";
-import { pointChargePreview } from "./provider";
+import { beforeGateway, pointChargePreview } from "./provider";
 
 export type PendingCharge = {
   id: string;
@@ -38,7 +38,7 @@ export function getPointChargeOptions(db: Database, userId: string) {
     (process.env.CELEBRITY_GIFT_CARD_PROVIDER || "mock") === "mock";
   const brands = giftEnabled ? GIFT_CARD_BRANDS.filter((b) => settings.gift_card_brands.includes(b.key)) : [];
   let pending: PendingCharge | null = null;
-  if (enabled) {
+  if (enabled && !beforeGateway()) {
     for (const payment of db.payments) {
       if (!isPendingBankCharge(payment, userId)) continue;
       pending = pendingChargeDetails(payment);

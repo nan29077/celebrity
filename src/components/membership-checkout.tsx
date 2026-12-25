@@ -1,4 +1,7 @@
 "use client";
+import { useBeforeGateway } from "@/components/payment-review";
+import { CheckoutConfirmation } from "@/components/checkout-confirmation";
+import type { CheckoutDraft } from "@/lib/payment/draft";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -19,6 +22,8 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
   brands: GiftCardBrand[];
   deposit: MembershipDeposit | null;
 }) {
+  const gateway = useBeforeGateway();
+  const [draft, setDraft] = useState<CheckoutDraft>();
   const router = useRouter();
   const [mode, setMode] = useState<"bank" | "gift">(bankEnabled ? "bank" : "gift");
   const [brand, setBrand] = useState(brands[0]?.key ?? "");
@@ -34,6 +39,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
     start(async () => {
       try {
         const result = await membershipPaymentAction(input);
+        if (result.gateway) { setDraft(result.gateway); return; }
         setNotice({ ok: result.ok, text: result.message });
         if (result.gift && input.method === "check") {
           const gift = { ...result.gift, code: input.pin };
@@ -50,7 +56,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
   return (
     <fieldset disabled={busy} aria-busy={busy} className="min-w-0 space-y-4">
       <div className="rounded-2xl bg-accent-50 p-4">
-        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">테스트 결제 · 실제 청구 없음</span>
+        <span className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-accent-700">{gateway ? "결제 금액" : "테스트 결제 · 실제 청구 없음"}</span>
         <p className="mt-3 text-sm font-semibold text-gray-700">{orderName}</p>
         <p className="text-3xl font-extrabold tabular-nums text-accent-700">{won(amount)}</p>
       </div>
@@ -60,13 +66,13 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
         onChange={(next) => { setMode(next); setNotice(null); }}
         compact
         tabs={[
-          { key: "bank", title: "가상계좌 결제", desc: "실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled },
+          { key: "bank", title: "가상계좌 결제", desc: gateway ? "전용 계좌로 입금" : "실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled },
           { key: "gift", title: "상품권 결제", desc: "구매 또는 PIN 등록", icon: Ico.Gift, disabled: !brands.length },
         ]}
       />
       {mode === "bank" ? (
         <>
-          {deposit ? (
+          {deposit && !gateway ? (
             <>
               <dl className="space-y-3 rounded-2xl border border-gray-200 p-4 text-sm">
                 {[["은행", deposit.bank], ["계좌번호", deposit.account], ["예금주", deposit.holder], ["입금 기한", formatStamp(deposit.dueDate)]].map(([label, value]) => (
@@ -78,8 +84,8 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
                 <Button type="button" onClick={() => send({ method: "confirm", paymentId })}>테스트 입금 완료</Button>
               </div>
             </>
-          ) : <Button type="button" size="lg" className="w-full" onClick={() => send({ method: "bank", paymentId })}>가상계좌 발급하기</Button>}
-          <InfoList items={["테스트 전용 계좌입니다. 실제로 송금하지 마세요.", "테스트 입금을 완료하면 결제가 바로 끝납니다."]} />
+          ) : <Button type="button" size="lg" className="w-full" onClick={() => send({ method: "bank", paymentId })}>{gateway ? "가상계좌 결제하기" : "가상계좌 발급하기"}</Button>}
+          <InfoList items={gateway ? ["결제 금액과 주문 내용을 확인해 주세요.", "가상계좌 입금이 확인되면 결제가 완료됩니다."] : ["테스트 전용 계좌입니다. 실제로 송금하지 마세요.", "테스트 입금을 완료하면 결제가 바로 끝납니다."]} />
         </>
       ) : (
         <>
@@ -89,7 +95,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
             <Button type="button" size="lg" className="w-full" onClick={() => send({ method: "buy", paymentId, brand })}>
               <Ico.Cart size={20} /> 상품권 구매하고 결제
             </Button>
-            <p className="text-[13px] text-gray-600">실제 결제 없이 {won(amount)} 상품권을 테스트로 구매해 바로 사용합니다.</p>
+            <p className="text-[13px] text-gray-600">{gateway ? `선택한 상품권으로 ${won(amount)} 결제 정보를 확인합니다.` : <>실제 결제 없이 {won(amount)} 상품권을 테스트로 구매해 바로 사용합니다.</>}</p>
           </section>
           <section className="space-y-3 rounded-2xl border border-gray-200 p-4">
             <h2 className="font-extrabold">상품권 사용하기</h2>
@@ -101,7 +107,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
               stacked
               submitLabel="상품권 추가"
               notes={[
-                <strong key="test" className="text-accent-700">관리자가 발행한 테스트 PIN만 입력하세요.</strong>,
+                <strong key="test" className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "관리자가 발행한 테스트 PIN만 입력하세요."}</strong>,
                 "여러 장을 함께 쓸 수 있고, 남은 금액은 상품권에 그대로 남습니다.",
               ]}
             />
@@ -124,6 +130,7 @@ export function MembershipCheckout({ paymentId, amount, orderName, bankEnabled, 
           </section>
         </>
       )}
+      {draft && <CheckoutConfirmation draft={draft} onClose={() => setDraft(undefined)} />}
       {busy && <p role="status" className="text-center text-sm text-gray-600">처리 중입니다.</p>}
       {notice && <p role={notice.ok ? "status" : "alert"} className={cn("rounded-xl p-3 text-sm font-semibold", notice.ok ? "bg-accent-50 text-accent-700" : "bg-red-50 text-red-700")}>{notice.text}</p>}
     </fieldset>

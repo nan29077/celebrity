@@ -12,7 +12,9 @@ import { formatDateTime } from "@/lib/date";
 import { formatKRW, formatPoint } from "@/lib/money";
 import type { getPointChargeOptions, PendingCharge } from "@/lib/payment/point-charge";
 import { normalizePin } from "@/lib/service-payment/catalog";
-import { usePaymentReview } from "@/components/payment-review";
+import { useBeforeGateway } from "@/components/payment-review";
+import { CheckoutConfirmation } from "@/components/checkout-confirmation";
+import type { CheckoutDraft } from "@/lib/payment/draft";
 
 type Options = ReturnType<typeof getPointChargeOptions>;
 type Command = Parameters<typeof pointChargeAction>[0];
@@ -44,6 +46,7 @@ function AmountForm({ buy, value, onChange, onSubmit }: {
   onChange: (value: string) => void;
   onSubmit: () => void;
 }) {
+  const gateway = useBeforeGateway();
   const amount = parseAmount(value);
   const invalid = value !== "" && !validAmount(amount);
   return (
@@ -93,7 +96,7 @@ function AmountForm({ buy, value, onChange, onSubmit }: {
         </output>
       </div>
       <Button type="submit" className="mt-5 w-full" size="lg" disabled={!validAmount(amount)}>
-        {buy ? <><Ico.Cart size={20} /> 상품권 구매하기</> : <>가상계좌 발급하기 <ArrowRight size={18} /></>}
+        {buy ? <><Ico.Cart size={20} /> 상품권 구매하기</> : <>{gateway ? "가상계좌 결제하기" : "가상계좌 발급하기"} <ArrowRight size={18} /></>}
       </Button>
     </form>
   );
@@ -131,7 +134,8 @@ function DepositDetails({ pending }: { pending: PendingCharge }) {
 }
 
 export function Charge({ options }: { options: Options }) {
-  const pgReview = usePaymentReview();
+  const gateway = useBeforeGateway();
+  const [draft, setDraft] = useState<CheckoutDraft>();
   const { bankEnabled, pending, brands } = options;
   const router = useRouter();
   const [mode, setMode] = useState<Mode>(pending || bankEnabled || !brands.length ? "bank" : "gift");
@@ -173,6 +177,7 @@ export function Charge({ options }: { options: Options }) {
           setNotice({ text: result.message, error: true });
           return;
         }
+        if (result.gateway) { setDraft(result.gateway); setPin(""); return; }
         setValue("");
         setPin("");
         if (result.credited) setNotice({ text: formatPoint(result.credited) + " 충전이 완료되었습니다." });
@@ -204,7 +209,7 @@ export function Charge({ options }: { options: Options }) {
       buy={!bank}
       value={value}
       onChange={text => { setValue(text); setNotice(null); }}
-      onSubmit={bank ? submitAmount : () => setReview(true)}
+      onSubmit={bank || gateway ? submitAmount : () => setReview(true)}
     />
   );
 
@@ -216,7 +221,7 @@ export function Charge({ options }: { options: Options }) {
           value={mode}
           onChange={selectMode}
           tabs={[
-            { key: "bank", title: "가상계좌 충전", desc: "테스트 전용 · 실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled && !pending },
+            { key: "bank", title: "가상계좌 충전", desc: gateway ? "가상계좌로 입금하여 충전" : "테스트 전용 · 실제 송금 금지", icon: Ico.Card, disabled: !bankEnabled && !pending },
             { key: "gift", title: "상품권 충전", desc: "상품권을 구매하거나 PIN을 등록하여 충전", icon: Ico.Gift, disabled: !brands.length },
           ]}
         />
@@ -224,7 +229,7 @@ export function Charge({ options }: { options: Options }) {
           {bank ? (
             <>
               <section className="min-w-0">
-                <StepHeader n={1} title="충전 금액" desc={pgReview ? "1P는 1원입니다. 심사용 충전 내역과 잔액을 확인할 수 있어요." : "1P는 1원입니다. 영상 구매와 맞춤 의뢰에 쓸 수 있어요."} />
+                <StepHeader n={1} title="충전 금액" desc={gateway ? "1P는 1원입니다. 충전할 금액을 선택하거나 직접 입력하세요." : "1P는 1원입니다. 영상 구매와 맞춤 의뢰에 쓸 수 있어요."} />
                 <Card>
                   {pending ? (
                     <p className="text-sm leading-relaxed text-gray-600">
@@ -235,6 +240,11 @@ export function Charge({ options }: { options: Options }) {
                 </Card>
               </section>
               <section className="min-w-0 space-y-3">
+                {gateway ? <>
+                  <StepHeader n={2} title="충전 내역 확인" desc="선택한 금액과 충전될 포인트를 확인하세요." />
+                  <Details rows={[["충전 방법", "가상계좌"], ["충전 예정", validAmount(amount) ? formatPoint(amount) : "—"]]} />
+                  <InfoList items={["발급된 계좌에 신청한 금액과 동일한 금액을 입금해 주세요.", "입금 확인 후 잔액에 반영됩니다."]} />
+                </> : <>
                 <StepHeader n={2} title="입금 계좌" desc="발급된 계좌와 입금 기한을 확인하세요." />
                 {pending ? (
                   <Card className="space-y-4">
@@ -255,6 +265,7 @@ export function Charge({ options }: { options: Options }) {
                   "테스트 입금을 완료하면 포인트가 바로 충전됩니다.",
                   "입금 기한이 지나면 계좌를 다시 발급받아야 합니다.",
                 ]} />
+                </>}
               </section>
             </>
           ) : !brand ? (
@@ -277,7 +288,7 @@ export function Charge({ options }: { options: Options }) {
                   disabled={busy}
                   submitLabel="상품권 사용하기"
                   notes={[
-                    <strong key="test" className="text-accent-700">관리자가 발행한 테스트 PIN만 입력하세요. 실제 상품권은 사용할 수 없습니다.</strong>,
+                    <strong key="test" className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "관리자가 발행한 테스트 PIN만 입력하세요. 실제 상품권은 사용할 수 없습니다."}</strong>,
                     "PIN 번호는 대소문자를 구분하지 않습니다.",
                     "상품권에 남은 금액이 모두 포인트로 충전되며, 사용한 상품권은 다시 쓸 수 없습니다.",
                   ]}
@@ -294,6 +305,7 @@ export function Charge({ options }: { options: Options }) {
           notice.error ? "bg-red-50 text-red-700" : "bg-accent-50 text-accent-700",
         )}>{notice.text}</p>
       )}
+      {draft && <CheckoutConfirmation draft={draft} onClose={() => setDraft(undefined)} />}
       {review && brand && (
         <Dialog label="상품권 구매 내역 확인" onClose={() => setReview(false)}>
           <p className="mb-4 text-sm leading-relaxed text-gray-600">테스트 구매로 실제 결제 없이 즉시 포인트가 충전됩니다.</p>

@@ -17,6 +17,11 @@ import type { Database, Profile } from "../schema";
 import { isValidPinFormat } from "../service-payment/catalog";
 import { findGiftCardByPin } from "../service-payment/core";
 import { audit, createPayment } from "../services";
+import { beforeGateway } from "../payment/provider";
+import { prepareCheckout, type CheckoutDraft } from "../payment/draft";
+import { giftCardBrandLabel } from "../service-payment/catalog";
+import { pinLimited } from "../payment/buyer-checkout";
+import { usableGift } from "../payment/membership";
 
 const amount = z.number().int().min(1_000).max(100_000_000);
 const requestId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
@@ -28,7 +33,7 @@ const inputSchema = z.discriminatedUnion("method", [
   z.object({ method: z.literal("pin"), brand: brand.optional(), pin: z.string().max(64).regex(/^[A-Za-z0-9 -]+$/).refine(isValidPinFormat) }),
 ]);
 type Input = z.infer<typeof inputSchema>;
-type Result = { ok: false; message: string } | { ok: true; pending?: PendingCharge; credited?: number };
+type Result = { ok: false; message: string } | { ok: true; pending?: PendingCharge; credited?: number; gateway?: CheckoutDraft };
 const error = (message: string): Result => ({ ok: false, message });
 const unavailable = () => error("현재 이 충전 수단을 이용할 수 없습니다.");
 
@@ -139,6 +144,25 @@ export async function pointChargeAction(input: Input): Promise<Result> {
   const data = parsed.data;
   const db = getDb();
   if (!getPointChargeOptions(db, user.id).enabled) return unavailable();
+  if (beforeGateway()) {
+    const options = getPointChargeOptions(db, user.id);
+    const title = "포인트 충전";
+    if (data.method === "bank" && options.bankEnabled) {
+      return prepareCheckout(user.id, "charge", { title, amount: data.amount, method: "가상계좌" });
+    }
+    if (data.method === "buy" && options.brands.some(b => b.key === data.brand)) {
+      return prepareCheckout(user.id, "charge", { title, amount: data.amount, method: "상품권", detail: giftCardBrandLabel(data.brand) });
+    }
+    if (data.method === "pin" && options.brands.length && !pinLimited(db, user.id)) {
+      const card = findGiftCardByPin(db, data.pin);
+      if (!usableGift(db, card, user.id) || card.balance < 1000 || !options.brands.some(b => b.key === card.brand)) {
+        tx(d => audit(d, { actorId: user.id, action: "gift_card_pin_failed" }));
+        return error("상품권 번호와 잔액을 확인해 주세요.");
+      }
+      return prepareCheckout(user.id, "charge", { title, amount: card.balance, method: "상품권", detail: giftCardBrandLabel(card.brand) });
+    }
+    return unavailable();
+  }
   if ("requestId" in data) {
     const previous = replay(db, user.id, data);
     if (previous) return previous;

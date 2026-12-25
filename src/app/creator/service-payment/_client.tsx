@@ -1,4 +1,7 @@
 "use client";
+import { useBeforeGateway } from "@/components/payment-review";
+import { CheckoutConfirmation } from "@/components/checkout-confirmation";
+import type { CheckoutDraft } from "@/lib/payment/draft";
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -61,6 +64,8 @@ function defaultSel(def: ServiceDef): SelState {
 }
 
 export function ServicePaymentClient({ data }: { data: ServicePaymentPageData }) {
+  const gateway = useBeforeGateway();
+  const [draft, setDraft] = useState<CheckoutDraft>();
   const router = useRouter();
   const { settings } = data;
   const [pending, startTransition] = useTransition();
@@ -161,6 +166,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           cash_receipt_identifier: receiptId,
           memo,
         });
+        if (r.gateway) { setDraft(r.gateway); return; }
         if (!r.ok || !r.data) return notify(false, r.message);
         setResult({ method, summary: r.data });
         resetSelection();
@@ -170,6 +176,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
       if (!quoteOnly && shortage > 0) return notify(false, `상품권 잔액이 ${won(shortage)} 부족합니다. 상품권을 추가로 등록해주세요.`);
       run("pay", async () => {
         const r = await payWithGiftCardsAction({ selections, gift_card_ids: applied.map((a) => a.id), memo });
+        if (r.gateway) { setDraft(r.gateway); return; }
         if (!r.ok || !r.data) return notify(false, r.message);
         setResult({ method, summary: r.data });
         resetSelection();
@@ -193,6 +200,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
     run("buy", async () => {
       const r = await purchaseGiftCardAction({ brand, amount: buyAmount });
       setBuyConfirm(false);
+      if (r.gateway) { setDraft(r.gateway); return; }
       if (!r.ok || !r.data) return notify(false, r.message);
       setPurchased(r.data);
       router.refresh();
@@ -212,7 +220,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
 
   const brandLabel = settings.gift_card_brands.find((b) => b.key === brand)?.label ?? "";
   const bankTitle = settings.test_deposit ? "가상계좌 결제" : "계좌이체 결제";
-  const payLabel = quoteOnly ? "견적 요청하기" : method === "gift_card" ? "상품권으로 결제" : settings.test_deposit ? "가상계좌 발급하기" : "입금 계좌 확인하기";
+  const payLabel = quoteOnly ? "견적 요청하기" : method === "gift_card" ? "상품권으로 결제" : gateway ? "가상계좌 결제하기" : settings.test_deposit ? "가상계좌 발급하기" : "입금 계좌 확인하기";
   const methodDisabled = (m: Method) => (m === "bank_transfer" ? !settings.bank_transfer_enabled : !settings.gift_card_enabled);
   const payDisabled = pending || !calc || !calc.ok || (!quoteOnly && (methodDisabled(method) || (method === "gift_card" && (shortage > 0 || applied.length === 0))));
 
@@ -245,7 +253,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         value={method}
         onChange={setMethod}
         tabs={[
-          { key: "bank_transfer", title: bankTitle, desc: settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌로 입금하여 결제", icon: Ico.Card, disabled: methodDisabled("bank_transfer") },
+          { key: "bank_transfer", title: bankTitle, desc: gateway ? "가상계좌로 입금하여 결제" : settings.test_deposit ? "테스트 전용 · 실제 송금 금지" : "회사 계좌로 입금하여 결제", icon: Ico.Card, disabled: methodDisabled("bank_transfer") },
           { key: "gift_card", title: "상품권 결제", desc: "상품권을 구매하거나 PIN을 등록하여 결제", icon: Ico.Gift, disabled: methodDisabled("gift_card") },
         ]}
       />
@@ -355,9 +363,11 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           {method === "bank_transfer" ? (
             <>
               <div>
-                <StepHeader n={2} title={bankTitle} desc={settings.test_deposit ? "테스트 전용 계좌입니다. 실제로 송금하지 마세요." : "입금 신청 후 안내되는 회사 계좌로 결제해 주세요."} />
+                <StepHeader n={2} title={bankTitle} desc={gateway ? "입금자 정보와 현금영수증 발급 여부를 입력해 주세요." : settings.test_deposit ? "테스트 전용 계좌입니다. 실제로 송금하지 마세요." : "입금 신청 후 안내되는 회사 계좌로 결제해 주세요."} />
                 <div className="ws-card space-y-4 border border-gray-200 bg-white p-4 sm:p-5">
-                  {data.virtualAccount ? (
+                  {gateway ? (
+                    <div className="rounded-xl bg-accent-50 p-4 text-sm font-semibold text-accent-700">가상계좌 · 입금 기한 {settings.deposit_deadline_hours}시간</div>
+                  ) : data.virtualAccount ? (
                     <div className="rounded-xl bg-accent-50 p-4">
                       <div className="flex items-center gap-2 text-sm font-bold text-accent-700">
                         <Ico.Bank size={14} />
@@ -446,7 +456,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <StepHeader n={3} title="입금 안내" />
                 <InfoList
                   tone={settings.test_deposit ? "amber" : "default"}
-                  items={settings.test_deposit ? [
+                  items={gateway ? ["결제할 서비스와 총액을 확인해 주세요.", "계좌 발급 후 입금 기한 안에 신청 금액과 동일한 금액을 입금해 주세요."] : settings.test_deposit ? [
                     "실제 송금은 필요하지 않습니다. 관리자가 테스트 입금을 확인하면 결제가 완료됩니다.",
                     `주문은 신청 후 ${settings.deposit_deadline_hours}시간 동안 유효합니다. 결제 내역에서 상태를 확인하세요.`,
                   ] : [
@@ -489,13 +499,13 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                     {settings.gift_card_purchase_enabled ? "상품권 구매하기" : "상품권 구매 준비 중"}
                   </button>
                   <p className="text-[13px] leading-relaxed text-gray-600">
-                    {settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "지금은 아래에서 발급받은 PIN만 사용할 수 있습니다."}
+                    {gateway ? "선택한 상품권의 종류와 금액을 확인하고 구매하세요." : settings.gift_card_purchase_enabled ? "테스트 구매 시 실제 결제 없이 상품권 한 장이 내 계정에 등록됩니다." : "지금은 아래에서 발급받은 PIN만 사용할 수 있습니다."}
                   </p>
                 </div>
               </div>
 
               <div>
-                <StepHeader n={3} title="상품권 사용하기" desc={settings.gift_card_purchase_enabled ? "테스트 PIN만 입력하세요. 실제 상품권 번호는 사용하지 마세요." : "보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요."} />
+                <StepHeader n={3} title="상품권 사용하기" desc={gateway ? "크레비오에서 발급한 상품권 PIN을 입력해 주세요." : settings.gift_card_purchase_enabled ? "테스트 PIN만 입력하세요. 실제 상품권 번호는 사용하지 마세요." : "보유한 상품권의 PIN 번호를 입력하여 서비스 이용대금에 사용하세요."} />
                 <GiftPinForm
                   pin={pin}
                   onPinChange={setPin}
@@ -722,7 +732,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <Ico.Bank size={18} /> {bankTitle}
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                {settings.test_deposit ? "테스트 계좌에는 실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 완료됩니다." : "신청 후 안내되는 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다."} 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
+                {gateway ? "가상계좌에 신청 금액을 입금하면 확인 후 결제가 완료됩니다." : settings.test_deposit ? "테스트 계좌에는 실제로 송금하지 마세요. 관리자가 테스트 입금을 확인하면 완료됩니다." : "신청 후 안내되는 계좌로 입금해 주세요. 관리자가 입금을 확인하면 결제가 완료됩니다."} 입금 기한은 신청 후 {settings.deposit_deadline_hours}시간입니다.
               </p>
             </div>
             <div className="rounded-xl bg-gray-100 p-4">
@@ -730,7 +740,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
                 <Ico.Gift size={18} /> 상품권 결제
               </div>
               <p className="mt-2 text-[13px] leading-relaxed">
-                {settings.gift_card_purchase_enabled ? "테스트 상품권을 구매하거나 발급받은 PIN을 등록해 주세요." : "보유한 상품권의 PIN을 등록해 주세요."} 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
+                {gateway ? "상품권을 구매하거나 보유한 PIN을 등록해 주세요." : settings.gift_card_purchase_enabled ? "테스트 상품권을 구매하거나 발급받은 PIN을 등록해 주세요." : "보유한 상품권의 PIN을 등록해 주세요."} 여러 장을 함께 사용할 수 있으며, 남은 잔액은 상품권에 보관됩니다.
               </p>
             </div>
           </div>
@@ -760,6 +770,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
         </div>
       </Modal>
 
+      {draft && <CheckoutConfirmation draft={draft} onClose={() => setDraft(undefined)} />}
       {/* ── 모달: 상품권 구매 확인 ── */}
       <Modal open={buyConfirm} onClose={() => setBuyConfirm(false)} title="상품권 구매">
         <div className="space-y-4">
@@ -775,7 +786,7 @@ export function ServicePaymentClient({ data }: { data: ServicePaymentPageData })
           </div>
           <InfoList
             tone="amber"
-            items={["구매한 상품권은 내 계정에 자동 등록되며, PIN 번호는 구매 직후 1회만 표시됩니다.", "결제 연동 준비 중으로 현재는 테스트 결제로 처리됩니다."]}
+            items={gateway ? ["구매 금액과 상품권 종류를 확인해 주세요.", "결제 승인 후 상품권 등록 내역에서 확인할 수 있습니다."] : ["구매한 상품권은 내 계정에 자동 등록되며, PIN 번호는 구매 직후 1회만 표시됩니다.", "결제 연동 준비 중으로 현재는 테스트 결제로 처리됩니다."]}
           />
           <div className="grid grid-cols-2 gap-2">
             <button type="button" onClick={() => setBuyConfirm(false)} className="h-11 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-accent-50">

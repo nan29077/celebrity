@@ -122,7 +122,7 @@ function PurchaseDialog({ item, role, purchaseId, balance, onClose }: {
           )}
         </>}
       </dl>
-      {direct && <p className="mt-2 text-sm text-gray-600">가상계좌 또는 상품권으로 결제합니다. PG 심사용으로 실제 금액은 청구되지 않습니다.</p>}
+      {direct && <p className="mt-2 text-sm text-gray-600">다음 화면에서 가상계좌 또는 상품권을 선택하세요.</p>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-5 flex gap-2">
         <button onClick={onClose} className="w-1/3 rounded-full border border-gray-200 font-medium text-gray-600">취소</button>

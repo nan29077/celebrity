@@ -8,13 +8,18 @@ import { getDb, tx } from "../db";
 import { applyBuyerGift, cancelBuyerDeposit, prepareBuyerGift, requestBuyerDeposit, type BuyerGiftInput } from "../payment/buyer-checkout";
 import { getPointChargeOptions, pendingChargeDetails, type PendingCharge } from "../payment/point-charge";
 import { getVirtualAccountProvider } from "../payment/virtual-account-provider";
-import { pgReview } from "../payment/provider";
+import { beforeGateway, pgReview } from "../payment/provider";
+import { prepareCheckout, type CheckoutDraft } from "../payment/draft";
+import { giftCardBrandLabel } from "../service-payment/catalog";
+import { findGiftCardByPin } from "../service-payment/core";
+import { usableGift } from "../payment/membership";
+import { pinLimited } from "../payment/buyer-checkout";
 import { changeOrderStatus, placeOrder, validateLiveOrder, type OrderInput } from "../product-orders";
 import type { Database, Payment, Profile } from "../schema";
 import { isValidPinFormat } from "../service-payment/catalog";
 import { audit, createPayment } from "../services";
 
-export type LiveOrderState = { ok: boolean; message: string; pending?: PendingCharge; cancelled?: boolean };
+export type LiveOrderState = { ok: boolean; message: string; pending?: PendingCharge; cancelled?: boolean; gateway?: CheckoutDraft };
 const error = (message: string): LiveOrderState => ({ ok: false, message });
 const done = (): LiveOrderState => ({ ok: true, message: "주문을 마쳤습니다." });
 const unavailable = () => error("현재 이 결제 수단을 이용할 수 없습니다.");
@@ -132,6 +137,7 @@ async function finishBank(user: Profile, paymentId: string, cancel: boolean): Pr
 
 async function submitOrder(user: Profile, fd: FormData): Promise<LiveOrderState> {
   const method = fd.get("method") ?? "points";
+  if (beforeGateway() && (method === "confirm" || method === "cancel")) return unavailable();
   if (method === "confirm" || method === "cancel") return finishBank(user, String(fd.get("paymentId")), method === "cancel");
   if (!methods.safeParse(method).success) return unavailable();
   const parsed = schema.safeParse({ ...Object.fromEntries(fd), options: fd.getAll("option").map(String) });
@@ -149,6 +155,27 @@ async function submitOrder(user: Profile, fd: FormData): Promise<LiveOrderState>
   const db = getDb();
   const previous = checkRequest(db, user, input, method as Method);
   if (previous) return previous;
+  if (beforeGateway()) {
+    const order = validateLiveOrder(db, input);
+    if (typeof order === "string") return error(order);
+    const options = getPointChargeOptions(db, user.id);
+    const title = `${order.product.name} × ${input.quantity}`;
+    const key = "product:" + input.productId;
+    if (method === "bank" && options.bankEnabled) {
+      return prepareCheckout(user.id, key, { title, amount: order.total, method: "가상계좌" });
+    }
+    const brand = String(fd.get("brand") || "");
+    if (!options.brands.some(b => b.key === brand)) return unavailable();
+    if (method === "pin") {
+      if (pinLimited(db, user.id)) return error("잠시 후 다시 시도해 주세요.");
+      const card = findGiftCardByPin(db, String(fd.get("pin") || ""));
+      if (!usableGift(db, card, user.id) || card.brand !== brand || card.balance < order.total) {
+        tx(d => audit(d, { actorId: user.id, action: "gift_card_pin_failed" }));
+        return error("상품권 번호와 잔액을 확인해 주세요.");
+      }
+    }
+    return prepareCheckout(user.id, key, { title, amount: order.total, method: "상품권", detail: giftCardBrandLabel(brand) });
+  }
   if (method === "bank") return requestBank(db, user, input);
   const brand = String(fd.get("brand") ?? "");
   const pin = String(fd.get("pin") ?? "");

@@ -1,4 +1,7 @@
 "use client";
+import { useBeforeGateway } from "@/components/payment-review";
+import { CheckoutConfirmation } from "@/components/checkout-confirmation";
+import type { CheckoutDraft } from "@/lib/payment/draft";
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -33,6 +36,7 @@ function PaymentOptions({ options, method, onSelect, total }: {
   onSelect: (method: Method) => void;
   total: number;
 }) {
+  const gateway = useBeforeGateway();
   const { bankEnabled, brands } = options;
   const gift = method === "buy" || method === "pin";
   return (
@@ -53,7 +57,7 @@ function PaymentOptions({ options, method, onSelect, total }: {
         ))}
       </div>
       {method === "bank" && (
-        <p className="break-keep text-sm leading-relaxed text-accent-700">테스트용 가상계좌로 입금하면 주문이 완료됩니다. 실제로 송금하지 마세요.</p>
+        <p className="break-keep text-sm leading-relaxed text-accent-700">{gateway ? "입금이 확인되면 주문이 완료됩니다." : "테스트용 가상계좌로 입금하면 주문이 완료됩니다. 실제로 송금하지 마세요."}</p>
       )}
       {gift && (
         <>
@@ -68,14 +72,14 @@ function PaymentOptions({ options, method, onSelect, total }: {
             <Button type="button" aria-pressed={method === "pin"} variant={method === "pin" ? "secondary" : "outline"} onClick={() => onSelect("pin")}>보유 PIN</Button>
           </div>
           {method === "buy" ? (
-            <p className="break-keep text-sm leading-relaxed text-gray-600">{won(total)} 상품권을 구매해 주문에 바로 사용합니다. 실제 금액은 청구되지 않습니다.</p>
+            <p className="break-keep text-sm leading-relaxed text-gray-600">{won(total)} 상품권을 구매해 주문에 바로 사용합니다.{!gateway && " 실제 금액은 청구되지 않습니다."}</p>
           ) : (
             <div>
-              <Label htmlFor="gift-pin" required>테스트 상품권 PIN</Label>
+              <Label htmlFor="gift-pin" required>상품권 PIN</Label>
               <Input id="gift-pin" name="pin" autoComplete="off" autoCapitalize="characters" spellCheck={false}
                 maxLength={64} pattern="[a-zA-Z0-9](?:[ \-]?[a-zA-Z0-9]){15}" placeholder="영문·숫자 16자리" required aria-describedby="pin-hint" />
               <p id="pin-hint" className="mt-2 break-keep text-sm leading-relaxed text-gray-600">
-                <strong className="text-accent-700">테스트 전용입니다. 실제 PIN은 입력하지 마세요.</strong>{" "}
+                <strong className="text-accent-700">{gateway ? "크레비오에서 발급한 PIN을 입력하세요." : "테스트 전용입니다. 실제 PIN은 입력하지 마세요."}</strong>{" "}
                 상품권에서 {won(total)}만 차감하고 남은 금액은 다음에 사용할 수 있어요.
               </p>
             </div>
@@ -110,6 +114,8 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   const [quantity, setQuantity] = useState(1);
   const [requestId, setRequestId] = useState(newRequestId);
   const notice = useRef<HTMLParagraphElement>(null);
+  const gateway = useBeforeGateway();
+  const [dismissed, setDismissed] = useState<CheckoutDraft>();
   const { pending, cancelled } = state;
   const canUseMethod = selection === "points" || (selection === "bank"
     ? buyer?.paymentOptions.bankEnabled : buyer?.paymentOptions.brands.length);
@@ -127,7 +133,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
   }, [state]);
 
   function body() {
-    if (state.ok && !pending && !cancelled) return (
+    if (state.ok && !pending && !cancelled && !state.gateway) return (
       <div className="py-4 text-center">
         <p className="text-lg font-bold text-gray-900">주문을 마쳤습니다</p>
         <p className="mt-1 text-sm text-gray-500">배송 상태는 상품 주문 내역에서 확인할 수 있습니다.</p>
@@ -199,7 +205,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
             </div>
             {method === "points" && <div className="flex justify-between text-xs"><dt>보유 포인트</dt><dd>{formatPoint(buyer.points)}</dd></div>}
           </dl>
-          {!busy && !edited && !pending && state.message && (
+          {!state.gateway && !busy && !edited && !pending && state.message && (
             <p ref={notice} role={cancelled ? "status" : "alert"}
               className={`scroll-my-20 rounded-xl p-3 text-sm ${cancelled ? "bg-accent-50 text-accent-700" : "bg-red-50 text-red-700"}`}>
               {state.message}
@@ -208,7 +214,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
           {method === "points" && buyer.points < total
             ? <Link href="/buyer/points" className={button}>포인트 충전하기</Link>
             : <SubmitButton className="w-full" size="lg">
-                {method === "bank" ? "가상계좌 발급하기" : method === "buy" ? "상품권 구매 후 결제" : method === "pin" ? "보유 상품권으로 결제" : "구매하기"}
+                {method === "bank" ? (gateway ? "가상계좌 결제하기" : "가상계좌 발급하기") : method === "buy" ? "상품권 구매 후 결제" : method === "pin" ? "보유 상품권으로 결제" : "구매하기"}
               </SubmitButton>}
         </fieldset>
       </form>
@@ -228,6 +234,7 @@ export function LivePurchase({ source, product, isLoggedIn, buyer, onClose }: {
           </p>
         </div>
       </div>
+      {state.gateway && state.gateway !== dismissed && <CheckoutConfirmation draft={state.gateway} onClose={() => setDismissed(state.gateway)} />}
       {pending && (
         <form action={action} aria-busy={busy} className="space-y-3">
           <input type="hidden" name="paymentId" value={pending.id} />

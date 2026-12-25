@@ -981,7 +981,7 @@ test("a broadcast only moves forward, and one with orders or on air cannot be de
   assert.ok(find("qa-b"));
 });
 const reviewMode = () => {
-  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "review", CELEBRITY_ALLOW_MOCK_PAYMENT: "0" };
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "sandbox", CELEBRITY_ALLOW_MOCK_PAYMENT: "0" };
 };
 test("PG 심사는 별도 DB에서 두 결제 수단만 허용한다", async () => {
   const { databaseName, pointChargePreview } = load("./payment/provider");
@@ -989,7 +989,7 @@ test("PG 심사는 별도 DB에서 두 결제 수단만 허용한다", async () 
   assert.equal(databaseName(), "app.sqlite");
   assert.equal(pointChargePreview(), false);
   reviewMode();
-  assert.equal(databaseName(), "pg-review.sqlite");
+  assert.equal(databaseName(), "sandbox.sqlite");
   assert.equal(pointChargePreview(), true);
   denied(await submit("points"));
   const id = await pending();
@@ -1087,6 +1087,41 @@ test("PG 심사 가입비와 구독료는 회원 상태에 맞춰 결제한다",
     assert.equal(updated.status, "active");
     if (paymentType === "subscription") assert.ok(updated.subscription_active_until);
   }
+});
+test("결제사 연결 전에는 충전, 주문, 가입비 모두 주문서까지만 생성한다", async () => {
+  runtime.env = { NODE_ENV: "production", CELEBRITY_PAYMENT_PROVIDER: "review" };
+  assert.equal(load("./payment/provider").databaseName(), "pg-review.sqlite");
+  tx(d => {d.checkout_drafts = [];});
+  const first = await charge({method:"bank",amount:50000,requestId:"one"});
+  assert.equal(first.gateway.method,"가상계좌");
+  const gift = await charge({method:"buy",brand,amount:50000,requestId:"two"});
+  assert.equal(gift.gateway.method,"상품권");
+  assert.equal(first.gateway.id, gift.gateway.id);
+  const order = await submit("bank");
+  assert.equal(order.gateway.amount,total);
+  assert.equal((await submit("buy")).gateway.method,"상품권");
+  denied(await submit("points"));
+  unchanged();
+  assert.equal(getDb().payments.length,0);
+  await joining(async ({id,me,bill}) => {
+    const account=await member({method:"bank",paymentId:id});
+    assert.equal(account.gateway.amount,bill().amount);
+    assert.equal((await member({method:"buy",paymentId:id,brand})).gateway.method,"상품권");
+    denied(await member({method:"confirm",paymentId:id}));
+    assert.equal(bill().status,"pending");
+    assert.equal(me().is_partner,false);
+    assert.equal(getDb().gift_cards.length,0);
+    const {createBankTransferOrderAction,purchaseGiftCardAction}=load("./actions/service-payment-actions");
+    tx(d=>{d.profiles.find(p=>p.id===current.id).is_partner=true});
+    current=me();
+    const service=await createBankTransferOrderAction({selections:[{service_key:"ai_video",option_key:"15s",quantity:1}],depositor_name:"검증",cash_receipt_type:"none"});
+    assert.equal(service.gateway?.amount,3000,service.message);
+    const purchase=await purchaseGiftCardAction({brand,amount:50000});
+    assert.equal(purchase.gateway?.amount,50000,purchase.message);
+    assert.equal(getDb().gift_cards.length,0);
+    assert.equal(getDb().service_orders.length,0);
+    assert.equal(getDb().user_virtual_accounts.length,0);
+  });
 });
 let failed = 0;
 for (const [title, run] of checks) {
