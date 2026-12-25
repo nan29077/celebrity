@@ -19,10 +19,10 @@ const ask = async (question) => {
   return (await lines.next()).value ?? "";
 };
 const email = (await ask("관리자 이메일: ")).trim().toLowerCase();
-const password = await ask("새 비밀번호 (10자 이상, 화면에 보입니다): ");
+const password = await ask("새 비밀번호 (9자 이상, 화면에 보입니다): ");
 input.close();
 if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("이메일 형식을 확인하세요.");
-if (password.length < 10 || password.length > 100) throw new Error("비밀번호는 10자 이상 100자 이하로 입력하세요.");
+if (password.length < 9 || password.length > 100) throw new Error("비밀번호는 9자 이상 100자 이하로 입력하세요.");
 
 const sql = new DatabaseSync(file);
 sql.exec("PRAGMA busy_timeout = 5000");
